@@ -1,0 +1,17 @@
+# Region pack: everything Maharashtra-specific the engine needs.
+# The engine reads this file; it never hard-codes the region.
+name: maharashtra
+label: Maharashtra
+
+# Rough bounding box. Points outside it are rejected by the API.
+bbox:
+  south: 15.6
+  west: 72.6
+  north: 22.1
+  east: 80.9
+
+protected_areas:
+  # Built by scripts/build_protected_areas.py from OpenStreetMap.
+  file: protected_areas.geojson
+  # Uploaded by scripts/upload_protected_areas.py. The screening code reads this.
+  ee_asset: projects/aibuilder2026/assets/maharashtra_protected_areas

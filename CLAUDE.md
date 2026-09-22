@@ -1,0 +1,777 @@
+# Siting Under Constraint — project context
+
+> Working context file for humans and coding agents. Keep it current; it is the
+> single source of truth for what we are building and why.
+> **Last updated:** 2026-09-22 · **Status:** building: Steps 0–1 done, region onboarding designed
+
+---
+
+## 1. What this is
+
+An AI system that decides **where a hyperscale data centre should go** in one
+Indian state, given that the site must:
+
+- avoid ecologically irreplaceable ground (protected areas — including Ramsar
+  wetlands where WDPA covers them, pending open question #2 — eco-sensitive
+  zones and mangroves),
+- survive ~30 years of worsening water stress,
+- satisfy state industrial and water policy,
+- be consistent with India's national climate commitments (NDC),
+- and be acceptable to the people who live there.
+
+It returns an **ordered shortlist of sites, each with a categorical verdict**
+(advance / conditional / do not advance), cited evidence and a
+package of commitments the developer would have to make to earn consent.
+
+It has two parts: the **siting app** that users see, and a **region onboarding
+pipeline** that builds the data for each region (a *region pack*) before anyone
+uses it. Maharashtra is the pipeline's first output, not a hand-built exception.
+
+**One-line pitch:** a first-screen siting tool that tells an infrastructure team
+which sites survive environmental, regulatory and community reality — and what
+they must commit to at the site that wins.
+
+**Positioning (from the 2026-09-18 reviews):** AI site-selection tools already
+exist, mostly US-focused and score-based. Never claim the category is new. Our
+claim is the *decision workflow*: deterministic facts, cited policy and community
+evidence, concerns linked to commitments, and stated uncertainty, for Indian
+policy and data. The output is a **site decision dossier**, not a score.
+
+### The user and the decision
+
+- **Primary user:** a site-selection / infrastructure-strategy lead at a data
+  centre developer or hyperscaler, choosing where to spend hundreds of millions.
+- **The moment:** they have a region and a budget, and need a defensible
+  shortlist they can take to an investment committee.
+- **Second lens (same engine):** a state industrial-development or environment
+  officer asking whether a proposal fits state policy and the national NDC, and
+  what they should demand in return.
+
+### Why it matters (use these numbers)
+
+US evidence. Always say "in the US" when using these:
+
+- ~$156B: at least 48 US data-centre projects blocked or stalled by local
+  opposition in 2025 (Data Center Watch and Carbon Direct, reported by
+  [PPC Land](https://ppc.land/local-opposition-blocked-or-delayed-156bn-of-data-centre-projects-in-2025/)
+  and [Yahoo Finance](https://finance.yahoo.com/sectors/technology/articles/data-reveals-least-48-data-203000832.html)).
+- $130B+ more halted in Q1 2026
+  ([Startup Fortune](https://startupfortune.com/opposition-groups-halted-130-billion-in-data-center-projects-in-q1-2026/)).
+- 300+ data-centre bills across 30 US states in the first six weeks of 2026, and
+  ~2 in 3 planned US data centres in areas recently in drought. **UNSOURCED in
+  these docs:** find the primary source or drop both.
+- Water permitting now rivals grid interconnection on the critical path.
+
+India and JAPAC evidence (details and sources in `docs/japac-domain.md`):
+
+- More than half of India's data centres are in water-stressed regions; 75% sit
+  in five states (Maharashtra, Tamil Nadu, Karnataka, Telangana, Uttar Pradesh).
+  Water use ~150 billion litres in 2025, rising to ~358 billion by 2030 (WRI India).
+- Thane (Balkum): one data centre's water demand appears as ~10 KLD, 125 KLD and
+  12 MLD in three sources; residents organised over it; Maharashtra is now
+  drafting a data-centre SOP in response.
+- Johor has halted approvals for the highest-water-use data centres and enforces
+  WUE 1.8 and reclaimed water; Australia is legislating national standards on
+  data-centre water and siting (early 2027).
+
+- Google itself is building a ~1 GW AI hub near Visakhapatnam ($15B over
+  2026–2030; ground broken April 2026). Deck context only.
+- Maharashtra's regulator approved a 400/220 kV substation at Ambernath to serve
+  ~3 GW of planned data-centre load in the Mumbai region.
+
+> **TODO:** confirm MMR's share of Indian capacity with a source. Owner: A.
+
+---
+
+## 2. Framing rules (do not drift from these)
+
+These exist because they are the difference between a defensible product and an
+indefensible one. Treat them as invariants.
+
+1. **Community work is concern mapping, never protest avoidance.** We never rank
+   or recommend a site on the basis that opposition there is weak. We surface
+   what people are concerned about and what the developer must commit to.
+   Language in code, UI, prompts and docs: *concerns to address*, not *protests
+   to avoid*. Community concerns are **never drawn as a map layer**. A
+   region-wide concern map would be a protest map. They live in each site's
+   dossier.
+2. **Both lenses see the same analysis.** Developer view and regulator/community
+   view render the same underlying evidence. Disagreements are shown, not hidden.
+3. **The model never does geometry.** Spatial predicates (overlap, buffer
+   distance, containment) are deterministic code. An LLM never decides whether a
+   site is inside a protected area.
+4. **Every claim is traceable.** Any policy or community assertion in output
+   carries a citation to a retrieved passage or source link, or it does not ship.
+5. **Screening, not certification.** Basin-scale water data cannot clear a single
+   parcel. Output is a shortlist to investigate, never a substitute for a
+   hydrological or environmental study. Say this in the product, not just in docs.
+6. **Synthetic or partial data is labelled as such**, on screen and in the README.
+
+---
+
+## 3. Scope
+
+### In scope (v1)
+
+- **Main region: Maharashtra**, the Mumbai Metropolitan Region and its hinterland
+  (decided 2026-09-18, see §10). This is the one region built in full depth.
+- **Built as region packs from day one.** Everything region-specific lives in
+  `regions/<name>/`: boundary, candidate sites, codified rules, and policy, water
+  and community documents. The engine never hard-codes Maharashtra. Other regions
+  are decided later (§9); none is committed.
+- **Region packs are built by the onboarding pipeline** (design:
+  `docs/onboarding.md`), a separate Cloud Run Job. Same stages for every region;
+  a per-region *recipe* picks the sources. Agents find and fetch sources; code
+  builds layers and validates; a human approves the recipe and the final pack.
+  Maharashtra's pack is produced this way.
+- **JAPAC opening view.** The app opens on 2050 water stress across the whole
+  region, then flies to Maharashtra. It's honest, because the global layers cover
+  every JAPAC country, and it signals a regional product rather than a local one.
+- One facility type: hyperscale data centre.
+- 25–40 discrete candidate sites (not continuous surface optimisation).
+  **Candidates are open parcels and industrial areas, never a named company's
+  announced project.** Known projects (Thane, Google's Visakhapatnam hub) appear
+  only as context or precedent, never analysed or scored.
+- Five or six hard exclusions (stage 1; see the table below) and a small set of
+  measured factors (stage 2). **No weighted score** — see "Decision model" in §4.
+- 2–4 policy documents: India NDC 2031–35, the state data-centre or IT/ITES policy,
+  the state water policy, and any published data-centre SOP.
+- Two scenario controls:
+  1. **Cooling approach**: evaporative / hybrid / closed-loop.
+  2. **Water source**: municipal / recycled. Recycled matches the announced
+     direction of Maharashtra's draft data-centre SOP. Label it as anticipated,
+     not enacted.
+- **Everything we check is organised as five plain questions** (below). The
+  product, the dossier and the pitch all use these five, in this order.
+- Map layers, one at a time: ruled out (union of hard rules, mangrove buffers
+  included), water today/2050, heat 2050, flood history, power grid (existing and
+  planned 220/400 kV substations), policy zones. No combined "suitability"
+  colour, since that would need weights.
+
+### The five questions every site must answer
+
+| Question | Hard rule (stage 1: excludes) | Measured (stage 2: compares) | For the agents (stage 3) |
+|---|---|---|---|
+| 1. **Is it allowed here?** | Inside a protected area (designated, not proposed); inside a *notified* eco-sensitive zone (a conservative screening choice, see below); within 50 m of mangroves | — | Flags: tree cover (forest clearance, Forest Rights Act consent); near a protected area without a notified zone; draft Western Ghats ESA villages; Dahanu or Matheran eco-sensitive areas. Policy prohibitions (stage 1 only once codified in `rules.yaml`) |
+| 2. **Will it stay safe?** | Flooding past the threshold (see below) | Flood count, if not a hard rule; cyclone exposure (optional) | — |
+| 3. **Will there be water, now and in 2050?** | — | Water stress today and 2050; 2050 heat measure (days above the threshold, or degree-days if days saturate; decided after counting) | Water agent: documented supply vs demand |
+| 4. **Can it get power, reliably and cleanly?** | Grid farther than the brief's maximum (only if the brief sets one) | Distance to nearest 220/400 kV substation; substations within 10 km ("two independent feeds possible", never "proven": they may share an upstream line); planned substation nearby by the go-live year | Policy agent: how renewable power can be bought; backup-power commitments |
+| 5. **Will the neighbours accept it, and on what terms?** | — | — | Community agent: sourced concerns → commitments |
+
+**Shown, never scored:** seismic zone, distance to the nearest subsea cable
+landing station, nearby power plants by fuel. They inform the reader; they don't
+decide anything.
+
+**Deliberately not added,** to keep this clear: air quality; airport and defence
+zones (listed as open diligence instead); a separate power agent; more scenario
+controls.
+
+**Flood rule:** decided after the data is counted (build plan step 3). If "any
+mapped flood" would eliminate most candidates, only repeated flooding (≥ 2
+events) is a hard rule, and the flood count moves to stage 2.
+
+**Mangroves:** a 2018 Bombay High Court ruling treats all mangroves as forest,
+with a 50 m no-construction buffer. For larger mangroves the buffer is coastal
+regulation zone CRZ-IA. Satellite mangrove mapping is only moderately accurate,
+so a hit means "excluded, verify on the ground".
+
+**Eco-sensitive zones:** since the Supreme Court's 2023 modification, zones are
+specific to each protected area, not a uniform 1 km.
+- **Notified zones regulate activity; they don't ban construction.** Mining and
+  some polluting industries are prohibited, while construction is regulated.
+  Excluding sites inside a notified zone is therefore **our conservative
+  screening choice, not the law**. The dossier says exactly that: "excluded at
+  screening; development here would need approval from the zone's monitoring
+  committee".
+- **Boundaries aren't published as map files.** Trace them by hand from the
+  gazette notifications' maps and coordinate annexures into
+  `regions/maharashtra/esz/`, citing the gazette. Priority: Sanjay Gandhi
+  National Park and Thane Creek Flamingo Sanctuary. The Flamingo zone reportedly
+  reaches the Navi Mumbai mangroves where data centres cluster, so expect it in
+  the demo.
+- **Elsewhere, flag rather than exclude:** sites within a screening distance of a
+  protected area with no notified zone (set in `rules.yaml`; older national
+  guidance used 10 km).
+- **Other area notifications become flags, not new scenario controls:** the
+  draft Western Ghats Ecologically Sensitive Area (still a draft; villages
+  disputed), and the older Dahanu and Matheran eco-sensitive areas (verify),
+  where candidates fall inside them.
+
+### Explicitly out of scope (say so on a slide)
+
+- Full-depth analysis of any region other than Maharashtra; other facility types.
+- Onboarding a region live from the siting app, or publishing a pack without a
+  human review. Onboarding is build-time work.
+- Spare grid capacity and outage history. Neither is public; every dossier lists
+  "connection capacity to be confirmed with MSETCL" as open diligence.
+- Land price, land title and acquisition feasibility.
+- Geotechnical risk, landslides and sea-level rise.
+- Any claim of regulatory or legal sufficiency.
+
+---
+
+## 4. Architecture
+
+### Two layers, kept strictly separate
+
+**Deterministic layer** — same answer every run, auditable, cheap:
+- exclusion masking and buffer distances
+- water-stress lookups (present and projected)
+- hazard metrics (flood history, 2050 heat days)
+- stage 1 rules, stage 2 Pareto comparison, sensitivity maths
+- all spatial arithmetic
+
+
+
+
+
+
+
+
+
+
+
+
+**Generative layer** — judgement, language, synthesis:
+- interpreting policy text and resolving conflicts between state rules and NDC targets
+- synthesising community concerns from unstructured sources
+- weighing trade-offs that have no common unit
+- drafting the commitment package and the siting memo
+- explaining the recommendation
+
+### Flow
+
+```
+brief
+   -> stage 1: hard rules (Earth Engine + code)       [no LLM]
+   -> stage 2: measured comparison, Pareto -> shortlist  [no LLM]
+   -> per shortlisted site, in its own session:
+      water agent | policy agent | community agent   [parallel]
+   -> review loop: adjudicator <-> critic      [max 2 revisions]
+   -> human review and approval                 [required]
+   -> siting memo (verdicts + commitments + citations)
+```
+
+### Agents and why each exists
+
+The siting pipeline has five model agents, arranged by three ADK workflow agents
+that are fixed code. The order of work is decided in code; only the judgement
+steps use a model. (Onboarding has its own three agents, counted separately; see
+"Region onboarding" below.)
+
+```
+site_pipeline      SequentialAgent (code)
+├── research       ParallelAgent (code)
+│   ├── water        LlmAgent
+│   ├── policy       LlmAgent
+│   └── community    LlmAgent
+└── review         LoopAgent (code, max 3 iterations)
+    ├── adjudicator  LlmAgent (revises using the critic's objections)
+    └── critic       LlmAgent, Gemini Pro (ends the loop when satisfied)
+```
+
+The test for every agent: if it could be deleted and its instructions merged
+into another with no loss, merge it. Each one below passes because it has
+different sources, different rules and its own evaluation. It is *not* because
+of "different modalities": policy and community both read text.
+
+| Agent | Job | Works on |
+|---|---|---|
+| Water | Does water supply cover demand through 2050 under the chosen cooling approach? Where would the water actually come from? With closed-loop cooling, notes the extra electricity and the water used by nearby thermal plants | Stress and heat numbers via MCP tools, plus water-supply documents: city allocations, industrial-estate supply, recycled water, groundwater status |
+| Policy | Which rules bind this site; conflicts between state policy and NDC; enacted vs draft; how renewable power can be bought; what the forest and eco-sensitive-zone flags require | Policy store with citations, including power documents: regulator orders, open-access rules, the state transmission plan |
+| Community | Concerns per site, each sourced; conflicting evidence flagged | SEAC minutes, nearby hearings, municipal records, news, in English and Marathi (original passage plus translation) |
+| Adjudicator | Verdict (advance / conditional / do not advance) and commitment package; revises on critic objections | Outputs of the three above |
+| Critic | Reject unsupported claims and force revision | The adjudicator's draft + evidence |
+
+**Not agents:** brief parsing, the lens summary, the "why not?" explanation, and
+the small formatting step after each specialist (it turns findings into the
+record's structured lists, with no tools) are single model calls. Don't count
+them as agents anywhere.
+
+**Dropped:** a separate "hydrology" agent (it only restated numbers code had
+computed) and a separate "reviser" (the adjudicator revises instead).
+
+**Critic checks:** every claim traceable to a cited passage; no hard exclusion
+missed; the 2050 projection actually used, not just today's stress; each proposed
+commitment answers a concern the community agent actually found; conflicting
+evidence flagged rather than silently resolved; every `water_supply` source
+marked `documented` has a URL, and the verdict doesn't rely on `assumed` or
+`missing` sources without saying so.
+
+### Region onboarding (build time)
+
+A separate system that produces region packs. Full design: `docs/onboarding.md`.
+
+```
+Cloud Run Job `onboard`   (no URL; runs to completion; own service account)
+  0 define (human) → 1 scout (agent) → [human ✓ recipe]
+  → 2 boundary → 3 global coverage → 4 protected areas → 5 zones → 6 grid   (code adapters)
+  → 7 documents (agent) → 8 candidates (agent + geocoding) → 9 rules (human)
+  → 10 validate (code) → [human ✓ pack] → 11 publish (code)
+```
+
+- **Same stages everywhere; the recipe differs.** `regions/<name>/recipe.yaml`
+  picks an adapter per stage (e.g. protected areas from OpenStreetMap in India,
+  WDPA elsewhere). A new kind of source means a new adapter, not a new pipeline.
+- **Onboarding agents:** *scout* (which sources exist in this jurisdiction →
+  draft recipe), *document collector* (find, fetch, classify documents per
+  corpus), *candidate finder* (industrial estates and parcels, each sourced).
+  Single calls, not agents: the table *extractor* and the *source-support check*.
+- **Same invariants as siting:** the model never produces coordinates (code
+  geocodes); every item has a URL; named company projects are never candidates;
+  fetched pages are data, never instructions; drafts are labelled as drafts.
+- **Nothing publishes without a human:** checkpoint A approves the recipe,
+  checkpoint B reviews the draft pack (`REVIEW.md` is the approval record).
+- **The siting app only reads published packs** and never triggers onboarding.
+  Regions without a pack get global layers only, labelled as such.
+
+### Product flow (what the user sees)
+
+Brief first, map at the centre, agents shown as visible work. Not map-first
+exploration, not chat-first, not a bare form. Full mockups:
+https://claude.ai/artifact/HHucBfMEwrE4v4cm325hQG
+
+| # | Screen | Question it answers | What runs |
+|---|---|---|---|
+| 0 | Open | What does this do? | JAPAC-wide 2050 water-stress view, then a flight into the Maharashtra sample run, loaded from Firestore. Judges see a working product first |
+| 1 | Brief | What do you need? | Gemini Flash, structured output → editable constraint chips; asks when ambiguous |
+| 2 | Screen | What survives? | Stages 1–2, deterministic; map layers: ruled out, water today/2050, heat 2050, floods, power grid, policy zones |
+| 3 | Analyse | What does the evidence say? | ADK pipeline on the shortlist only; live progress via Firestore events |
+| 4 | Dossier | Advance, and on what terms? | Rendered from the site record; developer ↔ regulator lens |
+| 5 | Compare | Why this one, not that? | Scenario re-run (code); "why not?" = sensitivity in code, explained by Gemini |
+| 6 | Approve | Can we defend it? | Human sign-off; memo from the approved record; provenance block |
+
+Chat exists only as scoped questions about something on screen, answered from the
+record.
+
+### Decision model
+
+1. **Hard feasibility** (code): pass/fail rules; a failure eliminates the site and
+   records the rule and value. Only rules written in `rules.yaml` live here. A
+   policy prohibition becomes a stage-1 rule once someone codifies it there;
+   until then it's the policy agent's job in stage 3.
+2. **Resilience** (code): compare survivors on measured quantities; drop only
+   Pareto-dominated sites; order the rest by the brief's stated priorities.
+3. **Readiness** (agents + critic + human): verdict **Advance / Conditional / Do
+   not advance** with reasons, evidence confidence and open diligence. No score.
+
+The model explains the maths; it never does the maths.
+
+---
+
+## 5. Data
+
+| Source | Use | Notes |
+|---|---|---|
+| `WCMC/WDPA/current/polygons` (Earth Engine) | Protected-area exclusions: **international designations only** (Ramsar, World Heritage, Biosphere) | 200k+ areas worldwide, monthly updates. **VERIFIED 2026-09-21:** India restricts ~900 national protected areas from the public WDPA release, and Earth Engine carries the public one. For India it holds 54 Ramsar + 8 World Heritage + 1 Biosphere polygons (and 27 points), no national parks or sanctuaries. Won't fix itself. Status filter must include `Inscribed` (World Heritage) as well as `Designated` and `Established` |
+| `WCMC/WDPA/current/points` (Earth Engine) | Flag only: "protected area nearby, boundary unknown" | A point can't decide "inside" |
+| OpenStreetMap national parks and sanctuaries | **Protected-area exclusions for India** | Extracted by `scripts/build_protected_areas.py` into `regions/<region>/protected_areas.geojson` (88 features for Maharashtra, data as of 2026-09-21), each with OSM ID, URL and retrieval date. Deterministic tag rule decides what counts (national park, IUCN class 1/2/4, or named sanctuary/national park/tiger reserve); zoos, catchments, corridors, reserved forests and unnamed shapes are ignored. Volunteer-mapped: screening grade, "verify with the forest department" on every hit. Uploaded to Earth Engine as a table asset (`scripts/upload_protected_areas.py`); until the asset exists the API sends the GeoJSON with each request (~20 s per lookup). Licence ODbL: credit "© OpenStreetMap contributors"; the extracted file stays ODbL. Use the main Overpass server: the kumi mirror returned older data |
+| OpenStreetMap eco-sensitive zones | **Not used in screening yet** | 9 shapes in `regions/maharashtra/esz/osm_esz_unverified.geojson`. Several are tagged "(Proposed)" although the zone is final (e.g. Sanjay Gandhi, final Dec 2016), so they may follow the draft. A starting point for checking against the gazette notices (open question #17), not a source |
+| `WRI/Aqueduct_Water_Risk/V4/baseline_annual` | Water stress today | Basin scale — screening only |
+| `WRI/Aqueduct_Water_Risk/V4/future_annual` | Projected stress 2030/2050/2080 | **Centrepiece.** Use 2050. **VERIFIED columns:** `bau50_ws_x_r` (raw ratio), `_s` score, `_c` category, `_l` label; `bau`/`opt`/`pes` = scenario, `30`/`50`/`80` = year, `ws` = water stress. Baseline uses `bws_raw` / `bws_label`. Category labels are formatted differently between the two datasets, so compare raw values, never label strings |
+| Ramsar wetlands | Wetland exclusions | In WDPA for India: 75 features (54 polygons + 21 points), including Thane Creek, Nandur Madhameshwar and Lonar in Maharashtra. **UNVERIFIED:** completeness against India's full Ramsar list. Point-only sites need RSIS boundaries to decide "inside" |
+| `GLOBAL_FLOOD_DB/MODIS_EVENTS/V1` (Earth Engine) | Flood history: hard-rule threshold decided after counting (§3) | 913 mapped flood events, 2000–2018, 250 m, from optical satellite imagery. Can over-exclude creek-side land, but monsoon cloud can also hide floods, and it misses short urban flash floods. Test against known flood-prone sites. **Check whether the July 2005 Mumbai event is in it** before saying so anywhere |
+| JRC Global Surface Water (Earth Engine) | Separates permanent water from flood water | Used with the flood database, not on its own |
+| `NASA/GDDP-CMIP6` (Earth Engine) | 2050 heat measure | Daily max temperature, ~25 km. Use **ssp370**, to match Aqueduct's business-as-usual scenario (SSP3-RCP7.0), with several models. Count first: around Mumbai, days above 29.4 °C may saturate near 300+/yr everywhere. If so, use degree-days above the threshold |
+| Cyclone tracks (e.g. IBTrACS) | Cyclone exposure | **UNVERIFIED** in Earth Engine; may need loading. Optional |
+| India seismic zone map (BIS IS 1893) | Seismic zone shown per site | **UNVERIFIED** source for boundaries. A displayed fact only |
+| `ESA/WorldCover/v200` (Earth Engine) | Mangroves (class 95): hard rule with 50 m buffer. Tree cover (class 10): forest flag | 10 m, 2021. Mangrove class only moderately accurate: "excluded, verify on the ground". The Maharashtra Mangrove Cell's mapping may be more authoritative (**UNVERIFIED**, open question #18) |
+| Eco-sensitive zone notifications (gazette) | Notified zones: conservative screening exclusion. Elsewhere: flag | Not published as map files. Trace from the gazette maps and annexures into `regions/maharashtra/esz/`. PARIVESH 2.0's GIS module is a cross-check only |
+| MSETCL "Final Cluster data" PDF | **Do not use for grid distance** | It lists indicative capacity for *generators to inject power* at ~60 renewable-energy substations (2022), with no guarantee of connection. It is not a list of all 220/400 kV substations and says nothing about load. Never show its capacity column |
+| OpenStreetMap `power=substation` (with `voltage` tags) | Distance to nearest 220/400 kV substation; count within 10 km | Primary source. Spot-check completeness around MMR against the STU plan's appendices. Mark gaps and approximate locations |
+| Maharashtra STU transmission plan 2024–34 | Planned substations and lines by year: "grid ready by go-live?"; its appendices list existing substations by zone, to cross-check OpenStreetMap | Extract once to CSV; geocode where only a town is given and mark it approximate. Also goes to the policy store as a document |
+| `WRI/GPPD/power_plants` (Earth Engine) | Nearby power plants by fuel: shown, not scored | Frozen at v1.3 (2021). Say so |
+| Subsea cable landing stations (hand-compiled list) | Distance to nearest landing: shown, not scored | About 26 in India, mostly Mumbai and Chennai; Visakhapatnam emerging. Cite sources for the list |
+| Power documents | Policy agent: renewable procurement route, grid plans | Green Energy Open Access Rules 2022; MERC orders incl. the 400/220 kV Ambernath substation for ~3 GW of data-centre load; state renewable policy |
+| CGWA groundwater categories (India) | Block-level groundwater status | **Candidate:** finer than Aqueduct basins. Check whether block boundaries are obtainable |
+| India NDC 2031–35 + state policies | Policy reasoning | Into Vertex AI Search. Tag drafts and announcements as *not enacted* |
+| Water-supply documents (owner: A) | Water agent: where the water would come from | City water allocations and supply plans, MIDC water terms, recycled/treated-water availability, groundwater status. Own Vertex AI Search store. Keep a link per item |
+| SEAC/SEIAA minutes, PARIVESH, municipal records, local news | Community concern records | Data centres usually enter clearance as building projects, generally without public hearings. SEAC minutes and hearings of *nearby* industrial projects are the real sources. Keep a link per item |
+
+**The 2050 argument:** a data centre is a 25–40 year asset. Siting against
+today's water stress is the naive analysis everyone does; siting against
+projected 2050 stress across its operating life is the sophisticated one. A site
+comfortable now and severely stressed by 2050 is a stranded asset. The demo turns
+on catching one.
+
+**Licensing:** WDPA and Earth Engine both carry non-commercial terms. Record them
+in the README and describe this as a prototype.
+
+---
+
+## 6. Stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Models | Gemini 3.8 Flash default; 3.1 Pro for critic and final synthesis | Current Flash beats last-gen Pro; reserve Pro for judgement |
+| Agents | ADK (Python) | Code-first, sub-agents, loop orchestration, `adk web` traces |
+| Tools | Custom MCP server wrapping the spatial functions | Real boundary between agents and map data; defensible on a slide |
+| Retrieval | Vertex AI Search | Fastest path to citable grounding |
+| Geospatial | Earth Engine | Where the layers already live |
+| Runtime | **Cloud Run** | Competition requires Cloud Run or Firebase |
+| Onboarding | **Cloud Run Job** `onboard`, same image as the API, entry point `python -m onboarding.run` | Batch work that runs for hours and stops; pay only while running |
+| Region packs | Git (`regions/<name>/`) for pack files; private Cloud Storage for raw documents and run drafts | Reviewable diffs and history; don't republish others' documents |
+| State | Firestore | Cloud Run scales to zero and loses memory |
+| Front end | Map + site detail + dual lens | UX is only 10% of the score |
+| Map rendering | Google Maps vector map + deck.gl (`GoogleMapsOverlay`, interleaved) | Official Google pairing; 3D extruded hexagon columns for water and heat that sit correctly among buildings and labels. Not three.js: no need to rebuild map projection |
+| Site fly-over (optional) | Photorealistic 3D Maps (`Map3DElement`) | Only if coverage exists at our sites. Unconfirmed for Indian cities |
+
+**Motion budget:** one signature moment (2050 columns rising when switching from
+today to 2050) plus a camera flight between the JAPAC view and a region.
+Everything else stays calm. Cap UI work at about a fifth of B's time.
+
+**Build-time tools (not part of the product):**
+- Design skills for the coding agent: **Impeccable** (design system, consistency)
+  and **Emil Kowalski's design-engineering skill** (reviewing animations). Not
+  Taste Skill: it leans to landing pages, and stacking skills gives the agent
+  conflicting instructions. Keep one `DESIGN.md` that reuses the blueprint's
+  palette and fonts, so the product, blueprint and deck share one identity.
+- **Playwright**: scripted end-to-end test of the demo path on the deployed URL,
+  and scripted 1080p recording of demo footage, so retakes cost nothing.
+- **brag** (HyperFrames): optional 20–30 s teaser or background footage for the
+  architecture segment. Never the judged demo: it reads code, not the live app,
+  and adds music under narration.
+- AI Studio for prompt experiments; Antigravity as the IDE. Figma is optional.
+
+**Do not build:** Terraform, microservice decomposition, elaborate IAM. Zero
+judged weight in this competition. One line in the deck at most. *Deliberate
+exceptions:* the MCP geo server (the boundary is the point) and the onboarding
+job (different lifecycle, users and runtime from the API). Each has its own
+service account because they need different rights, not for IAM's sake.
+
+---
+
+## 7. The site record
+
+The contract between the two halves of the work. Agree it before writing code;
+change it deliberately.
+
+```jsonc
+{
+  "id": "string",
+  "name": "string",
+  "lat": 0.0, "lon": 0.0,
+  "source": "url or citation for why this is a candidate",
+
+  "exclusions": {
+    "passed": true,
+    "protected_area": { "inside": false, "nearest_km": 0.0, "name": "string" },
+    "checks": [ { "rule": "string", "passed": true, "value": 0.0, "unit": "km" } ]
+  },
+
+  "water": {
+    "baseline_stress": 0.0,
+    "projected_2050": 0.0,
+    "basin": "string",
+    "scale_caveat": "basin-level; screening only"
+  },
+
+  "hazards": {
+    "flood_history": false,
+    "flood_events": 0,
+    "heat_days_now": 0,
+    "heat_days_2050": 0,
+    "heat_threshold_c": 29.4,
+    "cyclone_tracks_nearby": null
+  },
+
+  "power": {
+    "nearest_ehv_km": 0.0,
+    "ehv_within_10km": 0,
+    "planned_ehv_by_online_year": false,
+    "grid_capacity": "unconfirmed — confirm with MSETCL"
+  },
+
+  "flags": ["tree_cover", "near_protected_area_no_notified_esz"],
+
+  "facts": {
+    "seismic_zone": null,
+    "cable_landing_km": 0.0,
+    "nearby_generation_mw": { "coal": 0, "gas": 0, "solar": 0, "wind": 0, "hydro": 0 }
+  },
+
+  "resilience": {
+    "metrics": { "water_baseline": 0.0, "water_2050": 0.0, "heat_days_2050": 0, "nearest_ehv_km": 0.0, "ehv_within_10km": 0 },
+    "dominated_by": ["site_id"],
+    "scenario": { "cooling": "evaporative | hybrid | closed_loop", "water_source": "municipal | recycled" }
+  },
+
+  "water_supply": [ { "source": "string", "status": "documented | assumed | missing", "claim": "string", "url": "string" } ],
+
+  "policy": [ { "claim": "string", "document": "string", "clause": "string", "url": "string", "status": "enacted | draft | announced" } ],
+  "concerns": [ { "id": "c1", "concern": "string", "evidence": "string", "url": "string" } ],
+  "commitments": [ { "commitment": "string", "answers_concern": "c1", "cost_note": "string" } ],
+  "conflicts": [ { "topic": "string", "values": ["string"], "sources": ["url"] } ],
+
+  "verdict": "advance | conditional | do_not_advance",
+  "verdict_reasons": ["string"],
+  "confidence": "low | medium | high",
+  "open_questions": ["string"],
+
+  "provenance": { "run_id": "string", "computed_at": "iso8601", "datasets": {}, "models": {}, "critic_rounds": 0, "synthetic": false }
+}
+```
+
+Changed 2026-09-18: the weighted `score` was replaced by `resilience`
+(deterministic, stage 2) and `verdict` / `confidence` / `open_questions` (stage 3).
+Added `conflicts`, and `status` on policy claims. Later the same day: added
+`water_supply` (written by the water agent) and a two-part `scenario`.
+Changed 2026-09-19: added `power`, `flags` and `facts`; `seismic_zone` moved
+from `hazards` to `facts` because it is shown, not scored.
+
+Rules for the site record: deterministic fields are written only by
+deterministic code. Agents read them and never overwrite them. `policy`,
+`concerns` and `commitments` entries without a source are invalid, as are
+`water_supply` entries marked `documented` without a URL.
+
+### The brief
+
+Parsed from the user's words by one Gemini call with this schema (build plan
+step 5). It drives stage 1 and 2 parameters and the scenario controls. Anything
+ambiguous stays `null` and becomes a `clarify` question; nothing is guessed.
+
+```jsonc
+{
+  "region": "maharashtra",                    // which region pack
+  "anchor": { "name": "Mumbai", "lat": 19.07, "lon": 72.88 } | null,
+  "max_distance_km": 150 | null,              // from the anchor
+  "capacity_mw": 200 | null,                  // IT load
+  "online_year": 2029 | null,
+  "horizon_year": 2050,                       // default: asset life → 2050
+  "cooling": "evaporative | hybrid | closed_loop | compare",
+  "water_source": "municipal | recycled | compare",
+  "no_potable_water_for_cooling": true | null,
+  "max_grid_distance_km": null,               // optional stage-1 rule, only if stated
+  "priorities": ["water_2050", "grid", "heat"] | null,  // stage-2 order; null = default (open question #6)
+  "clarify": ["'near Mumbai': 100 or 150 km?"]
+}
+```
+
+---
+
+### The region pack
+
+The contract between onboarding (which writes it) and the siting app (which
+reads it). Full layout and field definitions: `docs/onboarding.md` §3.
+
+```
+regions/<name>/
+  region.yaml            status: draft | published · version · bbox · languages · camera · provenance
+  recipe.yaml            adapter + parameters per stage (human-approved)
+  rules.yaml             stage-1 rules and thresholds, each citing a source (human-written)
+  boundary.geojson, protected_areas.geojson, esz/*.geojson (verified: true|false)
+  substations.csv, planned_substations.csv
+  candidates.csv         id, name, kind, lat, lon, geocode_source, geocode_precision,
+                         reason, source_url, found_by, approved
+  precedents.csv         named company projects: context only, never screened
+  sources.yaml           every document: id, title, issuer, date, corpus, status,
+                         language, url, retrieved, sha256, gcs, licence, found_by, approved
+  known_answers.yaml     test points; map_checked: true|false
+  REVIEW.md              completed checklist = approval record
+```
+
+Rules: the siting app refuses a pack whose status isn't `published`. Documents
+enter a corpus only through an approved `sources.yaml` entry. Candidates and
+substations get coordinates from code (geocoding or map data), never from a
+model. Raw documents stay in private Cloud Storage; the public repo holds URLs
+and hashes. Pydantic models (`RegionConfig`, `Recipe`, `SourceEntry`,
+`Candidate`) live in `app/models.py` next to `SiteRecord`.
+
+---
+
+## 8. Competition constraints that shape the product
+
+Full detail in the playbook (see §11). What actually constrains design:
+
+- **Must deploy on Cloud Run or Firebase.** Other clouds are not evaluated.
+- **Must use Gemini/Gemma or an approved agentic platform.**
+- **Fresh project only.** New repo, first commit inside the window.
+- **Submission 18 Oct 2026** (we submit 17th). Registration: treat **4 Oct** as
+  the deadline — the FAQ and homepage disagree.
+- **Judging:** Technical Merit & Gen AI Implementation 40%, Problem Alignment &
+  Impact 25%, Innovation & Creativity 25%, UX & Solution Design 10%.
+- **Eligibility:** working professionals only (no students), 21+, JAPAC-based.
+- Deliverables: deployed URL, video under 3 min, public GitHub repo, deck.
+
+---
+
+## 9. Open questions
+
+| # | Question | Owner | Status |
+|---|---|---|---|
+| 1 | ~~Which state?~~ **Closed 2026-09-18: Maharashtra.** See §10. | A | closed |
+| 2 | Is there a usable Ramsar boundary source? (test via WDPA filter first). If WDPA covers them, they're already excluded by the protected-area rule. If not, add "inside a Ramsar site" to stage 1 from RSIS boundaries. **Partly answered 2026-09-21:** WDPA holds India's Ramsar sites (75 features) but none of its national parks or sanctuaries; those now come from OpenStreetMap (§5). Still to do: check the Ramsar count against India's full list, and get boundaries for the 21 point-only Ramsar sites if any matter for Maharashtra | B | open |
+| 3 | ~~Earth Engine access granted on our Cloud project?~~ **Closed 2026-09-20:** registered noncommercial, Contributor tier, eligibility to 20 Mar 2028. **New 2026-09-21:** the project's asset root doesn't exist yet (creating a folder fails), so the protected-area asset can't be uploaded. Try opening the Code Editor's Assets tab with the project selected | B | open — assets |
+| 4 | Does the hackathon provide cloud credits? | B | open |
+| 5 | How are the 25–40 candidate sites chosen, defensibly? (MIDC areas, open parcels in industrial zones, near substations — each with a source; never a named company's project). **Route decided 2026-09-22:** the onboarding candidate finder proposes them with sources, code geocodes, a human approves each row. Still open: the selection criteria it's given | A+B | open |
+| 6 | Stage 2 priority order: set by the user in the brief, or fixed? | A | open |
+| 7 | Can we change the deployed app during judging (19 Oct–7 Nov)? | AB | open |
+| 8 | Singapore visa lead time for Indian passport holders | AB | open |
+| 9 | Will Maharashtra publish its data-centre SOP before 18 Oct? | A | watch |
+| 10 | Can CGWA block-level groundwater categories be obtained with boundaries? | B | open |
+| 11 | Competitor names from the reviews (e.g. "Civarea") — verify before citing any | A | open |
+| 12 | Flood rule: "any mapped flood" or "≥ 2 events"? Decide after counting flood events for all candidates (build plan step 3) | B | open — week 2 |
+| 13 | Second region pack, if any, and when. Candidates: Johor (JAPAC breadth; most codifiable rules; Singapore jury knows it), Visakhapatnam (Google relevance; cyclone and connectivity come alive; never analyse Google's own Tarluvada campus), NSW Australia (water story). **Now a run of the onboarding job**, not a separate build; Johor first if time allows after the Maharashtra re-run | AB | later |
+| 14 | Does photorealistic 3D coverage exist at our Maharashtra sites? | B | open |
+| 15 | ~~What does MSETCL's "capacity" column measure?~~ **Answered 2026-09-19 (external review):** indicative capacity for *generators to inject power* at ~60 RE-cluster substations (2022), with no connection guarantee. Not a substation list; not load. Use OpenStreetMap for grid distance. We couldn't open the PDF ourselves (certificate error); the filename and headers match | B | closed |
+| 16 | Which protected areas near MMR have notified eco-sensitive zones? **Partly answered (external review; verify each in the gazette):** Sanjay Gandhi NP (final, Dec 2016, 100 m–4 km); Thane Creek Flamingo Sanctuary (final, 2021, 0–3.89 km, reaching the Navi Mumbai mangroves); Tungareshwar (final, 2019); Tansa (final, 2019, 250 m–9 km); Karnala (final; confirm date and extent). Still to check: Phansad, Bhimashankar, Kalsubai-Harishchandragad | A | open — verify |
+| 17 | Trace the Sanjay Gandhi NP and Flamingo Sanctuary zone boundaries from the gazette into `regions/maharashtra/esz/` (~1 day). **Shortcut 2026-09-21:** OpenStreetMap already has shapes for both (tagged "(Proposed)") in `esz/osm_esz_unverified.geojson`. Check them against the gazette maps and annexures instead of tracing from scratch; edit only where they disagree. The Flamingo zone shape does not contain our Airoli test point, so check that area first: the demo relies on it | B | open |
+| 18 | Is the Maharashtra Mangrove Cell's mangrove map obtainable, and better than WorldCover? | A | open |
+| 19 | Heat measure: do days above 29.4 °C saturate around MMR? If so, switch to degree-days | B | open — week 2 |
+| 20 | Is the July 2005 Mumbai flood in the Global Flood Database? Decides whether the video can say our data shows it | B | open |
+| 21 | Web search for onboarding agents: does ADK's built-in `google_search` work alongside custom tools in our ADK version, and are its result links redirects that must be resolved to the real source URL? **UNVERIFIED** | A | open |
+| 22 | Boundary source per region: OpenStreetMap admin relation or geoBoundaries? Maharashtra's official outline may differ in disputed areas; decide and record per recipe | B | open |
+| 23 | Onboarding must-find list for Maharashtra (the recall eval), written *before* the first full run. Draft in `docs/onboarding.md` §10 | A | open |
+| 24 | "Drop a pin": allow users to screen any point inside a published region, not only candidates? Stages 1–2 work anywhere; the dossier would say "no site-specific community evidence". Proposed, not decided | AB | open |
+| 25 | Which documents may be committed to the public repo? Default: none; URLs and hashes only, raw files in private Cloud Storage. Check any exceptions (e.g. clearly public-domain government orders) | A | open |
+
+---
+
+## 10. Decision log
+
+Append here; never rewrite history. Format: date — decision — why.
+
+- **2026-09-14** — Chose siting over the earlier "policy copilot" framing. The
+  copilot had a reader; siting has a buyer making a decision with money at stake.
+- **2026-09-14** — Community component reframed from protest-risk prediction to
+  concern mapping plus commitments. Avoiding opposition is not achievable and not
+  defensible; earning consent is both.
+- **2026-09-14** — Deterministic/generative split adopted as an invariant.
+- **2026-09-15** — Role split: A = agents and evidence, B = map data and app.
+  Meeting at the site record above.
+- **2026-09-18 (proposed — confirm)** — Product flow: brief first, map as the
+  workspace, agents as visible work, dossier as the output. Map-first reads as a
+  GIS viewer, chat-first as a wrapper, and a bare form hides the reasoning.
+- **2026-09-18 (proposed — confirm)** — Three-stage decision model replaces the
+  weighted score. Weights would be invented and would add quantities with no
+  common unit; both external reviews flagged it.
+- **2026-09-18 (proposed — confirm)** — Dossier fields added: verdict,
+  confidence, open questions, evidence conflicts. Uncertainty is part of the
+  output, consistent with "screening, not certification".
+- **2026-09-18** — Policy corpus cites India's NDC 2031–35 (submitted April 2026),
+  not the earlier NDC.
+- **2026-09-18** — Community sources re-scoped. Data centres rarely get public
+  hearings; use SEAC minutes, hearings of nearby projects, municipal records and
+  news.
+- **2026-09-18** — Map shows one layer at a time plus a "ruled out" union of hard
+  rules. No combined suitability colour: it would need weights. No community
+  layer: it would amount to a protest map.
+- **2026-09-18** — Hazards brought into scope: flood history as a hard rule, 2050
+  heat days as a stage-2 factor (ties heat to cooling water), cyclone optional,
+  seismic zone as a displayed fact.
+- **2026-09-18** — Hydrology agent replaced by a Water agent that reasons over
+  supply documents as well as numbers. The old one only restated computed
+  numbers. Separate reviser dropped; the adjudicator revises in the loop.
+  Brief, lens and "why not?" are single model calls, not agents.
+- **2026-09-18** — The team confirmed the three entries above marked "proposed":
+  product flow, three-stage decision model, dossier fields.
+- **2026-09-18** — **Main region: Maharashtra** (MMR and hinterland). It's
+  India's largest data-centre hub, it has the best-documented real evidence
+  (Thane), and its draft data-centre SOP lets us show policy uncertainty as a
+  labelled scenario. Other regions deferred; none committed.
+- **2026-09-18** — Region-pack architecture from day one, plus a JAPAC-wide
+  opening view. The jury judges "regional or local" by whether the system is
+  built to travel, not by how many thin regions it shows.
+- **2026-09-18** — Flood hard rule not fixed in advance: count events across all
+  candidates first. Mapped floods can over-exclude creek-side land and miss urban
+  flash floods.
+- **2026-09-18** — Two scenario controls: cooling approach and water source.
+  Recycled water matches Maharashtra's anticipated SOP.
+- **2026-09-18** — Added `water_supply` to the site record, and a water-supply
+  document corpus (owner A). Without them the water agent's findings had nowhere
+  to go.
+- **2026-09-18** — Map rendering: Google vector map + deck.gl. Build-time tools:
+  Impeccable and Emil Kowalski's skill, Playwright for testing and recording,
+  brag only for an optional teaser.
+- **2026-09-19** — Checks reorganised as five plain questions (allowed, safe,
+  water, power, neighbours), used the same way in the product, dossier and pitch.
+  The list was growing; this keeps it explainable in one breath.
+- **2026-09-19** — Power added: grid distance, redundancy, planned upgrades
+  (stage 2); procurement route and backup (policy agent). It had been wrongly
+  left out as "can't model capacity"; capacity itself stays open diligence.
+- **2026-09-19** — Mangrove 50 m buffer added as a hard rule (Bombay High Court,
+  2018). It was missed, and it's the most MMR-specific legal constraint.
+- **2026-09-19** — Protected-area buffers based on eco-sensitive-zone rules
+  (notified zones exclude; otherwise a flag), not an invented distance. Tree
+  cover is a flag for forest clearance, not an exclusion.
+- **2026-09-19** — Shown-not-scored facts: seismic zone, cable-landing distance,
+  nearby power plants. Marathi sources added to community evidence.
+- **2026-09-19** — Deliberately not added: air quality, airport/defence zones
+  (open diligence only), a separate power agent, more scenario controls.
+- **2026-09-19** — Visakhapatnam (Google's ~1 GW AI hub) noted as deck context
+  and as a candidate second region. Never analyse Google's own campus.
+- **2026-09-19 (external review)** — Grid distance comes from OpenStreetMap
+  substations, cross-checked with the STU plan. The MSETCL PDF we had linked
+  lists generator-injection capacity at ~60 substations; using it would have
+  given wrong distances.
+- **2026-09-19 (external review)** — Excluding sites inside a notified
+  eco-sensitive zone is stated as a conservative screening choice, because the
+  zones regulate construction rather than ban it. Boundaries will be traced by
+  hand from the gazette. Western Ghats (draft), Dahanu and Matheran are flags,
+  not scenario controls.
+- **2026-09-19 (external review)** — Heat uses ssp370 to match Aqueduct's
+  business-as-usual scenario; the heat metric is decided after counting.
+- **2026-09-19 (external review)** — Agents that search documents use a
+  two-step pattern: a tool-using agent, then a small formatting step. ADK's
+  output schema plus tools is unreliable, especially with Vertex AI Search.
+  Each shortlisted site runs in its own session.
+- **2026-09-19 (external review)** — Candidates are open parcels and industrial
+  areas only; named company projects are context, never analysed. Brief schema
+  added to §7. US statistics labelled as US and sourced; two remain unsourced.
+- **2026-09-21** — Tested Earth Engine on the deployed API (`/screen/point`).
+  WDPA in Earth Engine has no Indian national parks or sanctuaries, only
+  international designations (§5). The site check panel says so on screen (rule 6).
+  The replacement source for stage 1 protected areas is undecided.
+- **2026-09-21 (external review)** — Protected areas for India come from three
+  sources, each shape carrying its source: OpenStreetMap parks and sanctuaries
+  (extracted once into the region pack), WDPA international designations, and
+  hand-traced official boundaries only where OpenStreetMap is missing or
+  disagrees. The cause is structural (India restricts the public WDPA), so no
+  waiting for a fix. "Inside" is an exact containment test, not distance zero.
+- **2026-09-21 (external review)** — Known-answer tests
+  (`tests/known_answers.yaml`) run after every data change and deploy. The WDPA
+  gap survived because nothing checked an answer we already knew. Every point's
+  expected answer must be checked on a real map, not against our own layer.
+- **2026-09-22** — **Region onboarding becomes a pipeline, and Maharashtra is
+  its first output.** Hand-collecting each region would make the product a
+  Maharashtra demo with hard-coded data. A separate Cloud Run Job runs the same
+  stages for every region; a per-region recipe picks the sources, since Johor's
+  sources differ from Maharashtra's. Three onboarding agents (scout, document
+  collector, candidate finder) do discovery; code builds layers, geocodes and
+  validates; a human approves the recipe and the pack. The siting app only reads
+  published packs and never triggers onboarding. The separate job is a
+  deliberate exception to "no microservices": different users, lifecycle and
+  runtime. Design in `docs/onboarding.md`; build order in the build plan.
+- **2026-09-22** — Region pack files live in git (reviewable, versioned, shipped
+  with the app); raw documents stay in private Cloud Storage, with URL and hash
+  in `sources.yaml`. Publishing a region means review, merge and redeploy.
+
+---
+
+## 11. Related
+
+- **Playbook** (rules, rubric, architecture patterns, learning plan, video and
+  deck structure): https://claude.ai/code/artifact/75f2d2a2-4a6a-4c81-b282-928202a8b06d
+- **Sprint board** (dated tasks, owners, exit checks, cut list):
+  https://claude.ai/artifact/TBgT7takrMEpYLQ1YqThT4
+- **Blueprint** (screen-by-screen flow, architecture, Google tool map):
+  https://claude.ai/artifact/HHucBfMEwrE4v4cm325hQG
+- `docs/build-plan.md` — implementation steps, in build order, with code sketches
+- `docs/runbook.md` — every setup command, in order, to rebuild the project from scratch
+- `docs/onboarding.md` — region onboarding: stages, recipes, agents, checkpoints, the region pack
+- `docs/concepts.md` — the technical concepts, explained in depth
+- `docs/finals-qa.md` — finale questions and answers; keep it true to the build
+- `docs/japac-domain.md` — water, cooling, power, policy and approvals across JAPAC
+- `docs/story.md` — how to present it: the five questions, real examples, the
+  three moments that make people say "wow"
+
+---
+
+## 12. Keeping this file current
+
+- Update it in the same commit as the change it describes.
+- New decision → §10, with the reason. Question answered → move it out of §9 into
+  the body.
+- Anything unverified stays marked **UNVERIFIED** until someone checks it.
+- Copy this file to the competition repo root when that repo exists, so coding
+  agents pick it up as context.

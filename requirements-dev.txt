@@ -1,0 +1,7 @@
+# Local tools only: data-building scripts and tests. Not installed in the container.
+-r requirements.txt
+requests
+shapely
+truststore
+pytest
+httpx

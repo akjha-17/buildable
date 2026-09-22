@@ -1,0 +1,46 @@
+# Known-answer tests: points whose correct answer we already know.
+# Run after every data change and every deploy. Any failure = treat the build as broken.
+#
+# Before adding a point, check it on a real map (not only against our own layer, which
+# would be circular). Record who checked and how in `checked`. Unchecked points are
+# still run, but say so in the report.
+#
+# expect.inside:        name that must appear among the containing areas
+# expect.outside:       true = must not be inside any protected area
+# expect.nearest:       name of the nearest area (with max_km)
+# expect.water_2050_gt_baseline: projected stress must exceed today's
+
+region: maharashtra
+
+points:
+  - id: kanheri_caves
+    what: Kanheri Caves, inside Sanjay Gandhi National Park. WDPA alone got this wrong.
+    lat: 19.2059
+    lon: 72.9069
+    expect: { inside: Sanjay Gandhi National Park }
+    checked: "reviewer, OpenStreetMap query 2026-09-21; not yet checked on a map"
+    map_checked: false
+
+  - id: karnala_fort
+    what: Karnala Fort, inside Karnala Bird Sanctuary.
+    lat: 18.8867
+    lon: 73.1178
+    expect: { inside: Karnala Bird Sanctuary }
+    checked: "reviewer, OpenStreetMap query 2026-09-21; not yet checked on a map"
+    map_checked: false
+
+  - id: borivali_station
+    what: Borivali station, outside the park but close to it.
+    lat: 19.2290
+    lon: 72.8573
+    expect: { outside: true, nearest: Sanjay Gandhi National Park, max_km: 3 }
+    checked: "reviewer, OpenStreetMap query 2026-09-21; not yet checked on a map"
+    map_checked: false
+
+  - id: airoli
+    what: Airoli, Navi Mumbai industrial land near the Flamingo Sanctuary. The demo's 2050 case.
+    lat: 19.155
+    lon: 72.999
+    expect: { outside: true, water_2050_gt_baseline: true }
+    checked: "measured 2026-09-21 (baseline 0.10, 2050 0.20); not yet checked on a map"
+    map_checked: false

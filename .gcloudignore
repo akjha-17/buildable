@@ -1,0 +1,11 @@
+.venv/
+.git/
+.claude/
+__pycache__/
+*.pyc
+.env
+docs/
+web/
+node_modules/
+~$*
+*.xlsx

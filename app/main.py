@@ -1,0 +1,42 @@
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.regions import DEFAULT_REGION, load_region
+from app.screening.ee_client import point_check
+
+app = FastAPI(title="Siting Under Constraint API")
+
+# The front end is served from Firebase Hosting; allow it to call this API.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://aibuilder2026.web.app",
+        "https://aibuilder2026.firebaseapp.com",
+        "http://localhost:5000",
+        "http://localhost:5173",
+    ],
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+# Points outside the region's bounding box are rejected. This also stops a public
+# endpoint from being used to burn Earth Engine quota on arbitrary locations.
+@app.get("/screen/point")
+def screen_point(
+    lat: float = Query(ge=-90, le=90),
+    lon: float = Query(ge=-180, le=180),
+    region: str = Query(DEFAULT_REGION, pattern="^[a-z_]+$"),
+) -> dict:
+    try:
+        bbox = load_region(region)["bbox"]
+    except FileNotFoundError:
+        raise HTTPException(404, f"Unknown region: {region}")
+    if not (bbox["south"] <= lat <= bbox["north"] and bbox["west"] <= lon <= bbox["east"]):
+        raise HTTPException(422, f"Point is outside the {region} region")
+    return point_check(lat, lon, region)
