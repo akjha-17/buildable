@@ -20,7 +20,14 @@ Implementation steps are in [docs/build-plan.md](docs/build-plan.md).
 | Protected areas (OpenStreetMap + WDPA) | Working for Maharashtra, screening grade |
 | Water stress today and 2050 (WRI Aqueduct) | Working, basin scale |
 | Region onboarding pipeline (builds region packs) | Designed ([docs/onboarding.md](docs/onboarding.md)); first stages exist as scripts |
-| Flood, heat, mangroves, power, agents, dossier | Not built yet |
+| Industrial parcels, parcel facts, map layers (pack stages 8–10) | Designed; building for 4 Oct |
+| Funnel (rules, measurements, shortlist), runs API | Designed; building for 4 Oct |
+| Agents (water, policy, community, adjudicator, critic) | Designed; building for 4 Oct |
+| Front end (Brief, Pipeline, Workspace, Decide) | Mocked up; building for 4 Oct |
+
+How it all fits together: [docs/architecture.md](docs/architecture.md). Decisions
+and their reasons: [docs/decisions.md](docs/decisions.md). New to agents or Google
+Cloud: [docs/stack-primer.md](docs/stack-primer.md).
 
 ## Data: partial, synthetic and what to trust
 
@@ -99,11 +106,12 @@ firebase deploy --only hosting
 ## Layout
 
 ```
-app/          FastAPI service; app/screening/ is deterministic code (no model calls)
+app/          FastAPI service and the agents; app/screening/ is deterministic code (no model calls)
 onboarding/   (planned) Cloud Run Job that builds region packs
+geo_mcp/      (planned) MCP server over the geo tools
 regions/      region packs: everything region-specific, e.g. regions/maharashtra/
 scripts/      one-off data builders
 tests/        known-answer tests
-web/          static front end (Firebase Hosting)
-docs/         build plan, concepts, domain notes
+web/          front end (Firebase Hosting); becoming a React + Vite app
+docs/         architecture, decisions, screens, build plan, concepts, domain notes
 ```

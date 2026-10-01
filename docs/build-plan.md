@@ -4,8 +4,18 @@
 > Each step names what to build, which Google tool it uses, what to learn first
 > (see [concepts.md](concepts.md)), and how you know it is done.
 > Dates line up with the sprint board phases.
-> **Last updated:** 2026-09-22 · Steps 0 and 1 done · region onboarding added
-> (steps 1b, 7b, 12b; design in [onboarding.md](onboarding.md))
+> **Last updated:** 2026-10-01 · Steps 0 and 1 done · region onboarding added
+> (steps 1b, 7b, 12b; design in [onboarding.md](onboarding.md)) · **1 Oct:**
+> architecture settled ([architecture.md](architecture.md),
+> [decisions.md](decisions.md)); steps 2, 3, 4, 6, 8, 9, 12 and 16 updated to
+> match; the critical path to the 4 Oct milestone is in
+> [plan-to-oct4.md](plan-to-oct4.md).
+
+**Status on 1 Oct.** Working and deployed: `/health`, `/screen/point` on Cloud
+Run, the OpenStreetMap protected-area layer, known-answer tests, the static
+landing page. Everything from step 1b on is still to build. For the 4 Oct
+milestone, follow plan-to-oct4.md; the steps below stay the reference for what
+each part must do.
 
 Code sketches below are illustrative. Library APIs (ADK in particular) have
 renamed classes between releases, so check each one against the current docs
@@ -31,7 +41,10 @@ siting/
 │       ├── rules.yaml         # stage-1 rules and thresholds, each cited (human-written)
 │       ├── boundary.geojson, protected_areas.geojson, esz/
 │       ├── substations.csv, planned_substations.csv
-│       ├── candidates.csv     # 25–40 sites, each with a source
+│       ├── parcels.geojson    # every industrial parcel (stage 8; replaces candidates.csv)
+│       ├── parcel_facts.json  # raw measured values per parcel (stage 9, Earth Engine batch)
+│       ├── layers/            # H3 hex layers for the map (stage 10)
+│       ├── assumptions.yaml   # water-use factors per cooling approach, heat thresholds
 │       ├── precedents.csv     # named projects: context only
 │       ├── sources.yaml       # manifest of every document (raw files in private GCS)
 │       ├── known_answers.yaml # this region's test points
@@ -41,14 +54,14 @@ siting/
 │   ├── stages/                # one module per stage (onboarding.md §4)
 │   ├── adapters/              # osm_admin, osm_overpass, wdpa, file, gazette_notices,
 │   │                          #   document_table, geocode, fetch
-│   ├── agents/                # scout.py, document_collector.py, candidate_finder.py
+│   ├── agents/                # scout.py, document_collector.py
 │   ├── validate.py            # blocking checks + REVIEW.md generation
 │   ├── pull.py                # draft outputs -> regions/<name>/ on a branch
 │   └── publish.py             # draft -> published: EE assets, Vertex AI Search imports
 ├── app/                       # Cloud Run service 1: API + agents
 │   ├── main.py                # FastAPI: /brief, /screen, /runs, /scenario
 │   ├── models.py              # pydantic: Brief, SiteRecord, RunEvent, and the region
-│   │                          #   pack contract: RegionConfig, Recipe, SourceEntry, Candidate
+│   │                          #   pack contract: RegionConfig, Recipe, SourceEntry, Parcel
 │   ├── regions.py             # loads published packs only
 │   ├── screening/             # deterministic layer — NO model calls here
 │   │   ├── ee_client.py       # Earth Engine lookups
@@ -78,7 +91,7 @@ is the invariant in CLAUDE.md §2.3 breaking.
 
 **The second rule: no region is hard-coded.** Maharashtra is our only full pack,
 but the engine loads it from `regions/maharashtra/` like any other. Rule
-thresholds, candidate sites, corpora and map camera all come from the pack. The
+thresholds, industrial parcels, corpora and map camera all come from the pack. The
 global layers (protected areas, Aqueduct, floods, heat) need no per-region work.
 This is what makes "built to travel across JAPAC" true, and it costs almost
 nothing if done from the start.
@@ -141,7 +154,7 @@ Design: [onboarding.md](onboarding.md).
 **Build**
 - Pack contract in `app/models.py`: `RegionConfig` (`region.yaml`), `Recipe`
   (`recipe.yaml`), `SourceEntry` (`sources.yaml`), `Candidate`
-  (`candidates.csv`). Add `status: draft | published` and `version` to
+  (`parcels.geojson`, see step 2). Add `status: draft | published` and `version` to
   `region.yaml`; `app/regions.py` refuses non-published packs.
 - `onboarding/run.py`: runs named stages for a region; writes outputs and hashes
   to a run folder; records stage status in Firestore `onboarding_runs/{run_id}`;
@@ -174,46 +187,56 @@ and earlier stages' outputs from the run folder, so any stage can be re-run alon
 
 ---
 
-## Step 2 — The site record and candidate sites · 22–29 Sep · Owner: A (candidate finder) + B (models, geocoding, loader)
+## Step 2 — The site record and the parcels · 1–2 Oct · Owner: B (parcels, models) + A (precedents)
+
+**Changed 2026-10-01 (decisions D1, D6):** candidates are every industrial
+parcel in the pack, not a 25–40 hand-picked list, and the candidate-finder agent
+is dropped.
 
 **Build**
 - `models.py`: pydantic models for `Brief`, `SiteRecord` (CLAUDE.md §7),
-  `RunEvent`. This is the contract; both halves code against it.
-- **Candidates through onboarding stage 8**, not typed by hand:
-  - the **candidate finder** agent (onboarding.md §6) proposes industrial areas
-    (MIDC in Maharashtra), open parcels in industrial zones and land near
-    substations, each with a reason and a source URL, and a place description
-    to geocode;
-  - code geocodes each one (Maps Geocoding API or OpenStreetMap) and records
-    `geocode_source` and `geocode_precision`. **The model never writes
-    coordinates;**
-  - validation: inside the boundary, deduplicated, every row sourced;
-  - a human approves each row at checkpoint B.
+  `RunEvent` (with `kind` and `level`), `Parcel`. This is the contract; both
+  halves code against it.
+- **Parcels through onboarding stage 8**, code only (`onboarding/stages/s08_parcels.py`):
+  - query OpenStreetMap `landuse=industrial` across the region's bbox, tile by
+    tile, with retries, backoff and a cache of raw responses (Overpass is
+    unreliable for one big query);
+  - merge touching polygons; drop slivers below a floor area set in the recipe;
+  - attach district (OSM admin boundaries) and estate name (the polygon's
+    `name`, or a containing named industrial area);
+  - write `parcels.geojson` with a stable id per parcel and its OSM source URL.
+    **Coordinates come from map data, never from a model.**
 - **Never a named company's announced project.** Known projects (the Thane
   facility, Google's Visakhapatnam hub) go in `precedents.csv`, used only as
-  context and community evidence, never screened or scored. The finder is told
-  this, the validator checks names against `precedents.csv`, and the reviewer
-  checks again.
-- Selection criteria given to the finder (open question #5): write them down
-  before the first run, e.g. zoned industrial, within the brief's default radius,
-  not a named project.
+  context and community evidence, never screened or scored. Stage 8 removes any
+  parcel that overlaps one; the reviewer checks again at checkpoint B.
+
+**Learn first:** [Geospatial fundamentals](concepts.md#7-geospatial-fundamentals).
+
+**Done when:** `regions/maharashtra/parcels.geojson` exists, the parcel count is
+recorded (open question #26), 10 parcels are spot-checked on satellite imagery,
+and none overlaps a named project.
 
 **Learn first:** [Geospatial fundamentals](concepts.md#7-geospatial-fundamentals),
 [Tool calling](concepts.md#3-tool-calling-the-loop-underneath-every-agent).
 
-**Done when:** 25–40 approved rows in `regions/maharashtra/candidates.csv`, each
-with a working source link; a script loads them into validated `SiteRecord`s and
-writes them to Firestore `projects/sample/sites/{id}`.
-
 **Pitfall:** latitude/longitude order. Earth Engine and GeoJSON use
-`[lon, lat]`; most people type `lat, lon`. Validate that every site falls
-inside your state's bounding box.
+`[lon, lat]`; most people type `lat, lon`. Validate that every parcel falls
+inside the region's boundary.
 
 ---
 
-## Step 3 — Deterministic screening with Earth Engine · 21–27 Sep · Owner: B
+## Step 3 — Deterministic screening with Earth Engine · 21 Sep–2 Oct · Owner: B
 
-**Build** `screening/ee_client.py`: for each site, compute:
+**Changed 2026-10-01 (decision D2):** these checks run **once per parcel at build
+time**, in one batched Earth Engine job (onboarding stage 9,
+`onboarding/stages/s09_parcel_facts.py`), and store **raw values** in
+`parcel_facts.json`. Thresholds (the flood rule, the mangrove buffer, the grid
+limit, the heat threshold) are applied at run time by `app/screening/`, so a run
+makes no Earth Engine calls and the brief still changes the funnel.
+`ee_client.point_check` stays for `/screen/point` (quick look and "verify live").
+
+**Build** the per-parcel computation: for each parcel, compute:
 
 1. Inside a protected area? Name of the nearest one and distance in km.
    **Changed 2026-09-21:** public WDPA has none of India's national parks or
@@ -323,7 +346,7 @@ def flood_events(pt) -> ee.Number:
     return ee.Number(ee.Algorithms.If(hits.get("flooded"), hits.get("flooded"), 0))
 ```
 
-**Count before you decide the rule.** Run `flood_events` for every candidate and
+**Count before you decide the rule.** Run `flood_events` for every parcel and
 look at the distribution before writing the stage-1 rule:
 - If few sites have any mapped flood, use `flood_events > 0` → excluded.
 - If it wipes out most of the list (likely for creek-side MMR industrial land),
@@ -398,14 +421,16 @@ heavy (daily data), so compute once per site and cache.
 
 **Learn first:** [Earth Engine's client/server model](concepts.md#8-earth-engine-how-it-actually-runs).
 
-**Done when:** every site has deterministic fields filled, results are cached in
-Firestore, and 10 sites are hand-checked against a map (these become the first
-eval cases).
+**Done when:** every parcel has its raw facts in `parcel_facts.json`, the
+known-answer tests pass, and 10 parcels are hand-checked against a map (these
+become the first eval cases).
 
 **Pitfalls**
-- `getInfo()` inside a Python loop over 40 sites is slow. Build one
-  FeatureCollection of all sites, `map` the computation over it, and call
-  `getInfo()` once.
+- `getInfo()` inside a Python loop over thousands of parcels is hopeless. Build
+  one FeatureCollection of all parcels, `map` the computation over it, and use a
+  batch export (`Export.table.toCloudStorage`) rather than `getInfo()`; for heat,
+  compute per H3 cell at climate resolution and join. For a small test set,
+  one `getInfo()` is fine.
 - Aqueduct is basin-scale. Two sites 5 km apart in the same basin get the same
   number. That is expected, and it is why the product says "screening".
 
@@ -513,9 +538,13 @@ overlay.setMap(map);
 - Protected areas as an overlay (Earth Engine map tiles or exported GeoJSON).
 - A layer switcher showing one layer at a time: **Ruled out** (the union of all
   hard rules: protected areas, notified eco-sensitive zones, mangrove buffers,
-  the flood rule), **Water today**, **Water 2050**, **Heat 2050**, **Floods**,
-  **Power grid** (existing and planned 220/400 kV substations), and policy zones
-  (industrial areas) where you have them.
+  the flood rule), **Water**, **Heat**, **Floods**, **Grid** (existing and
+  planned 220/400 kV substations), with one **Today / 2050** switch for water and
+  heat (changed 2026-10-01, D16). Hex layers come from the pack (`layers/*.json`,
+  onboarding stage 10), served by `GET /api/regions/{r}/layers/{layer}`.
+- Industrial parcels drawn as outlines; site markers styled by funnel state
+  (excluded, dropped, trade-off, shortlist with verdict colour). A funnel filter
+  dims markers on the map and hides rows in the list.
 - No combined "suitability" colour, because it would need weights. No community
   layer (CLAUDE.md §2.1).
 
@@ -580,23 +609,31 @@ clarifying question instead of a guessed radius.
 
 ---
 
-## Step 6 — Stage 1 and 2 decision logic · 27 Sep–1 Oct · Owner: A
+## Step 6 — Stage 1 and 2 decision logic · 1–3 Oct · Owner: B (moved from A to free A for the agents)
 
-**Build**
-- `rules.py` (stage 1): hard pass/fail rules driven by the brief. Each rule
-  returns `{rule, passed, value, unit, source}`.
+**Build** `app/screening/funnel.py`, pure functions, no I/O:
+- find candidates: parcels inside the brief's circle with at least
+  `min_area_ha`, from an STRtree built when the API starts;
+- `rules.py` (stage 1): hard pass/fail rules driven by the brief and
+  `rules.yaml`, applied to the parcel's raw facts. Each rule returns
+  `{rule, passed, value, unit, source}`. **Check every rule and record every
+  result**, not just the first failure (D8). R5 (grid distance) only when the
+  brief sets a maximum.
 - `pareto.py` (stage 2): among survivors, drop any site that another site beats
-  or equals on every resilience metric (and beats on at least one). What remains
-  is a genuine trade-off set. Rank it by the brief's stated priority order, with
-  a tolerance so near-ties stay ties.
+  or equals on every resilience metric (and beats on at least one), recording
+  `dominated_by`. What remains is a genuine trade-off set. Rank it by the
+  brief's stated priority order, with a tolerance so near-ties stay ties.
+- **Rank and cut** (D7): the top `review_budget` (default 5) become the
+  shortlist the agents review; the rest stay in the trade-off set.
 
 This replaces an invented weighted average. The question "why are your weights
 30/25/20/25?" no longer has a target.
 
 **Learn first:** [Decision models without made-up weights](concepts.md#9-decision-models-without-made-up-weights).
 
-**Done when:** the funnel counts on screen (candidates → feasible → resilient →
-shortlist) come entirely from this code and are identical on every run.
+**Done when:** the funnel counts on screen (candidates → pass rules → trade-off
+set → shortlist) come entirely from this code and are identical on every run
+(unit test).
 
 ---
 
@@ -659,7 +696,7 @@ missed and what it found that we hadn't.
 
 ---
 
-## Step 8 — First agent, by hand · 29 Sep–1 Oct · Owner: A
+## Step 8 — First agent, by hand · 2 Oct · Owner: A
 
 **Build** the water agent with plain Python function tools first. Run it in
 `adk web` and read the trace.
@@ -681,6 +718,13 @@ def heat_days(site_id: str) -> dict:
     """Days/year above the cooling switch-over temperature, now and 2050. Deterministic."""
     return store.get_site(site_id)["hazards"]
 
+def water_demand(site_id: str, tool_context) -> dict:
+    """Cooling-water demand for THIS brief at this site, in kilolitres/day on a typical
+    and a hot day, plus hot days in 2050. Computed by code from the brief's IT load and
+    cooling approach and the factors in assumptions.yaml (each cited). Deterministic."""
+    brief = tool_context.state["brief"]
+    return demand.estimate(site_id, brief)          # app/screening/demand.py
+
 water = LlmAgent(
     name="water",
     model="gemini-3.8-flash",
@@ -693,13 +737,16 @@ water = LlmAgent(
         "Say which sources are documented, which are assumed, and what is missing. "
         "Every claim cites a tool result or a document passage."
     ),
-    tools=[water_stress, heat_days, search_water_docs],
+    tools=[water_stress, heat_days, water_demand, search_water_docs],
     output_key="water_findings",
 )
 ```
 
 `{brief}` is filled from session state. `search_water_docs` searches the
-water-supply data store.
+water-supply data store, filtered to the site's district (decision D12: our own
+function over the Vertex AI Search API, not the built-in tool). `water_demand`
+is what makes the agent's job brief-specific (D3, D9): it compares documented
+supply with *this* demand, which the pack can't precompute.
 
 **Two steps, not one.** Don't set an `output_schema` on this agent. In ADK,
 combining a required output schema with tools is unreliable: agents often
@@ -723,11 +770,16 @@ number in the output.
 
 ---
 
-## Step 9 — The MCP geo server · 1–3 Oct · Owner: B
+## Step 9 — The MCP geo server · after 4 Oct · Owner: B
 
-**Build** `geo_mcp/server.py` exposing the screening functions as MCP tools,
-deploy it as a second Cloud Run service, and switch the water agent from
-direct Python tools to the MCP toolset.
+**Changed 2026-10-01 (D13):** for the 4 Oct milestone the agents use plain
+Python tools over the pack (`app/agents/tools/geo.py`). This step moves the same
+functions behind MCP afterwards; the agents' wiring changes, nothing else. The
+tools read pack facts (no Earth Engine at run time, D2).
+
+**Build** `geo_mcp/server.py` exposing the geo tool functions as MCP tools,
+deploy it as a second Cloud Run service, and switch the agents from direct
+Python tools to the MCP toolset.
 
 ```python
 from mcp.server.fastmcp import FastMCP
@@ -848,25 +900,34 @@ check on the board.
 
 ---
 
-## Step 12 — Runs, live progress and persistence · 3–6 Oct · Owner: B
+## Step 12 — Runs, live progress and persistence · 3–4 Oct · Owner: A (orchestrator) + B (deploy)
+
+**Changed 2026-10-01 (D11, D17):** the decision on background work and the
+event shape. Detail in architecture.md §5.6.
 
 **Build**
-- `POST /runs` creates `runs/{id}` in Firestore and starts the pipeline for the
-  shortlist, sites in parallel, **each site in its own ADK session**. State keys
-  like `water_findings` are per session. If sites share one session, their
-  findings overwrite each other.
-- Agent callbacks append `RunEvent`s to `runs/{id}/events`: agent started, tool
-  called, draft produced, critic rejected (with reason), done.
-- The front end subscribes with Firestore's `onSnapshot` and renders the
-  activity panel. No websockets needed.
+- `POST /api/runs/{id}/start` runs the funnel (step 6), batch-writes
+  `runs/{id}/sites/*` and the funnel counts, returns `202`, then reviews the
+  shortlist as a background task: at most 3 sites at once, **each site in its
+  own ADK session**. State keys like `water_findings` are per session. If sites
+  share one session, their findings overwrite each other.
+- `app/runs/orchestrator.py` maps the ADK runner's event stream to `RunEvent`s
+  in `runs/{id}/events` (`kind`: stage, tool_call, draft, objection, approved,
+  verdict, error; `level`: headline or detail), sums token usage into
+  `runs/{id}.usage`, and writes findings and the verdict to the site record.
+  Callbacks are for guardrails only.
+- `POST /api/runs/{id}/sites/{sid}/review` re-runs one site (retry, or "review
+  this site too").
+- The front end subscribes with Firestore's `onSnapshot`. No websockets needed.
 
 **Learn first:** [Long-running work on Cloud Run](concepts.md#10-state-sessions-and-long-running-work),
 [Observability](concepts.md#13-observability-traces-and-cost).
 
-**Pitfall:** by default Cloud Run throttles CPU once a response is sent. If you
-return `202` and keep working in the background, the work may stall. Either keep
-the request open (raise the timeout), enable instance-based billing (CPU always
-allocated), or hand the work to Cloud Tasks or a Cloud Run job.
+**Pitfall:** by default Cloud Run throttles CPU once a response is sent, so
+background work stalls. **Decided:** deploy `siting-api` with CPU always
+allocated (`--no-cpu-throttling`, "instance-based billing" in the console),
+`--min-instances 1` and `--timeout 900`. Cloud Tasks (one task per site) is the
+scale path if several runs ever overlap.
 
 **Done when:** you watch a critic rejection appear live on screen.
 
@@ -882,7 +943,7 @@ allocated), or hand the work to Cloud Tasks or a Cloud Run job.
   The API's service account gets no write access to packs.
 - Per-run limits on searches, fetches and tokens; cost recorded in the run
   document.
-- **Re-run Maharashtra from scratch** in the cloud: stages 1–10, both
+- **Re-run Maharashtra from scratch** in the cloud: stages 1–13, both
   checkpoints, publish. Compare with the pack built step by step during
   development: this is the proof that Maharashtra is the pipeline's output.
 - Add the commands to [runbook.md](runbook.md).
@@ -970,9 +1031,12 @@ into "our critic catches 26 of 30 seeded errors; without it, 0 are caught."
 
 ## Step 16 — Approval and the memo · 8–11 Oct · Owner: A
 
-**Build** reviewer sign-off (Firestore status + who + when), then memo
-generation with Gemini Pro from the approved record only, exported as PDF or a
-Google Doc (Docs API). Append a provenance block: run id, dataset versions,
+**Build** the decision (`runs/{id}/decisions/{site}`: decision, reason, who,
+when), written by the API. The AI verdict and the human decision are separate;
+overriding the AI verdict requires a reason (D14). Then memo generation with
+Gemini Pro from the approved record only, for **Advance and Conditional**
+decisions. v1 is an HTML page with a print stylesheet; server-side PDF and
+Google Docs export later. Append a provenance block: run id, dataset versions,
 model versions, critic rounds.
 
 **Done when:** the memo contains nothing that is not in the record.
@@ -1007,8 +1071,9 @@ If time runs short, cut from the bottom of this list, never the top:
 
 1. Deployed URL · deterministic screening (including the mangrove rule and grid
    distance) · 2050 water · critic · eval numbers
-2. Maharashtra pack produced by onboarding stages run locally (1b, 2, 3b, 7),
-   with both checkpoints and a `REVIEW.md`
+2. Maharashtra pack produced by onboarding stages run locally (2, 3, 3b, 7, and
+   the new parcels, parcel facts and layers stages), with both checkpoints and a
+   `REVIEW.md`
 3. Dossier with citations
 4. Brief parsing
 5. Onboarding as a Cloud Run Job plus the from-scratch Maharashtra re-run (12b)

@@ -4,7 +4,7 @@
 > evidence that backs each one. Answers must stay true to what we actually
 > built — edit them as the build changes. If an answer here stops being true,
 > fix the answer or fix the product before the finale.
-> **Last updated:** 2026-09-18
+> **Last updated:** 2026-10-01 (architecture decisions D1–D21: agents, packs, Earth Engine)
 
 **How to use it:** one person asks, the other answers in under 30 seconds, no
 notes. Then swap. Anything that takes longer than 30 seconds needs a sharper
@@ -95,9 +95,27 @@ independent check on a stronger model. We applied the merge test ourselves: we
 dropped a hydrology agent that only restated computed numbers, and a separate
 reviser. The count is five agents in a fixed workflow. Brief parsing and
 explanations are single model calls, and we don't call them agents. Region
-onboarding, which runs before any user arrives, has three more (scout, document
-collector, candidate finder), counted separately because they're a separate
-system.
+onboarding, which runs before any user arrives, has two more (scout and
+document collector), counted separately because they're a separate system.
+
+**★ If the region pack is built ahead of time, what do the agents actually do at run time?**
+The pack holds the inputs, never the answers: measured facts for every parcel,
+and documents a person has approved. Judgement depends on the brief, so it can
+only happen in the run. Your IT load and cooling approach set the water demand;
+"no potable water" removes a source; your go-live year decides whether a planned
+substation counts. The agents read the documents filtered to that site, compare
+documented supply with that demand, tie that site's concerns to promises, and the
+critic rejects anything unsupported, live. It's a library built in advance and
+consultants who read it for your project.
+
+**What happens if I drop a pin in Johor?**
+There's no published Johor pack, so the app won't pretend. Start is disabled.
+You can take a quick look with global data (protected areas, water stress today
+and 2050, flood history, heat) for that point, and you can request the region.
+A request goes to an admin, who starts the onboarding job; it runs unattended
+between two human checkpoints and publishes a Johor pack. A user's click never
+starts onboarding, because it takes hours, reads untrusted web pages and needs
+two approvals.
 
 **Who decides the order the agents run in?**
 Code. The top level is ADK workflow agents (sequential, parallel, loop), not a
@@ -228,8 +246,11 @@ matches last generation's Pro. Pro for the critic and the memo, where judgement
 decides the outcome.
 
 **How do you handle Earth Engine latency and quotas?**
-Screening a region is computed once in a single batched request and cached in
-Firestore. The live demo never waits on Earth Engine.
+Earth Engine runs once per region, at build time: one batched job computes the
+raw facts for every industrial parcel and stores them in the region pack. A run
+makes zero Earth Engine calls and applies thresholds in code, so it finishes the
+screening in under a second and gives the same answer every time. Live Earth
+Engine is used only for the quick look at a point outside every pack.
 
 **How do you keep secrets and access safe?**
 Service accounts per service with only the roles they need, secrets in Secret
