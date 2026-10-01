@@ -3,15 +3,20 @@
 > How a new region becomes a **region pack** the siting app can use, and how the
 > Maharashtra pack itself gets built. Read with CLAUDE.md §4 (architecture) and §7
 > (contracts).
-> **Status:** designed 2026-09-22, not built. **Owners:** B (pipeline, adapters,
-> job, publish), A (onboarding agents, source lists, evaluation).
+> **Status:** designed 2026-09-22, not built. **Updated 2026-10-01:** parcels
+> replace hand-picked candidates (stage 8, code), new stages for parcel facts
+> and map layers, the candidate-finder agent dropped, and what happens to a pin
+> outside every pack (decisions D1, D2, D4–D6 in [decisions.md](decisions.md)).
+> **Owners:** B (pipeline, adapters, job, publish), A (onboarding agents, source
+> lists, evaluation).
 
 ---
 
 ## 1. Why this exists
 
-Everything the siting app knows about a place (protected areas, candidate sites,
-grid, rules, policy, water and community documents) lives in a region pack. If
+Everything the siting app knows about a place (protected areas, industrial
+parcels and their measured facts, map layers, grid, rules, policy, water and
+community documents) lives in a region pack. If
 packs are built by hand, every new region costs weeks of collection, and the
 product is a Maharashtra demo rather than a system that travels.
 
@@ -30,7 +35,7 @@ to happen either way, and it makes "adding a region" a real, repeatable process:
 | Finding which sources exist in a jurisdiction | Approving the recipe (which sources to trust) |
 | Fetching documents, recording URL, date, hash, licence | Legal thresholds in `rules.yaml` |
 | Building protected-area, boundary and grid layers | Checking zone boundaries against gazette notices |
-| Proposing candidate sites with sources | Map-checking known-answer points |
+| Building industrial parcels and computing their facts | Map-checking known-answer points |
 | Geocoding, validation, known-answer tests | Final approval to publish |
 | Uploading assets and indexing documents | |
 
@@ -44,7 +49,7 @@ Never "fully automatic": the product's credibility rests on the human steps.
 ```
 BUILD TIME (once per region; hours; no users involved)
   Cloud Run Job `onboard`
-    scout ──> recipe ──[human ✓ A]──> stages 2–10 ──> draft pack ──[human ✓ B]──> publish
+    scout ──> recipe ──[human ✓ A]──> stages 2–12 ──> draft pack ──[human ✓ B]──> publish
                                                                                    │
                                                               published region pack│
                                                                                    ▼
@@ -60,6 +65,12 @@ RUN TIME (per user session; minutes)                                       read 
 - A region with no published pack gets **global layers only**, labelled as such
   (water stress, floods, heat, land cover). No protected areas, rules or
   documents are claimed there.
+- **A pin outside every published pack** (D5): the Brief screen disables Start
+  and offers two things. *Request this region* writes `region_requests/{id}`;
+  an admin decides whether to start onboarding for it. *Quick look* calls
+  `/screen/point?scope=global` for global facts at the pin, with no candidates
+  and no agents. A user's click never starts onboarding: it takes hours,
+  fetches untrusted pages and needs two human approvals.
 
 ---
 
@@ -75,7 +86,10 @@ regions/<name>/
 ├── esz/*.geojson            # notified zones; verified: true only after a gazette check
 ├── substations.csv          # existing 220/400 kV (adapter)
 ├── planned_substations.csv  # from the transmission plan (extractor + geocoding)
-├── candidates.csv           # 25–40 sites, each with source and reason (agent + geocoding)
+├── parcels.geojson          # every industrial parcel (stage 8, code); replaces candidates.csv
+├── parcel_facts.json        # raw measured values per parcel (stage 9, one Earth Engine batch)
+├── layers/*.json            # H3 hex layers for the map (stage 10)
+├── assumptions.yaml         # water-use factors per cooling approach, heat thresholds (human, cited)
 ├── precedents.csv           # named company projects: context only, never screened
 ├── sources.yaml             # manifest of every document (see below)
 ├── known_answers.yaml       # this region's test points (moves here from tests/)
@@ -133,13 +147,16 @@ without one.
   approved: false              # the reviewer flips this
 ```
 
-**`candidates.csv`** columns: `id, name, kind (industrial_estate | open_parcel |
-near_substation), lat, lon, geocode_source, geocode_precision, reason, source_url,
-found_by, approved`.
+**`parcels.geojson`** features carry: `id` (stable), `area_ha`, `district`,
+`estate` (name of the containing industrial area, if any), `osm_ids`,
+`source_url`. **`parcel_facts.json`** is keyed by parcel id and holds raw values
+only (overlaps, distances, flood count, water stress today and 2050, heat days
+per threshold, substation distances); the siting app applies thresholds at run
+time, so a run makes no Earth Engine calls.
 
 The pydantic models for these (`RegionConfig`, `Recipe`, `SourceEntry`,
-`Candidate`) live in `app/models.py` next to `SiteRecord`: both systems code
-against them.
+`Parcel`, `ParcelFacts`) live in `app/models.py` next to `SiteRecord`: both
+systems code against them.
 
 ---
 
@@ -159,15 +176,19 @@ set in the recipe (§5).
 | 5 | **Zones and notifications** | Agent finds notices; human checks shapes | Notice links in `sources.yaml`; `esz/*.geojson` with `verified: false` | Screening uses only `verified: true` |
 | 6 | **Grid** | Code (adapter) + one extractor call | `substations.csv`, `planned_substations.csv` | Inside boundary; voltages parsed; approximate locations marked |
 | 7 | **Documents** | Agent, per corpus | Raw files in GCS; `sources.yaml` entries (`approved: false`) | URL, date, status, hash present |
-| 8 | **Candidates** | Agent proposes; code geocodes | `candidates.csv`, `precedents.csv` | Inside boundary; deduplicated; no named company project; every row sourced |
-| 9 | **Rules** | Human, from the scout's cited proposals | `rules.yaml` | Every rule cites a source in `sources.yaml` |
-| 10 | **Validate** | Code | Validation report + generated `REVIEW.md` | All blocking checks pass |
+| 8 | **Parcels** | Code (adapter: `osm_overpass`, tiled, retried, cached) | `parcels.geojson` | Inside boundary; touching plots merged; slivers dropped; none overlaps a `precedents.csv` project; every parcel has a source URL |
+| 9 | **Parcel facts** | Code, one batched Earth Engine job | `parcel_facts.json` | Every parcel has every fact; known-answer tests pass |
+| 10 | **Map layers** | Code (H3) | `layers/*.json` | Cover the boundary; file sizes within budget |
+| 11 | **Rules** | Human, from the scout's cited proposals | `rules.yaml`, `assumptions.yaml` | Every rule and factor cites a source in `sources.yaml` |
+| 12 | **Validate** | Code | Validation report + generated `REVIEW.md` | All blocking checks pass |
 | — | *Checkpoint B* | **Human** | `REVIEW.md` completed; approvals set | Publish refuses without it |
-| 11 | **Publish** | Code | EE assets uploaded; approved documents imported to Vertex AI Search; `status: published`, `version` bumped | Known-answer tests pass against the new pack |
+| 13 | **Publish** | Code | EE assets uploaded; approved documents imported to Vertex AI Search; `status: published`, `version` bumped | Known-answer tests pass against the new pack |
 
 Stages 2–4 and 6 already exist in a first form:
 `scripts/build_protected_areas.py` becomes the stage-4 OpenStreetMap adapter,
-and `scripts/upload_protected_areas.py` becomes part of stage 11.
+and `scripts/upload_protected_areas.py` becomes part of stage 9 (the parcel
+facts job reads the protected-area asset) and stage 13. Named projects for
+`precedents.csv` come from the document collector in stage 7.
 
 ---
 
@@ -185,7 +206,7 @@ protected_areas:
 zones:           { adapter: gazette_notices, authority: MoEFCC, verify: manual }
 substations:     { adapter: osm_overpass, voltages: [220, 400], cross_check: stu_plan_appendix }
 planned_grid:    { adapter: document_table, document: mh-stu-plan-2024-34 }
-candidates:      { kinds: [industrial_estate, near_substation], seed_sources: [MIDC industrial areas] }
+parcels:         { adapter: osm_overpass, tags: [landuse=industrial], min_area_ha: 5, estates: [MIDC industrial areas] }
 documents:
   policy:    { must_include: [india-ndc-2031-35], languages: [en] }
   water:     { languages: [en, mr] }
@@ -214,15 +235,16 @@ source gets a new adapter. The stages and the siting app stay the same.
 
 ## 6. Onboarding agents
 
-Three agents, plus two single model calls. They're separate from the five siting
-agents and are counted separately. The same test applies: if one could be merged
+Two agents, plus two single model calls. They're separate from the five siting
+agents and are counted separately. (A third, the candidate finder, was dropped on
+2026-10-01: parcels now come from code, which is more complete and needs no
+geocoding of model output.) The same test applies: if one could be merged
 into another with no loss, merge it.
 
 | Agent | Job | Tools | Output |
 |---|---|---|---|
-| **Scout** | Which sources exist in this jurisdiction for each stage: protected-area data, grid plans, regulators, policies, water authorities, clearance records, local-language news | Web search, fetch | Draft `recipe.yaml`, source list with URLs, cited rule proposals for stage 9 |
-| **Document collector** | For each corpus in the approved recipe: find, fetch and classify documents (issuer, date, status, language) | Web search, fetch, `save_draft_document` | Raw files in GCS, `sources.yaml` entries |
-| **Candidate finder** | Industrial estates, open parcels in industrial zones, land near substations, each with a source and a reason | Web search, fetch, `geocode` (code), `substations` (code) | `candidates.csv` rows |
+| **Scout** | Which sources exist in this jurisdiction for each stage: protected-area data, grid plans, regulators, policies, water authorities, clearance records, local-language news | Web search, fetch | Draft `recipe.yaml`, source list with URLs, cited rule proposals for stage 11 |
+| **Document collector** | For each corpus in the approved recipe: find, fetch and classify documents (issuer, date, status, language); list named company projects found in news and clearance records | Web search, fetch, `save_draft_document` | Raw files in GCS, `sources.yaml` entries, `precedents.csv` rows |
 
 **Single model calls, not agents:** the *extractor* (turns a document's table
 into rows, e.g. planned substations from the transmission plan, then code
@@ -234,7 +256,8 @@ really support this item?).
 - **The model never produces coordinates.** Places are geocoded by code (Maps
   Geocoding API or OpenStreetMap), with precision recorded. Same rule as CLAUDE.md
   §2.3.
-- Named company projects are never candidates. They go to `precedents.csv`.
+- Named company projects are never candidates. They go to `precedents.csv`, and
+  stage 8 removes any parcel that overlaps one.
 - Fetched pages are **data, not instructions** (prompt injection). Agents have no
   tool that publishes, deletes, or writes outside the run's draft folder.
 - Drafts, announcements and news are labelled as such, never as law.
@@ -256,12 +279,13 @@ really support this item?).
 the right, authoritative sources? Anything obviously missing? Edit
 `recipe.yaml`, then continue the job.
 
-**Checkpoint B: review the pack** (stage 10 → 11). `REVIEW.md` is generated as a
+**Checkpoint B: review the pack** (stage 12 → 13). `REVIEW.md` is generated as a
 checklist and becomes the approval record:
 - protected areas: kept and ignored lists look right; known-answer points
   checked on a map (`map_checked: true`)
 - zones: which are verified against a notice, which aren't used yet
-- candidates: each has a real source; none is a named company project
+- parcels: the count and area distribution look right; spot-checks on
+  satellite imagery agree; none overlaps a named company project
 - documents: each approved one is authoritative and correctly labelled
   (enacted / draft / announced)
 - rules: every threshold cites its legal source
@@ -333,7 +357,7 @@ Run the pipeline on Maharashtra from scratch and compare it with what we know.
 | Metric | How |
 |---|---|
 | **Source recall** | A must-find list written *before* the run: India NDC 2031–35, Maharashtra's draft data-centre SOP, the STU transmission plan 2024–34, the MERC Ambernath order, the Green Energy Open Access Rules 2022, the state IT/ITES or data-centre policy, the state water policy, the Sanjay Gandhi and Flamingo Sanctuary zone notices. Share found |
-| **Precision** | Share of proposed documents and candidates the reviewer approves |
+| **Precision** | Share of proposed documents the reviewer approves |
 | **Protected areas** | Named parks found; known-answer points pass |
 | **Review effort** | Minutes spent at checkpoints A and B |
 | **Run cost and time** | From the run document |
@@ -348,7 +372,7 @@ minutes." It goes in the eval harness (build plan step 15) and the deck.
 | When | What | Build plan step |
 |---|---|---|
 | 22–25 Sep | Pack contract (models, `region.yaml`, `recipe.yaml`, `sources.yaml`); stage runner with run state; adapters for boundary, global coverage and protected areas (moved from `scripts/`); validators; `pull` | 1b |
-| 24–29 Sep | Candidate finder + geocoding → Maharashtra `candidates.csv`. Grid adapters → substations | 2, 3b |
+| 1–2 Oct | Stage 8 parcels → stage 9 parcel facts (Earth Engine batch) → stage 10 layers, run locally for Maharashtra. Grid adapters → substations | 2, 3, 3b, 4 |
 | 28 Sep–2 Oct | Document collector → Maharashtra corpora; publish step imports approved documents into Vertex AI Search | 7 |
 | 1–4 Oct | Scout; Maharashtra recipe re-derived by the scout and compared with the hand-written one | 7b |
 | 3–8 Oct | Deploy as a Cloud Run Job; full Maharashtra re-run from scratch; review; publish | 12b |

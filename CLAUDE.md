@@ -2,7 +2,9 @@
 
 > Working context file for humans and coding agents. Keep it current; it is the
 > single source of truth for what we are building and why.
-> **Last updated:** 2026-09-22 · **Status:** building: Steps 0–1 done, region onboarding designed
+> **Last updated:** 2026-10-01 · **Status:** building: Steps 0–1 done; architecture settled
+> (`docs/architecture.md`, decisions D1–D21 in `docs/decisions.md`); next milestone
+> 4 Oct, first full run on the deployed URL (`docs/plan-to-oct4.md`)
 
 ---
 
@@ -116,8 +118,8 @@ indefensible one. Treat them as invariants.
 - **Main region: Maharashtra**, the Mumbai Metropolitan Region and its hinterland
   (decided 2026-09-18, see §10). This is the one region built in full depth.
 - **Built as region packs from day one.** Everything region-specific lives in
-  `regions/<name>/`: boundary, candidate sites, codified rules, and policy, water
-  and community documents. The engine never hard-codes Maharashtra. Other regions
+  `regions/<name>/`: boundary, industrial parcels with precomputed facts, map
+  layers, codified rules, and policy, water and community documents. The engine never hard-codes Maharashtra. Other regions
   are decided later (§9); none is committed.
 - **Region packs are built by the onboarding pipeline** (design:
   `docs/onboarding.md`), a separate Cloud Run Job. Same stages for every region;
@@ -128,10 +130,15 @@ indefensible one. Treat them as invariants.
   region, then flies to Maharashtra. It's honest, because the global layers cover
   every JAPAC country, and it signals a regional product rather than a local one.
 - One facility type: hyperscale data centre.
-- 25–40 discrete candidate sites (not continuous surface optimisation).
-  **Candidates are open parcels and industrial areas, never a named company's
-  announced project.** Known projects (Thane, Google's Visakhapatnam hub) appear
-  only as context or precedent, never analysed or scored.
+- **Candidates are industrial parcels, not a hand-picked list** (changed
+  2026-10-01, D1). The pack holds every industrial-zoned parcel in the region
+  (OpenStreetMap `landuse=industrial` plus industrial-estate boundaries, built at
+  onboarding). A run's candidates are the parcels inside the brief's circle with
+  enough area. Never a named company's announced project: known projects
+  (Thane, Google's Visakhapatnam hub) appear only as context or precedent, never
+  analysed or scored, and parcels overlapping them are removed.
+- **The agents review a shortlist of N** (default 5, set in the brief): the top
+  of the stage-2 trade-off set by the brief's priorities (D7).
 - Five or six hard exclusions (stage 1; see the table below) and a small set of
   measured factors (stage 2). **No weighted score** — see "Decision model" in §4.
 - 2–4 policy documents: India NDC 2031–35, the state data-centre or IT/ITES policy,
@@ -143,10 +150,11 @@ indefensible one. Treat them as invariants.
      not enacted.
 - **Everything we check is organised as five plain questions** (below). The
   product, the dossier and the pitch all use these five, in this order.
-- Map layers, one at a time: ruled out (union of hard rules, mangrove buffers
-  included), water today/2050, heat 2050, flood history, power grid (existing and
-  planned 220/400 kV substations), policy zones. No combined "suitability"
-  colour, since that would need weights.
+- Map layers, one at a time: Ruled out (union of hard rules, mangrove buffers
+  included) · Water · Heat · Floods · Grid (existing and planned 220/400 kV
+  substations), with one Today/2050 switch for water and heat. Layers are
+  precomputed H3 hexes in the pack. No combined "suitability" colour, since that
+  would need weights.
 
 ### The five questions every site must answer
 
@@ -201,7 +209,9 @@ specific to each protected area, not a uniform 1 km.
 
 - Full-depth analysis of any region other than Maharashtra; other facility types.
 - Onboarding a region live from the siting app, or publishing a pack without a
-  human review. Onboarding is build-time work.
+  human review. Onboarding is build-time work. A pin outside every published
+  pack gets "Request this region" and a global-data quick look, never a live
+  onboarding (D5).
 - Spare grid capacity and outage history. Neither is public; every dossier lists
   "connection capacity to be confirmed with MSETCL" as open diligence.
 - Land price, land title and acquisition feasibility.
@@ -239,16 +249,28 @@ specific to each protected area, not a uniform 1 km.
 - drafting the commitment package and the siting memo
 - explaining the recommendation
 
+### Build time and run time (settled 2026-10-01)
+
+The full picture, with diagrams, is in `docs/architecture.md`; the reasons are in
+`docs/decisions.md`. In one paragraph: **the pack holds facts and reviewed
+documents; run-time agents do the judgement** (D3). Earth Engine computes every
+parcel's raw facts once, at build time, so a run makes no Earth Engine calls and
+thresholds are applied at run time (D2). The agents answer brief-specific
+questions that can't be precomputed: does documented supply cover *this* demand,
+which obligations apply *here*, which concerns near *this* site and what must be
+promised.
+
 ### Flow
 
 ```
-brief
-   -> stage 1: hard rules (Earth Engine + code)       [no LLM]
-   -> stage 2: measured comparison, Pareto -> shortlist  [no LLM]
-   -> per shortlisted site, in its own session:
+brief                                            [1 model call + geocoding]
+   -> find candidates: parcels in the circle     [code, pack]
+   -> stage 1: hard rules on precomputed facts   [code, no LLM, no Earth Engine]
+   -> stage 2: measured comparison, Pareto, rank, top N   [code]
+   -> per shortlisted site, in its own session, ≤ 3 sites at once, in the background:
       water agent | policy agent | community agent   [parallel]
    -> review loop: adjudicator <-> critic      [max 2 revisions]
-   -> human review and approval                 [required]
+   -> human decision                            [required]
    -> siting memo (verdicts + commitments + citations)
 ```
 
@@ -256,7 +278,7 @@ brief
 
 The siting pipeline has five model agents, arranged by three ADK workflow agents
 that are fixed code. The order of work is decided in code; only the judgement
-steps use a model. (Onboarding has its own three agents, counted separately; see
+steps use a model. (Onboarding has its own two agents, counted separately; see
 "Region onboarding" below.)
 
 ```
@@ -306,16 +328,18 @@ A separate system that produces region packs. Full design: `docs/onboarding.md`.
 Cloud Run Job `onboard`   (no URL; runs to completion; own service account)
   0 define (human) → 1 scout (agent) → [human ✓ recipe]
   → 2 boundary → 3 global coverage → 4 protected areas → 5 zones → 6 grid   (code adapters)
-  → 7 documents (agent) → 8 candidates (agent + geocoding) → 9 rules (human)
-  → 10 validate (code) → [human ✓ pack] → 11 publish (code)
+  → 7 documents (agent) → 8 parcels (code) → 9 parcel facts (code, one Earth Engine batch)
+  → 10 map layers (code, H3) → 11 rules (human) → 12 validate (code)
+  → [human ✓ pack] → 13 publish (code)
 ```
 
 - **Same stages everywhere; the recipe differs.** `regions/<name>/recipe.yaml`
   picks an adapter per stage (e.g. protected areas from OpenStreetMap in India,
   WDPA elsewhere). A new kind of source means a new adapter, not a new pipeline.
 - **Onboarding agents:** *scout* (which sources exist in this jurisdiction →
-  draft recipe), *document collector* (find, fetch, classify documents per
-  corpus), *candidate finder* (industrial estates and parcels, each sourced).
+  draft recipe) and *document collector* (find, fetch, classify documents per
+  corpus; also lists named projects for `precedents.csv`). The candidate finder
+  was dropped on 2026-10-01: parcels come from code (D1, D6).
   Single calls, not agents: the table *extractor* and the *source-support check*.
 - **Same invariants as siting:** the model never produces coordinates (code
   geocodes); every item has a URL; named company projects are never candidates;
@@ -328,21 +352,20 @@ Cloud Run Job `onboard`   (no URL; runs to completion; own service account)
 ### Product flow (what the user sees)
 
 Brief first, map at the centre, agents shown as visible work. Not map-first
-exploration, not chat-first, not a bare form. Full mockups:
-https://claude.ai/artifact/HHucBfMEwrE4v4cm325hQG
+exploration, not chat-first, not a bare form. Four screens (revised 2026-10-01;
+mockup canvas: https://claude.ai/artifact/K4xQSoNxpTPonCNauBui9J; per-screen data
+contract: `docs/screens.md`). The opening JAPAC view and a public sample run still
+come first, so judges see a working product.
 
 | # | Screen | Question it answers | What runs |
 |---|---|---|---|
-| 0 | Open | What does this do? | JAPAC-wide 2050 water-stress view, then a flight into the Maharashtra sample run, loaded from Firestore. Judges see a working product first |
-| 1 | Brief | What do you need? | Gemini Flash, structured output → editable constraint chips; asks when ambiguous |
-| 2 | Screen | What survives? | Stages 1–2, deterministic; map layers: ruled out, water today/2050, heat 2050, floods, power grid, policy zones |
-| 3 | Analyse | What does the evidence say? | ADK pipeline on the shortlist only; live progress via Firestore events |
-| 4 | Dossier | Advance, and on what terms? | Rendered from the site record; developer ↔ regulator lens |
-| 5 | Compare | Why this one, not that? | Scenario re-run (code); "why not?" = sensitivity in code, explained by Gemini |
-| 6 | Approve | Can we defend it? | Human sign-off; memo from the approved record; provenance block |
+| 1 | Brief | What do you need? | Gemini Flash, structured output → chips tagged from you / you answered / default / fixed; the chat asks for anything required that's missing; map with pin, circle and live candidate count |
+| 2 | Pipeline | What's happening? | Stage strip and headline events by default (critic objections, verdicts); per-site agent grid and full trace on demand; live via Firestore |
+| 3 | Workspace | What survives, and why? | Funnel filter (all · pass rules · trade-off set · shortlist), map layers, grouped list with reasons; dossier popup per site (developer ↔ regulator lens) |
+| 4 | Decide | Which one, on what terms? | Compare up to 3; "why this rank?" (sensitivity in code, explained by Gemini); your decision, separate from the AI verdict; memo for Advance and Conditional |
 
-Chat exists only as scoped questions about something on screen, answered from the
-record.
+Chat exists only as scoped questions about the run, answered from its records
+("Ask about this run", a stretch feature, D18).
 
 ### Decision model
 
@@ -412,7 +435,10 @@ in the README and describe this as a prototype.
 | Onboarding | **Cloud Run Job** `onboard`, same image as the API, entry point `python -m onboarding.run` | Batch work that runs for hours and stops; pay only while running |
 | Region packs | Git (`regions/<name>/`) for pack files; private Cloud Storage for raw documents and run drafts | Reviewable diffs and history; don't republish others' documents |
 | State | Firestore | Cloud Run scales to zero and loses memory |
-| Front end | Map + site detail + dual lens | UX is only 10% of the score |
+| Front end | React + Vite + TypeScript on Firebase Hosting; Firebase JS SDK for sign-in and live reads (`onSnapshot`) | Four screens with live data need components; Hosting is required anyway |
+| One origin | Firebase Hosting rewrites `/api/**` to the `siting-api` Cloud Run service | No CORS; one URL for judges. The rewrite times out at 60 s, so long work runs in the background |
+| Sign-in | Firebase Authentication, Google provider; the API verifies the ID token | Google sign-in to start a run; the sample run is public and read-only |
+| Background review | AI review runs as a background task on `siting-api` with CPU always allocated (`--no-cpu-throttling`), min 1 instance, timeout 900 s, ≤ 3 sites at once | Without it, Cloud Run throttles CPU after the `202` and the review stalls. Cloud Tasks is the scale path, not needed now |
 | Map rendering | Google Maps vector map + deck.gl (`GoogleMapsOverlay`, interleaved) | Official Google pairing; 3D extruded hexagon columns for water and heat that sit correctly among buildings and labels. Not three.js: no need to rebuild map projection |
 | Site fly-over (optional) | Photorealistic 3D Maps (`Map3DElement`) | Only if coverage exists at our sites. Unconfirmed for Indian cities |
 
@@ -519,6 +545,14 @@ Added `conflicts`, and `status` on policy claims. Later the same day: added
 Changed 2026-09-19: added `power`, `flags` and `facts`; `seismic_zone` moved
 from `hazards` to `facts` because it is shown, not scored.
 
+**In a run** (added 2026-10-01): each site record is stored at
+`runs/{runId}/sites/{siteId}` with a few run fields beside it: `parcel_id`,
+`area_ha`, `district`, `estate`, `funnel_state` (excluded | dropped | tradeoff |
+shortlist), `rank`, and `review` (status, critic rounds). `source` is the
+parcel's OpenStreetMap URL. `exclusions.checks` holds **every** rule's result,
+not just the first failure (D8). Full Firestore layout: `docs/architecture.md`
+§8.2.
+
 Rules for the site record: deterministic fields are written only by
 deterministic code. Agents read them and never overwrite them. `policy`,
 `concerns` and `commitments` entries without a source are invalid, as are
@@ -543,9 +577,17 @@ ambiguous stays `null` and becomes a `clarify` question; nothing is guessed.
   "no_potable_water_for_cooling": true | null,
   "max_grid_distance_km": null,               // optional stage-1 rule, only if stated
   "priorities": ["water_2050", "grid", "heat"] | null,  // stage-2 order; null = default (open question #6)
+  "min_area_ha": 40 | null,                   // added 2026-10-01: land needed (parcel filter)
+  "heat_threshold_c": 29.4,                   // added: one of the thresholds in assumptions.yaml
+  "review_budget": 5,                         // added: how many sites the agents review (D7)
   "clarify": ["'near Mumbai': 100 or 150 km?"]
 }
 ```
+
+`anchor.lat`/`lon` are set by code (Geocoding API), never by the model. The API's
+response also returns `field_sources` (user | answered | default | fixed) for the
+chips. A suggested default becomes part of the brief only once the user accepts
+it. Full model: `docs/architecture.md` §9.
 
 ---
 
@@ -561,8 +603,12 @@ regions/<name>/
   rules.yaml             stage-1 rules and thresholds, each citing a source (human-written)
   boundary.geojson, protected_areas.geojson, esz/*.geojson (verified: true|false)
   substations.csv, planned_substations.csv
-  candidates.csv         id, name, kind, lat, lon, geocode_source, geocode_precision,
-                         reason, source_url, found_by, approved
+  parcels.geojson        every industrial parcel: id, geometry, area_ha, district, estate,
+                         osm_ids, source_url   (replaces candidates.csv, 2026-10-01)
+  parcel_facts.json      raw measured values per parcel; no thresholds applied
+  layers/*.json          H3 hexes [{h3, value}]: water today/2050, heat today/2050,
+                         floods, ruled out
+  assumptions.yaml       water-use factors per cooling approach, heat thresholds, each cited
   precedents.csv         named company projects: context only, never screened
   sources.yaml           every document: id, title, issuer, date, corpus, status,
                          language, url, retrieved, sha256, gcs, licence, found_by, approved
@@ -571,11 +617,11 @@ regions/<name>/
 ```
 
 Rules: the siting app refuses a pack whose status isn't `published`. Documents
-enter a corpus only through an approved `sources.yaml` entry. Candidates and
+enter a corpus only through an approved `sources.yaml` entry. Parcels and
 substations get coordinates from code (geocoding or map data), never from a
 model. Raw documents stay in private Cloud Storage; the public repo holds URLs
-and hashes. Pydantic models (`RegionConfig`, `Recipe`, `SourceEntry`,
-`Candidate`) live in `app/models.py` next to `SiteRecord`.
+and hashes. Pydantic models (`RegionConfig`, `Recipe`, `SourceEntry`, `Parcel`,
+`ParcelFacts`) live in `app/models.py` next to `SiteRecord`.
 
 ---
 
@@ -603,14 +649,14 @@ Full detail in the playbook (see §11). What actually constrains design:
 | 2 | Is there a usable Ramsar boundary source? (test via WDPA filter first). If WDPA covers them, they're already excluded by the protected-area rule. If not, add "inside a Ramsar site" to stage 1 from RSIS boundaries. **Partly answered 2026-09-21:** WDPA holds India's Ramsar sites (75 features) but none of its national parks or sanctuaries; those now come from OpenStreetMap (§5). Still to do: check the Ramsar count against India's full list, and get boundaries for the 21 point-only Ramsar sites if any matter for Maharashtra | B | open |
 | 3 | ~~Earth Engine access granted on our Cloud project?~~ **Closed 2026-09-20:** registered noncommercial, Contributor tier, eligibility to 20 Mar 2028. **New 2026-09-21:** the project's asset root doesn't exist yet (creating a folder fails), so the protected-area asset can't be uploaded. Try opening the Code Editor's Assets tab with the project selected | B | open — assets |
 | 4 | Does the hackathon provide cloud credits? | B | open |
-| 5 | How are the 25–40 candidate sites chosen, defensibly? (MIDC areas, open parcels in industrial zones, near substations — each with a source; never a named company's project). **Route decided 2026-09-22:** the onboarding candidate finder proposes them with sources, code geocodes, a human approves each row. Still open: the selection criteria it's given | A+B | open |
+| 5 | ~~How are the 25–40 candidate sites chosen, defensibly?~~ **Closed 2026-10-01 (D1):** every industrial-zoned parcel from OpenStreetMap plus estate boundaries, built at onboarding; a run takes the parcels inside the brief's circle with enough area. Named projects removed | A+B | closed |
 | 6 | Stage 2 priority order: set by the user in the brief, or fixed? | A | open |
 | 7 | Can we change the deployed app during judging (19 Oct–7 Nov)? | AB | open |
 | 8 | Singapore visa lead time for Indian passport holders | AB | open |
 | 9 | Will Maharashtra publish its data-centre SOP before 18 Oct? | A | watch |
 | 10 | Can CGWA block-level groundwater categories be obtained with boundaries? | B | open |
 | 11 | Competitor names from the reviews (e.g. "Civarea") — verify before citing any | A | open |
-| 12 | Flood rule: "any mapped flood" or "≥ 2 events"? Decide after counting flood events for all candidates (build plan step 3) | B | open — week 2 |
+| 12 | Flood rule: "any mapped flood" or "≥ 2 events"? Decide after counting flood events for all parcels (build plan step 3) | B | open — week 2 |
 | 13 | Second region pack, if any, and when. Candidates: Johor (JAPAC breadth; most codifiable rules; Singapore jury knows it), Visakhapatnam (Google relevance; cyclone and connectivity come alive; never analyse Google's own Tarluvada campus), NSW Australia (water story). **Now a run of the onboarding job**, not a separate build; Johor first if time allows after the Maharashtra re-run | AB | later |
 | 14 | Does photorealistic 3D coverage exist at our Maharashtra sites? | B | open |
 | 15 | ~~What does MSETCL's "capacity" column measure?~~ **Answered 2026-09-19 (external review):** indicative capacity for *generators to inject power* at ~60 RE-cluster substations (2022), with no connection guarantee. Not a substation list; not load. Use OpenStreetMap for grid distance. We couldn't open the PDF ourselves (certificate error); the filename and headers match | B | closed |
@@ -622,8 +668,12 @@ Full detail in the playbook (see §11). What actually constrains design:
 | 21 | Web search for onboarding agents: does ADK's built-in `google_search` work alongside custom tools in our ADK version, and are its result links redirects that must be resolved to the real source URL? **UNVERIFIED** | A | open |
 | 22 | Boundary source per region: OpenStreetMap admin relation or geoBoundaries? Maharashtra's official outline may differ in disputed areas; decide and record per recipe | B | open |
 | 23 | Onboarding must-find list for Maharashtra (the recall eval), written *before* the first full run. Draft in `docs/onboarding.md` §10 | A | open |
-| 24 | "Drop a pin": allow users to screen any point inside a published region, not only candidates? Stages 1–2 work anywhere; the dossier would say "no site-specific community evidence". Proposed, not decided | AB | open |
+| 24 | ~~"Drop a pin"?~~ **Closed 2026-10-01 (D1, D5):** yes. The pin sets the search circle anywhere inside a published pack; outside every pack the app offers a region request and a global quick look | AB | closed |
 | 25 | Which documents may be committed to the public repo? Default: none; URLs and hashes only, raw files in private Cloud Storage. Check any exceptions (e.g. clearly public-domain government orders) | A | open |
+| 26 | How many industrial parcels does Maharashtra have after merging and the area floor? Sizes the pack and the layers | B | open — stage 8 |
+| 27 | Which 10–20 documents go in the first corpus for the 4 Oct run? | A | open — 1 Oct |
+| 28 | Water-use factors per cooling approach, with sources, for the `water_demand` tool (`assumptions.yaml`) | A | open — 1 Oct |
+| 29 | Firestore location: already chosen? Keep it and note it in the runbook | B | open |
 
 ---
 
@@ -745,6 +795,28 @@ Append here; never rewrite history. Format: date — decision — why.
 - **2026-09-22** — Region pack files live in git (reviewable, versioned, shipped
   with the app); raw documents stay in private Cloud Storage, with URL and hash
   in `sources.yaml`. Publishing a region means review, merge and redeploy.
+- **2026-10-01** — Architecture settled after the screen mockups. Each decision,
+  with its reason, is in `docs/decisions.md` (D1–D21); the system, end to end,
+  is in `docs/architecture.md`. The ones that change earlier entries:
+  - Candidates are every industrial parcel in the pack, not a 25–40 hand list;
+    a run is a spatial query (D1). The candidate-finder agent is dropped;
+    onboarding has two agents (D6).
+  - Earth Engine runs once per parcel at build time; zero calls at run time;
+    thresholds apply at run time (D2).
+  - The pack holds facts and reviewed documents; the run-time agents do
+    brief-specific judgement, so they aren't decoration (D3).
+  - A pin outside every pack never triggers onboarding: region request plus a
+    global quick look (D5). Onboarding stays one Cloud Run Job with two human
+    checkpoints (D4).
+  - The agents review the top N of the trade-off set, N in the brief (D7).
+  - Background review on Cloud Run with CPU always allocated (D11); search tools
+    are our own wrappers over Vertex AI Search (D12); plain Python tools first,
+    MCP second (D13).
+  - Screens: Brief, Pipeline, Workspace (with the dossier popup), Decide. AI
+    verdict and human decision are separate; memo for Advance and Conditional
+    (D14). Radar only on Compare, measured factors only (D15).
+  - Front end React + Vite on Firebase Hosting with a `/api` rewrite; Google
+    sign-in; public read-only sample run (D19–D21).
 
 ---
 
@@ -754,8 +826,19 @@ Append here; never rewrite history. Format: date — decision — why.
   deck structure): https://claude.ai/code/artifact/75f2d2a2-4a6a-4c81-b282-928202a8b06d
 - **Sprint board** (dated tasks, owners, exit checks, cut list):
   https://claude.ai/artifact/TBgT7takrMEpYLQ1YqThT4
-- **Blueprint** (screen-by-screen flow, architecture, Google tool map):
+- **Blueprint** (screen-by-screen flow, architecture, Google tool map; screens
+  superseded by the mockup canvas below):
   https://claude.ai/artifact/HHucBfMEwrE4v4cm325hQG
+- **Screen mockups** (Brief, Pipeline, Workspace, dossiers, Decide; clickable):
+  https://claude.ai/artifact/K4xQSoNxpTPonCNauBui9J
+- **System blueprint** (interactive: what calls what, step by step; agents;
+  onboarding; deployment): https://claude.ai/artifact/BQnvkBU9nHR4cW5iKtAFYY
+- `docs/architecture.md` — the whole system end to end: run steps, agents, tools,
+  onboarding, data, API, network, deployment, operations, stack
+- `docs/decisions.md` — decisions D1–D21 (1 Oct) with reasons, and open questions
+- `docs/screens.md` — what each screen shows, reads and calls
+- `docs/stack-primer.md` — agents and the Google stack in plain words
+- `docs/plan-to-oct4.md` — critical path to the 4 Oct milestone, with Claude Code prompts
 - `docs/build-plan.md` — implementation steps, in build order, with code sketches
 - `docs/runbook.md` — every setup command, in order, to rebuild the project from scratch
 - `docs/onboarding.md` — region onboarding: stages, recipes, agents, checkpoints, the region pack

@@ -11,6 +11,11 @@
 reaches them. Water and cooling domain knowledge lives in
 [japac-domain.md](japac-domain.md#water-and-cooling-basics).
 
+**New to agents or to Google Cloud?** Start with
+[stack-primer.md](stack-primer.md): each idea in general terms, then the Google
+product, then where it is in our system. How everything fits together is in
+[architecture.md](architecture.md).
+
 ---
 
 ## 1. How a language model actually behaves
@@ -455,7 +460,12 @@ Three options:
   ("CPU always allocated"), because otherwise CPU is throttled after the response.
 - Hand the work to Cloud Tasks or a Cloud Run job. Most robust; more setup.
 
-For a prototype, the first option plus Firestore progress is enough.
+**Decided 2026-10-01 (D11):** the second option. `POST /runs/{id}/start` runs
+the deterministic funnel, returns `202`, and reviews the shortlist as a
+background task; `siting-api` is deployed with CPU always allocated, at least one
+instance and a 900 s timeout. The first option doesn't fit because Firebase
+Hosting's rewrite to Cloud Run times out at 60 seconds. Cloud Tasks is the scale
+path if several runs ever overlap.
 
 **Check yourself**
 1. Where do the water findings live between the water agent and the
