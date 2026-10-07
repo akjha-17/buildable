@@ -25,7 +25,7 @@
 | Sign-in | Let users log in with Google | **Firebase Authentication** | Google sign-in | Auth0, Cognito |
 | Realtime document database | Store JSON documents; clients get changes pushed live | **Firestore** with `onSnapshot` | Runs, sites, events, decisions | Supabase realtime, DynamoDB Streams + WebSockets |
 | Object storage | Files of any size | **Cloud Storage** | Raw documents, onboarding drafts | S3 |
-| Planetary geospatial compute | Run raster and vector analysis next to huge public datasets | **Earth Engine** | Build-time parcel facts; `/screen/point` | Planetary Computer, local rasterio/xarray |
+| Planetary geospatial compute | Run raster and vector analysis next to huge public datasets | **Earth Engine** | Build-time surfaces for parcel facts and map layers; the quick look (`/screen/point`) | Planetary Computer, local rasterio/xarray |
 | Web map | Interactive base map | **Maps JavaScript API** (vector map, Map ID) + deck.gl | Workspace and Brief maps | Mapbox GL, MapLibre |
 | Geocoding | Place name → coordinates | **Geocoding API** | Brief pin | Nominatim |
 | Secrets | Keep keys out of code | **Secret Manager** | Geocoding key | Vault, AWS Secrets Manager |

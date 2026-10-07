@@ -20,14 +20,16 @@ Implementation steps are in [docs/build-plan.md](docs/build-plan.md).
 | Protected areas (OpenStreetMap + WDPA) | Working for Maharashtra, screening grade |
 | Water stress today and 2050 (WRI Aqueduct) | Working, basin scale |
 | Region onboarding pipeline (builds region packs) | Designed ([docs/onboarding.md](docs/onboarding.md)); first stages exist as scripts |
-| Industrial parcels, parcel facts, map layers (pack stages 8–10) | Designed; building for 4 Oct |
+| Industrial parcels, parcel facts, map layers (pack stages 8–10) | Designed; data path revised 7 Oct: OpenStreetMap extract, Earth Engine exports within a budget ([docs/pack-build.md](docs/pack-build.md)) |
 | Funnel (rules, measurements, shortlist), runs API | Designed; building for 4 Oct |
-| Agents (water, policy, community, adjudicator, critic) | Designed; building for 4 Oct |
+| Agents (water, policy, community, adjudicator, critic) | Designed; building for 4 Oct; every agent, build and run time, in [docs/agents.md](docs/agents.md) |
 | Front end (Brief, Pipeline, Workspace, Decide) | Mocked up; building for 4 Oct |
 
 How it all fits together: [docs/architecture.md](docs/architecture.md). Decisions
 and their reasons: [docs/decisions.md](docs/decisions.md). New to agents or Google
-Cloud: [docs/stack-primer.md](docs/stack-primer.md).
+Cloud: [docs/stack-primer.md](docs/stack-primer.md). Every agent in depth:
+[docs/agents.md](docs/agents.md). Building the pack's data within OpenStreetMap
+and Earth Engine limits: [docs/pack-build.md](docs/pack-build.md).
 
 ## Data: partial, synthetic and what to trust
 
@@ -113,5 +115,5 @@ regions/      region packs: everything region-specific, e.g. regions/maharashtra
 scripts/      one-off data builders
 tests/        known-answer tests
 web/          front end (Firebase Hosting); becoming a React + Vite app
-docs/         architecture, decisions, screens, build plan, concepts, domain notes
+docs/         architecture, decisions, agents, pack build, screens, build plan, concepts, domain notes
 ```

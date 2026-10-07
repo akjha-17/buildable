@@ -2,9 +2,10 @@
 
 > Working context file for humans and coding agents. Keep it current; it is the
 > single source of truth for what we are building and why.
-> **Last updated:** 2026-10-01 · **Status:** building: Steps 0–1 done; architecture settled
-> (`docs/architecture.md`, decisions D1–D21 in `docs/decisions.md`); next milestone
-> 4 Oct, first full run on the deployed URL (`docs/plan-to-oct4.md`)
+> **Last updated:** 2026-10-07 · **Status:** building: Steps 0–1 done; architecture settled
+> (`docs/architecture.md`, decisions D1–D29 in `docs/decisions.md`). 7 Oct: the
+> pack's data path made safe at state scale (`docs/pack-build.md`) and every agent
+> documented, with new run-time mechanisms (`docs/agents.md`)
 
 ---
 
@@ -269,7 +270,7 @@ brief                                            [1 model call + geocoding]
    -> stage 2: measured comparison, Pareto, rank, top N   [code]
    -> per shortlisted site, in its own session, ≤ 3 sites at once, in the background:
       water agent | policy agent | community agent   [parallel]
-   -> review loop: adjudicator <-> critic      [max 2 revisions]
+   -> review loop: adjudicator -> citation check (code) -> critic   [max 2 revisions]
    -> human decision                            [required]
    -> siting memo (verdicts + commitments + citations)
 ```
@@ -288,8 +289,9 @@ site_pipeline      SequentialAgent (code)
 │   ├── policy       LlmAgent
 │   └── community    LlmAgent
 └── review         LoopAgent (code, max 3 iterations)
-    ├── adjudicator  LlmAgent (revises using the critic's objections)
-    └── critic       LlmAgent, Gemini Pro (ends the loop when satisfied)
+    ├── adjudicator     LlmAgent (revises using the objections; may consult a specialist, D25)
+    ├── citation_check  code step, no model (D26)
+    └── critic          LlmAgent, Gemini Pro (ends the loop when satisfied)
 ```
 
 The test for every agent: if it could be deleted and its instructions merged
@@ -306,9 +308,21 @@ of "different modalities": policy and community both read text.
 | Critic | Reject unsupported claims and force revision | The adjudicator's draft + evidence |
 
 **Not agents:** brief parsing, the lens summary, the "why not?" explanation, and
-the small formatting step after each specialist (it turns findings into the
-record's structured lists, with no tools) are single model calls. Don't count
-them as agents anywhere.
+the small formatting step after each specialist and after the adjudicator (it
+turns findings into the record's structured lists, with no tools) are single
+model calls. `citation_check` is code. Don't count them as agents anywhere.
+Every agent in depth, with instruction outlines, guards, budgets and evaluation:
+`docs/agents.md`.
+
+**Why the run-time agents aren't cosmetic** (D3, D25–D29): their inputs depend
+on the brief (`water_demand`, district-filtered search, the go-live year); their
+verdict can overturn the code's ranking, and both are shown; code checks every
+citation and number before the critic judges meaning; the adjudicator can ask a
+specialist a follow-up when evidence is missing; "no evidence found" becomes an
+open question and a `region_gaps` record the next onboarding run searches; a
+labelled live check catches anything newer than the pack; four evaluations test
+all of it (brief sensitivity, critic on/off, single agent vs specialists, search
+off).
 
 **Dropped:** a separate "hydrology" agent (it only restated numbers code had
 computed) and a separate "reviser" (the adjudicator revises instead).
@@ -318,7 +332,9 @@ missed; the 2050 projection actually used, not just today's stress; each propose
 commitment answers a concern the community agent actually found; conflicting
 evidence flagged rather than silently resolved; every `water_supply` source
 marked `documented` has a URL, and the verdict doesn't rely on `assumed` or
-`missing` sources without saying so.
+`missing` sources without saying so; nothing rests only on unreviewed live
+items. (Whether a cited passage exists, quotes match and numbers match tool
+output is checked first, in code.)
 
 ### Region onboarding (build time)
 
@@ -328,7 +344,7 @@ A separate system that produces region packs. Full design: `docs/onboarding.md`.
 Cloud Run Job `onboard`   (no URL; runs to completion; own service account)
   0 define (human) → 1 scout (agent) → [human ✓ recipe]
   → 2 boundary → 3 global coverage → 4 protected areas → 5 zones → 6 grid   (code adapters)
-  → 7 documents (agent) → 8 parcels (code) → 9 parcel facts (code, one Earth Engine batch)
+  → 7 documents (agent) → 8 parcels (code) → 9 parcel facts (9a Earth Engine exports, 9b local joins)
   → 10 map layers (code, H3) → 11 rules (human) → 12 validate (code)
   → [human ✓ pack] → 13 publish (code)
 ```
@@ -337,10 +353,22 @@ Cloud Run Job `onboard`   (no URL; runs to completion; own service account)
   picks an adapter per stage (e.g. protected areas from OpenStreetMap in India,
   WDPA elsewhere). A new kind of source means a new adapter, not a new pipeline.
 - **Onboarding agents:** *scout* (which sources exist in this jurisdiction →
-  draft recipe) and *document collector* (find, fetch, classify documents per
-  corpus; also lists named projects for `precedents.csv`). The candidate finder
-  was dropped on 2026-10-01: parcels come from code (D1, D6).
-  Single calls, not agents: the table *extractor* and the *source-support check*.
+  draft recipe) and *document collector* (works through a query plan built by
+  code, corpus × district × language: find, fetch, classify documents; also
+  lists named projects for `precedents.csv`). The candidate finder was dropped
+  on 2026-10-01: parcels come from code (D1, D6). Single calls, not agents: the
+  table *extractor* and the *source-support check*. In depth: `docs/agents.md` §3.
+- **Data at state scale without timeouts or quota trouble** (D22, D23,
+  `docs/pack-build.md`): OpenStreetMap comes from one downloaded Geofabrik
+  extract, clipped and filtered with `osmium`; no Overpass in any stage. Earth
+  Engine computes about six region surfaces in batch, each measured on a pilot
+  district and capped by `ee_budget_eecu_hours` in the recipe (Maharashtra ~40,
+  4% of the Contributor tier's monthly 1,000), cached by content hash; code joins
+  parcels to them locally.
+- **Build-time work is visible at run time** (D24): `build_report.json` feeds a
+  "How this region was built" drawer, the Pipeline's first step, and a
+  provenance chain on every citation (found by, with which search, approved by,
+  when).
 - **Same invariants as siting:** the model never produces coordinates (code
   geocodes); every item has a URL; named company projects are never candidates;
   fetched pages are data, never instructions; drafts are labelled as drafts.
@@ -388,7 +416,7 @@ The model explains the maths; it never does the maths.
 |---|---|---|
 | `WCMC/WDPA/current/polygons` (Earth Engine) | Protected-area exclusions: **international designations only** (Ramsar, World Heritage, Biosphere) | 200k+ areas worldwide, monthly updates. **VERIFIED 2026-09-21:** India restricts ~900 national protected areas from the public WDPA release, and Earth Engine carries the public one. For India it holds 54 Ramsar + 8 World Heritage + 1 Biosphere polygons (and 27 points), no national parks or sanctuaries. Won't fix itself. Status filter must include `Inscribed` (World Heritage) as well as `Designated` and `Established` |
 | `WCMC/WDPA/current/points` (Earth Engine) | Flag only: "protected area nearby, boundary unknown" | A point can't decide "inside" |
-| OpenStreetMap national parks and sanctuaries | **Protected-area exclusions for India** | Extracted by `scripts/build_protected_areas.py` into `regions/<region>/protected_areas.geojson` (88 features for Maharashtra, data as of 2026-09-21), each with OSM ID, URL and retrieval date. Deterministic tag rule decides what counts (national park, IUCN class 1/2/4, or named sanctuary/national park/tiger reserve); zoos, catchments, corridors, reserved forests and unnamed shapes are ignored. Volunteer-mapped: screening grade, "verify with the forest department" on every hit. Uploaded to Earth Engine as a table asset (`scripts/upload_protected_areas.py`); until the asset exists the API sends the GeoJSON with each request (~20 s per lookup). Licence ODbL: credit "© OpenStreetMap contributors"; the extracted file stays ODbL. Use the main Overpass server: the kumi mirror returned older data |
+| OpenStreetMap national parks and sanctuaries | **Protected-area exclusions for India** | Extracted by `scripts/build_protected_areas.py` into `regions/<region>/protected_areas.geojson` (88 features for Maharashtra, data as of 2026-09-21), each with OSM ID, URL and retrieval date. Deterministic tag rule decides what counts (national park, IUCN class 1/2/4, or named sanctuary/national park/tiger reserve); zoos, catchments, corridors, reserved forests and unnamed shapes are ignored. Volunteer-mapped: screening grade, "verify with the forest department" on every hit. Uploaded to Earth Engine as a table asset (`scripts/upload_protected_areas.py`); until the asset exists the API sends the GeoJSON with each request (~20 s per lookup). Licence ODbL: credit "© OpenStreetMap contributors"; the extracted file stays ODbL. Use the main Overpass server: the kumi mirror returned older data. **From 7 Oct** onboarding stage 4 rebuilds it from the OpenStreetMap extract with the same tag rule (D22); Overpass only for small checks |
 | OpenStreetMap eco-sensitive zones | **Not used in screening yet** | 9 shapes in `regions/maharashtra/esz/osm_esz_unverified.geojson`. Several are tagged "(Proposed)" although the zone is final (e.g. Sanjay Gandhi, final Dec 2016), so they may follow the draft. A starting point for checking against the gazette notices (open question #17), not a source |
 | `WRI/Aqueduct_Water_Risk/V4/baseline_annual` | Water stress today | Basin scale — screening only |
 | `WRI/Aqueduct_Water_Risk/V4/future_annual` | Projected stress 2030/2050/2080 | **Centrepiece.** Use 2050. **VERIFIED columns:** `bau50_ws_x_r` (raw ratio), `_s` score, `_c` category, `_l` label; `bau`/`opt`/`pes` = scenario, `30`/`50`/`80` = year, `ws` = water stress. Baseline uses `bws_raw` / `bws_label`. Category labels are formatted differently between the two datasets, so compare raw values, never label strings |
@@ -401,7 +429,8 @@ The model explains the maths; it never does the maths.
 | `ESA/WorldCover/v200` (Earth Engine) | Mangroves (class 95): hard rule with 50 m buffer. Tree cover (class 10): forest flag | 10 m, 2021. Mangrove class only moderately accurate: "excluded, verify on the ground". The Maharashtra Mangrove Cell's mapping may be more authoritative (**UNVERIFIED**, open question #18) |
 | Eco-sensitive zone notifications (gazette) | Notified zones: conservative screening exclusion. Elsewhere: flag | Not published as map files. Trace from the gazette maps and annexures into `regions/maharashtra/esz/`. PARIVESH 2.0's GIS module is a cross-check only |
 | MSETCL "Final Cluster data" PDF | **Do not use for grid distance** | It lists indicative capacity for *generators to inject power* at ~60 renewable-energy substations (2022), with no guarantee of connection. It is not a list of all 220/400 kV substations and says nothing about load. Never show its capacity column |
-| OpenStreetMap `power=substation` (with `voltage` tags) | Distance to nearest 220/400 kV substation; count within 10 km | Primary source. Spot-check completeness around MMR against the STU plan's appendices. Mark gaps and approximate locations |
+| OpenStreetMap `power=substation` (with `voltage` tags) | Distance to nearest 220/400 kV substation; count within 10 km | Primary source, from the onboarding run's OpenStreetMap extract (D22). Spot-check completeness around MMR against the STU plan's appendices. Mark gaps and approximate locations |
+| Geofabrik OpenStreetMap extract | Every OpenStreetMap-derived layer: boundary, districts, protected areas, substations, parcels | `asia/india/western-zone-latest.osm.pbf`, ~210 MB, rebuilt daily (checked 7 Oct). **UNVERIFIED** that the western zone covers all of Maharashtra: stage 2 checks it against the zone's outline; fallback the all-India file (~1.6 GB). Snapshot date and hash recorded in the pack. ODbL |
 | Maharashtra STU transmission plan 2024–34 | Planned substations and lines by year: "grid ready by go-live?"; its appendices list existing substations by zone, to cross-check OpenStreetMap | Extract once to CSV; geocode where only a town is given and mark it approximate. Also goes to the policy store as a document |
 | `WRI/GPPD/power_plants` (Earth Engine) | Nearby power plants by fuel: shown, not scored | Frozen at v1.3 (2021). Say so |
 | Subsea cable landing stations (hand-compiled list) | Distance to nearest landing: shown, not scored | About 26 in India, mostly Mumbai and Chennai; Visakhapatnam emerging. Cite sources for the list |
@@ -430,9 +459,9 @@ in the README and describe this as a prototype.
 | Agents | ADK (Python) | Code-first, sub-agents, loop orchestration, `adk web` traces |
 | Tools | Custom MCP server wrapping the spatial functions | Real boundary between agents and map data; defensible on a slide |
 | Retrieval | Vertex AI Search | Fastest path to citable grounding |
-| Geospatial | Earth Engine | Where the layers already live |
+| Geospatial | Earth Engine (build time; the quick look only at run time) | Where the layers already live. Batch exports of region surfaces, piloted, budget-capped and cached (D23); parcels joined in code with shapely and rasterio |
 | Runtime | **Cloud Run** | Competition requires Cloud Run or Firebase |
-| Onboarding | **Cloud Run Job** `onboard`, same image as the API, entry point `python -m onboarding.run` | Batch work that runs for hours and stops; pay only while running |
+| Onboarding | **Cloud Run Job** `onboard`, same image as the API, entry point `python -m onboarding.run`, 8 GiB / 4 CPU, `osmium-tool` in the image | Batch work that runs for hours and stops; pay only while running |
 | Region packs | Git (`regions/<name>/`) for pack files; private Cloud Storage for raw documents and run drafts | Reviewable diffs and history; don't republish others' documents |
 | State | Firestore | Cloud Run scales to zero and loses memory |
 | Front end | React + Vite + TypeScript on Firebase Hosting; Firebase JS SDK for sign-in and live reads (`onSnapshot`) | Four screens with live data need components; Hosting is required anyway |
@@ -524,8 +553,8 @@ change it deliberately.
 
   "water_supply": [ { "source": "string", "status": "documented | assumed | missing", "claim": "string", "url": "string" } ],
 
-  "policy": [ { "claim": "string", "document": "string", "clause": "string", "url": "string", "status": "enacted | draft | announced" } ],
-  "concerns": [ { "id": "c1", "concern": "string", "evidence": "string", "url": "string" } ],
+  "policy": [ { "claim": "string", "document": "string", "clause": "string", "url": "string", "status": "enacted | draft | announced", "reviewed": true } ],
+  "concerns": [ { "id": "c1", "concern": "string", "evidence": "string", "url": "string", "reviewed": true } ],
   "commitments": [ { "commitment": "string", "answers_concern": "c1", "cost_note": "string" } ],
   "conflicts": [ { "topic": "string", "values": ["string"], "sources": ["url"] } ],
 
@@ -542,6 +571,8 @@ Changed 2026-09-18: the weighted `score` was replaced by `resilience`
 (deterministic, stage 2) and `verdict` / `confidence` / `open_questions` (stage 3).
 Added `conflicts`, and `status` on policy claims. Later the same day: added
 `water_supply` (written by the water agent) and a two-part `scenario`.
+Changed 2026-10-07: `reviewed` on `policy` and `concerns` entries; `false` only
+for items the live check found after the pack was built (D28).
 Changed 2026-09-19: added `power`, `flags` and `facts`; `seismic_zone` moved
 from `hazards` to `facts` because it is shown, not scored.
 
@@ -611,9 +642,12 @@ regions/<name>/
   assumptions.yaml       water-use factors per cooling approach, heat thresholds, each cited
   precedents.csv         named company projects: context only, never screened
   sources.yaml           every document: id, title, issuer, date, corpus, status,
+                         found_query, found_on, approved_by, approved_on,
                          language, url, retrieved, sha256, gcs, licence, found_by, approved
   known_answers.yaml     test points; map_checked: true|false
   REVIEW.md              completed checklist = approval record
+  build_report.json      how the pack was built: data dates, counts, Earth Engine compute,
+                         agents' work, checkpoints, gaps (shown in the app, D24)
 ```
 
 Rules: the siting app refuses a pack whose status isn't `published`. Documents
@@ -647,7 +681,7 @@ Full detail in the playbook (see §11). What actually constrains design:
 |---|---|---|---|
 | 1 | ~~Which state?~~ **Closed 2026-09-18: Maharashtra.** See §10. | A | closed |
 | 2 | Is there a usable Ramsar boundary source? (test via WDPA filter first). If WDPA covers them, they're already excluded by the protected-area rule. If not, add "inside a Ramsar site" to stage 1 from RSIS boundaries. **Partly answered 2026-09-21:** WDPA holds India's Ramsar sites (75 features) but none of its national parks or sanctuaries; those now come from OpenStreetMap (§5). Still to do: check the Ramsar count against India's full list, and get boundaries for the 21 point-only Ramsar sites if any matter for Maharashtra | B | open |
-| 3 | ~~Earth Engine access granted on our Cloud project?~~ **Closed 2026-09-20:** registered noncommercial, Contributor tier, eligibility to 20 Mar 2028. **New 2026-09-21:** the project's asset root doesn't exist yet (creating a folder fails), so the protected-area asset can't be uploaded. Try opening the Code Editor's Assets tab with the project selected | B | open — assets |
+| 3 | ~~Earth Engine access granted on our Cloud project?~~ **Closed 2026-09-20:** registered noncommercial, Contributor tier, eligibility to 20 Mar 2028. **New 2026-09-21:** the project's asset root doesn't exist yet (creating a folder fails), so the protected-area asset can't be uploaded. Try opening the Code Editor's Assets tab with the project selected. **2026-10-07:** no longer blocking: parcel facts are joined locally (D23); the land-cover export sends parcels inline in chunks if the asset still fails | B | open — assets |
 | 4 | Does the hackathon provide cloud credits? | B | open |
 | 5 | ~~How are the 25–40 candidate sites chosen, defensibly?~~ **Closed 2026-10-01 (D1):** every industrial-zoned parcel from OpenStreetMap plus estate boundaries, built at onboarding; a run takes the parcels inside the brief's circle with enough area. Named projects removed | A+B | closed |
 | 6 | Stage 2 priority order: set by the user in the brief, or fixed? | A | open |
@@ -665,7 +699,7 @@ Full detail in the playbook (see §11). What actually constrains design:
 | 18 | Is the Maharashtra Mangrove Cell's mangrove map obtainable, and better than WorldCover? | A | open |
 | 19 | Heat measure: do days above 29.4 °C saturate around MMR? If so, switch to degree-days | B | open — week 2 |
 | 20 | Is the July 2005 Mumbai flood in the Global Flood Database? Decides whether the video can say our data shows it | B | open |
-| 21 | Web search for onboarding agents: does ADK's built-in `google_search` work alongside custom tools in our ADK version, and are its result links redirects that must be resolved to the real source URL? **UNVERIFIED** | A | open |
+| 21 | Web search for onboarding agents: does ADK's built-in `google_search` work alongside custom tools in our ADK version, and are its result links redirects that must be resolved to the real source URL? **Partly answered 2026-10-07:** ADK 1.16+ allows it with `GoogleSearchTool(bypass_multi_tools_limit=True)`; we use our own `web_search` function tool instead, so code resolves the links. Still **UNVERIFIED**: the redirect format, and what must be shown on screen when grounded results are displayed (D28) | A | open |
 | 22 | Boundary source per region: OpenStreetMap admin relation or geoBoundaries? Maharashtra's official outline may differ in disputed areas; decide and record per recipe | B | open |
 | 23 | Onboarding must-find list for Maharashtra (the recall eval), written *before* the first full run. Draft in `docs/onboarding.md` §10 | A | open |
 | 24 | ~~"Drop a pin"?~~ **Closed 2026-10-01 (D1, D5):** yes. The pin sets the search circle anywhere inside a published pack; outside every pack the app offers a region request and a global quick look | AB | closed |
@@ -674,6 +708,8 @@ Full detail in the playbook (see §11). What actually constrains design:
 | 27 | Which 10–20 documents go in the first corpus for the 4 Oct run? | A | open — 1 Oct |
 | 28 | Water-use factors per cooling approach, with sources, for the `water_demand` tool (`assumptions.yaml`) | A | open — 1 Oct |
 | 29 | Firestore location: already chosen? Keep it and note it in the runbook | B | open |
+| 30 | Does Geofabrik's western India extract cover all of Maharashtra? Stage 2's check answers it; fallback the all-India file | B | open — stage 2 |
+| 31 | Measured Earth Engine compute per export on the pilot district, scaled to the state (fills the budget table, `docs/pack-build.md` §3.4) | B | open — stage 9a |
 
 ---
 
@@ -817,6 +853,25 @@ Append here; never rewrite history. Format: date — decision — why.
     (D14). Radar only on Compare, measured factors only (D15).
   - Front end React + Vite on Firebase Hosting with a `/api` rewrite; Google
     sign-in; public read-only sample run (D19–D21).
+- **2026-10-07** — Full pack creation at build time stays, made safe at state
+  scale, and the agents made explicit and demonstrably useful (D22–D29 in
+  `docs/decisions.md`; `docs/pack-build.md`, `docs/agents.md`). Supersedes the
+  1 Oct "tile-by-tile Overpass" and "Earth Engine once per parcel" details:
+  - OpenStreetMap from one downloaded Geofabrik extract, clipped and filtered
+    with `osmium`; no Overpass in any stage (D22). Statewide Overpass queries
+    time out, and tiles cut polygons and mix data dates.
+  - Earth Engine computes about six region surfaces in batch, each measured on a
+    pilot district and capped by a budget in the recipe, cached by hash; code
+    joins parcels locally (D23). Cost depends on area, not parcels or runs.
+  - Build-time agents documented in full; their work shown in the app through
+    `build_report.json`: a region drawer, the Pipeline's first step, and a
+    provenance chain on every citation (D24).
+  - Run-time agents: consults when evidence is missing (D25, after the basic
+    loop works), a citation check in code before the critic (D26), gaps that feed
+    the next build, a labelled live check for anything newer than the pack, on by
+    default (D28), and four evaluations (D29).
+  - Earth Engine at run time is the quick look only, limited and cached; the
+    dossier's "verify live" button is dropped (D27).
 
 ---
 
@@ -835,7 +890,9 @@ Append here; never rewrite history. Format: date — decision — why.
   onboarding; deployment): https://claude.ai/artifact/BQnvkBU9nHR4cW5iKtAFYY
 - `docs/architecture.md` — the whole system end to end: run steps, agents, tools,
   onboarding, data, API, network, deployment, operations, stack
-- `docs/decisions.md` — decisions D1–D21 (1 Oct) with reasons, and open questions
+- `docs/decisions.md` — decisions D1–D29 (1 and 7 Oct) with reasons, and open questions
+- `docs/agents.md` — every agent at build time and run time, in depth, and how we prove they matter
+- `docs/pack-build.md` — OpenStreetMap from one extract; Earth Engine exports within quota
 - `docs/screens.md` — what each screen shows, reads and calls
 - `docs/stack-primer.md` — agents and the Google stack in plain words
 - `docs/plan-to-oct4.md` — critical path to the 4 Oct milestone, with Claude Code prompts

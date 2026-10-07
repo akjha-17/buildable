@@ -3,7 +3,8 @@
 > The run-time screens, from the mockup canvas "Siting screens mockup", with the
 > data behind every element. Layout and visual detail will be refined in the
 > page-by-page design pass; the data contract here is what the code builds
-> against. **Last updated:** 2026-10-01
+> against. **Last updated:** 2026-10-07 (build-time work made visible, D24;
+> agents' new events, D25–D28; "Verify live" removed, D27)
 
 Shared across screens:
 - **Top bar:** product name · run switcher (`runs where owner == uid`, newest
@@ -26,7 +27,8 @@ Shared across screens:
 |---|---|---|---|
 | Chat | User messages; the assistant's clarifying questions, with quick-reply chips for fixed choices (cooling) | Local state; `runs/{id}.brief_messages` | `POST /api/brief/turn` per message |
 | What we understood | One chip per field: label, value, source tag (from you · you answered · default · fixed). "Required n of 6" counter. Click a chip to edit | `brief`, `field_sources` from the last turn | Same endpoint with an edit |
-| Search area | Place search, map with pin and circle, pack boundary, radius slider, "N candidate sites in this area", region pack badge | `anchor`, `region`, `max_distance_km` | `GET /api/regions/{r}/preview` on change (debounced) |
+| Search area | Place search, map with pin and circle, pack boundary, radius slider, "N candidate sites in this area", region pack badge ("Maharashtra · pack v3 · data of 6 Oct") | `anchor`, `region`, `max_distance_km` | `GET /api/regions/{r}/preview` on change (debounced) |
+| How this region was built (drawer, from the badge) | Data dates (OpenStreetMap snapshot, Aqueduct, flood database, CMIP6, WorldCover); counts (parcels, protected areas, substations, documents approved of proposed); each stage tagged CODE / AGENT / PERSON with its result; what the scout and the document collector did (searches, fetches, sources proposed and kept, must-find recall); Earth Engine compute used against the budget; checkpoints A and B with reviewer and date; coverage matrix (corpus × district × language) with gaps, including gaps reported by runs | `build_report.json` | `GET /api/regions/{r}/build` (D24) |
 | Actions | Save draft · **Start screening** (disabled until required fields are set and the pin is inside a pack) | | `POST /api/runs/{id}/start`, then go to Pipeline |
 
 **States.**
@@ -37,8 +39,10 @@ Shared across screens:
   them. Nothing is guessed (CLAUDE.md §7).
 - Pin outside every pack (D5) → banner "No region pack here yet" with
   **Request this region** (`POST /api/region-requests`) and **Quick look**
-  (`GET /api/screen/point?scope=global`, a card of global facts for the pin).
-  Start disabled.
+  (`GET /api/screen/point?scope=global`, a card of global facts for the pin;
+  limited per user and per day, D27). Start disabled.
+- Run options, under Start: "Check for anything newer than the pack
+  (unreviewed)", on by default (D28).
 - Circle partly outside the pack → note under the count: "n% of the area is
   outside the Maharashtra pack".
 - Geocoding finds nothing or several places → the assistant asks which one.
@@ -55,12 +59,18 @@ story's third wow moment, the critic rejecting a claim, happens here.
 Feedback on the mockup: too much at once (D17). v1 has two layers:
 
 **Story view (default)**
-- Stage strip: Brief · Find candidates · Rules · Measurements · AI review · Your
-  decision, each with its kind tag (CODE, AI, YOU), result line and time, from
-  `runs/{id}.funnel`, `review_progress`, stage timings.
-- Headline feed: events with `level == "headline"` only (verdicts, critic
-  objections, failures, stage results), newest first. A critic objection shows
-  the claim, the failed check and the revised text.
+- Stage strip: **Region pack** · Brief · Find candidates · Rules · Measurements ·
+  AI review · Your decision, each with its kind tag (BUILD, CODE, AI, YOU),
+  result line and time, from `runs/{id}.funnel`, `review_progress`, stage
+  timings. The Region pack step ("v3, built 8 Oct by onboarding: 2 agents, 2 human
+  checkpoints, 46 approved documents") opens the "How this region was built"
+  drawer (D24).
+- Headline feed: events with `level == "headline"` only, newest first: verdicts,
+  critic objections, **code-check failures** (labelled "code check", distinct from
+  the critic), **consults** ("Adjudicator asked Water: …"), **items newer than the
+  pack** (labelled unreviewed), the `water_demand` call with the brief's numbers,
+  failures, stage results. A critic objection shows the claim, the failed check and
+  the revised text. Event kinds and levels: agents.md §4.8.
 - Run totals: elapsed, model calls, tokens, estimated cost (`runs/{id}.usage`).
 
 **Trace view (on demand, "Show the full trace")**
@@ -85,7 +95,7 @@ candidate went in the funnel, and why.
 | Region | Shows | Data |
 |---|---|---|
 | Funnel filter | All candidates · Pass rules · Trade-off set · Shortlist, with counts; AI review progress | `runs/{id}.funnel`, `review_progress` |
-| Map (left) | Hex layer: Ruled out · Water · Heat · Floods · Grid, one Today/2050 switch, legend with the data caveat; protected areas and mangrove buffer outlines; search circle and pin; site markers by state (shortlist = verdict colour with id, trade-off = outlined with id, dropped = small ring, excluded = small square with ×). Filter **dims** markers outside the selected stage (D16). Hover shows a card; click pins it with "Open dossier"; Grid layer draws the 10 km ring around the site in focus | `GET /api/regions/{r}/layers/{layer}`; `runs/{id}/sites` |
+| Map (left) | Hex layer: Ruled out · Water · Heat · Floods · Grid, one Today/2050 switch, legend with the data caveat; protected areas and mangrove buffer outlines; search circle and pin; site markers by state (shortlist = verdict colour with id, trade-off = outlined with id, dropped = small ring, excluded = small square with ×). Filter **dims** markers outside the selected stage (D16). Hover shows a card (with the parcel's OpenStreetMap source and data date); click pins it with "Open dossier"; Grid layer draws the 10 km ring around the site in focus | `GET /api/regions/{r}/layers/{layer}`; `runs/{id}/sites` |
 | List (right) | Grouped: Shortlist · Trade-off set, not reviewed · Dropped at measurements · Excluded by rules. Each row: id, name, area, chip, key facts or the reason (rule and value; or "S-07 is as good or better on every measure"); "Dossier" link. Filter **hides** rows outside the stage. Hover syncs with the map | `runs/{id}/sites` |
 | Compare bar | Checkboxes on shortlisted sites with a finished verdict, at most 3; "Compare" when 2–3 are picked | Local state |
 
@@ -114,10 +124,18 @@ Two variants from one component, chosen by site state.
   `answers_concern` ("promises" is the on-screen word for commitments).
 - Policy that applies: `policy` with status (enacted / draft / announced).
 - Still to confirm: `open_questions`; evidence conflicts from `conflicts`.
-- How this dossier was made: code / AI / you, critic rounds; link to the trace.
+- Since the pack (unreviewed): items the live check found after the pack was
+  built, in their own box, never mixed with reviewed evidence (D28). Shown only
+  when there are any.
+- How this dossier was made: code / AI / you; passages read, consults, code-check
+  failures fixed, critic rounds, gaps recorded; link to the trace.
 - Screening disclaimer.
 - Evidence rail: every `[n]` opens its passage (title, issuer, status, date,
-  clause, passage; Marathi original with translation) and the source link.
+  clause, passage; Marathi original with translation), the source link, and its
+  **provenance chain**: found by the document collector on *date* with the search
+  *"…"* → approved by *reviewer* on *date* at checkpoint B, pack v*N* (D24).
+  Measured facts show their source the same way (dataset and version, or
+  OpenStreetMap snapshot date).
 
 **Excluded or dropped (short)**
 - Every rule with result and measured value (D8); for the deciding rule, its
@@ -126,8 +144,8 @@ Two variants from one component, chosen by site state.
   every measure.
 
 **Data:** `runs/{id}/sites/{sid}`; sources resolved from the pack's
-`sources.yaml`. Optional "Verify live" calls `GET /api/screen/point` and shows
-that the live answer matches the stored one.
+`sources.yaml`. No live Earth Engine call: the 1 Oct "Verify live" button is
+removed (D27).
 
 ---
 
@@ -137,7 +155,7 @@ that the live answer matches the stored one.
 |---|---|---|
 | Tray | Sites in the comparison (≤ 3, removable); shortlisted sites to add (disabled while one is in review or 3 are in) | Local state |
 | Radar | Measured factors only, each relative to the trade-off set; one line style per site | `runs/{id}/sites` |
-| Columns (one per site) | AI verdict + summary; the five questions in one line each; "best of these on" / "weakest of these on" (computed in the browser from measures); "Why this rank?" (computed by code, explained by Gemini) | `POST /api/runs/{id}/whynot` |
+| Columns (one per site) | Code rank and AI verdict side by side (the verdict can overturn the rank, and that is shown, not hidden); summary; the five questions in one line each; "best of these on" / "weakest of these on" (computed in the browser from measures); "Why this rank?" (computed by code, explained by Gemini) | `POST /api/runs/{id}/whynot` |
 | Your decision | Advance · Conditional · Do not advance. Different from the AI verdict → reason required. Advance or Conditional → "Memo"; Do not advance → recorded, no memo. "Recorded by you, time" | `POST .../decision`, `POST .../memo`; `runs/{id}/decisions` |
 | Ask about this run (stretch, drawer) | Questions answered from this run's records with links to them | `POST /api/runs/{id}/ask` |
 

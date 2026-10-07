@@ -359,9 +359,19 @@ Google's servers, which run it in parallel next to the data.
 - **Reducers** summarise many values into one: `reduceRegion(ee.Reducer.mean(),
   geometry, scale)` averages a raster inside a shape. `scale` is the pixel size in
   metres at which it computes — always set it explicitly.
-- **Quotas and timeouts.** Interactive requests have limits. Big jobs use
-  exports (to Cloud Storage or BigQuery). For the demo region, compute once and
-  cache.
+- **Quotas and timeouts.** Interactive requests must finish within 5 minutes,
+  with about 40 at once per project. Big jobs use batch exports (to Cloud
+  Storage or BigQuery), about 2 running at once per project. Noncommercial
+  projects get a monthly compute quota measured in EECU-hours (150 on the
+  Community tier, 1,000 on Contributor); past it, work slows down rather than
+  stopping.
+- **Cost isn't time.** Earth Engine runs your work on many machines at once, so
+  a 4-minute export can use tens of EECU-hours (Google's own example: 34.47). Read
+  the compute from the finished task, not the clock.
+- **Our pattern** ([pack-build.md](pack-build.md)): export each dataset once per
+  region as a surface, measured on a pilot area first and capped by a budget,
+  cached by content hash; then join parcels to the surfaces in code. Cost depends
+  on area and resolution, not on the number of parcels or runs.
 
 **Datasets we use**
 - `WCMC/WDPA/current/polygons` — protected areas. Useful fields include `NAME`,
@@ -369,8 +379,9 @@ Google's servers, which run it in parallel next to the data.
   `ISO3`. **For India it holds only international designations** (Ramsar, World
   Heritage, Biosphere): India restricts its ~900 national protected areas from
   the public WDPA release, which is the one Earth Engine carries.
-- OpenStreetMap parks and sanctuaries, our own table asset built from
-  `regions/<region>/protected_areas.geojson`. It fills that gap. It's
+- OpenStreetMap parks and sanctuaries, built into
+  `regions/<region>/protected_areas.geojson` from a downloaded OpenStreetMap
+  extract and joined to parcels in code. It fills that gap. It's
   volunteer-mapped, so screening grade only, and licensed under ODbL.
 - A lesson from this: a global dataset can be complete in one country and
   nearly empty in the next. Known-answer tests (points whose answer you already
@@ -387,7 +398,8 @@ Google's servers, which run it in parallel next to the data.
 
 **Check yourself**
 1. Why does `if WDPA.filterBounds(pt).size().gt(0):` not work?
-2. How do you screen 40 sites in one request?
+2. Why export a surface and join parcels locally instead of computing each
+   parcel in Earth Engine?
 3. What does `scale` mean in `reduceRegion`?
 
 ---
