@@ -107,6 +107,32 @@ substation counts. The agents read the documents filtered to that site, compare
 documented supply with that demand, tie that site's concerns to promises, and the
 critic rejects anything unsupported, live. It's a library built in advance and
 consultants who read it for your project.
+*Follow-up, "prove it":* the same site with three different briefs gives
+different findings, and we wrote down beforehand which way they should move
+(*fill in*: share that moved as expected). The verdict can overturn the code's
+ranking, and Compare shows both. When the critic says evidence is missing, the
+adjudicator asks a specialist a follow-up, live, on the Pipeline. And with
+search switched off, unsupported claims jump (*fill in*), so the evidence, not
+the model's memory, drives the answer.
+
+**★ Your build-time agents: what do they actually do, and where would I see it?**
+Two of them. The scout works out which sources are authoritative in a new region
+and drafts the recipe; a person approves it. The document collector works
+through a plan that code builds, every corpus by district by language, and
+finds, fetches and labels the documents; a person approves each one. Neither can
+propose a link it hasn't opened or quote text that isn't on the page; code checks
+both. In the app, the region badge opens "How this region was built": data dates,
+what each agent did, who approved what and when, and the gaps. Every citation in
+a dossier shows its chain: found by the collector with this search on this date,
+approved by this person on this date.
+
+**Why not let the agents search the web live instead of building a pack?**
+Because a dossier that drives a large investment has to be reproducible and
+reviewed, and live pages can carry instructions aimed at the model. So the pack
+holds reviewed evidence, and the agents also run a labelled check for anything
+newer than the pack: if the state's data-centre SOP were notified after we built
+the pack, the policy agent would flag it as unreviewed and raise it as a
+conflict. It can't carry a verdict on its own.
 
 **What happens if I drop a pin in Johor?**
 There's no published Johor pack, so the app won't pretend. Start is disabled.
@@ -177,9 +203,10 @@ The brief becomes structured constraints. Then:
   sites beaten on every measure, which gives the shortlist.
 - **Stage 3, AI judgement:** for each shortlisted site, in its own session, the
   water, policy and community specialists run in parallel. The adjudicator
-  drafts a verdict and promises. The auditor checks citations, missed
-  exclusions, use of 2050 data, and that each promise answers a real concern,
-  with up to two revisions.
+  drafts a verdict and promises. Code checks every citation and number first;
+  then the critic checks that the evidence supports the claims, that no
+  exclusion was missed, that 2050 data was used, and that each promise answers
+  a real concern, with up to two revisions.
 
 A person approves, and the memo carries full provenance.
 
@@ -237,7 +264,7 @@ onto Google Maps. One layer isn't there: India restricts its national parks and
 sanctuaries from the public protected-area database, so the catalogue's WDPA has
 only Ramsar and World Heritage sites for India. Our known-answer tests caught it:
 a point inside Sanjay Gandhi National Park came back as outside. We built that
-layer from OpenStreetMap, loaded it into Earth Engine alongside WDPA, and cite
+layer from OpenStreetMap, combine it with WDPA's international sites, and cite
 each boundary's source in the dossier.
 
 **Which Gemini models, where, and why?**
@@ -245,12 +272,24 @@ Flash for brief parsing and the specialists: fast and cheap, and current Flash
 matches last generation's Pro. Pro for the critic and the memo, where judgement
 decides the outcome.
 
-**How do you handle Earth Engine latency and quotas?**
-Earth Engine runs once per region, at build time: one batched job computes the
-raw facts for every industrial parcel and stores them in the region pack. A run
-makes zero Earth Engine calls and applies thresholds in code, so it finishes the
-screening in under a second and gives the same answer every time. Live Earth
-Engine is used only for the quick look at a point outside every pack.
+**★ How do you handle Earth Engine latency and quotas?**
+Earth Engine runs at build time only, and it computes surfaces, not parcels:
+about six batch exports per region (water, floods, heat, land cover, protected
+areas, power plants), and code joins every parcel to them locally. Cost depends
+on the area and resolution, not on how many parcels or runs there are. Each export
+is measured on one district first, and if the projection for the state is over
+budget the job stops and asks a person. Maharashtra's budget is about 40
+EECU-hours, 4% of our noncommercial tier's month (*fill in the measured
+number*), and cached exports make re-runs nearly free. A run makes zero Earth
+Engine calls, so screening takes under a second and gives the same answer every
+time. Live Earth Engine is used only for the quick look outside every pack, and
+that's limited per user and cached.
+
+**Doesn't OpenStreetMap time out for a whole state?**
+The public query servers do, so no stage uses them. We download one daily
+extract of the region (about 210 MB for western India), clip and filter it
+locally in minutes, and every layer comes from that one snapshot, with its date
+shown in the app.
 
 **How do you keep secrets and access safe?**
 Service accounts per service with only the roles they need, secrets in Secret
@@ -294,9 +333,10 @@ No: region data comes out of an onboarding pipeline, and Maharashtra is its
 first output. A Cloud Run job runs the same stages for every region. A scout
 agent finds which sources exist in that jurisdiction and drafts a recipe; a
 human approves it. Then code builds the boundary, protected-area and grid
-layers; agents collect policy, water and community documents and propose
-candidate sites, each with a source; code geocodes and validates. A human
-reviews the draft pack before it's published. Stages are the same everywhere;
+layers and every industrial parcel with its measured facts; a document collector
+agent gathers policy, water and community documents, each with a source; code
+geocodes and validates. A human reviews the draft pack before it's published,
+and the app shows how the pack was built. Stages are the same everywhere;
 the recipe differs, because Johor's sources aren't Maharashtra's. On
 Maharashtra, run from scratch, it found *fill in* of our *fill in* must-find
 sources, and review took *fill in* minutes.
@@ -347,4 +387,6 @@ grid-capacity data, and parcel-level water studies as a paid diligence step.
   (build plan step 12b).
 - Cost per run.
 - The flood rule and the counts behind it (open question #12).
+- Measured Earth Engine compute per export for Maharashtra (pack-build.md §3.4).
+- Brief-sensitivity, single-agent and search-off results (agents.md §5).
 - Whether a second region pack exists by the finale (open question #13).

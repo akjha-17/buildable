@@ -9,7 +9,11 @@
 > architecture settled ([architecture.md](architecture.md),
 > [decisions.md](decisions.md)); steps 2, 3, 4, 6, 8, 9, 12 and 16 updated to
 > match; the critical path to the 4 Oct milestone is in
-> [plan-to-oct4.md](plan-to-oct4.md).
+> [plan-to-oct4.md](plan-to-oct4.md). **7 Oct:** the pack's data path changed
+> (OpenStreetMap from one extract, Earth Engine as measured and capped exports
+> with local joins: [pack-build.md](pack-build.md), D22–D23) and the agents got
+> their own reference with new run-time mechanisms ([agents.md](agents.md),
+> D24–D29); steps 1b, 2, 3, 3b, 11 and 15 updated.
 
 **Status on 1 Oct.** Working and deployed: `/health`, `/screen/point` on Cloud
 Run, the OpenStreetMap protected-area layer, known-answer tests, the static
@@ -52,9 +56,9 @@ siting/
 ├── onboarding/                # Cloud Run JOB: builds region packs; never serves users
 │   ├── run.py                 # stage runner: state, resume, checkpoints
 │   ├── stages/                # one module per stage (onboarding.md §4)
-│   ├── adapters/              # osm_admin, osm_overpass, wdpa, file, gazette_notices,
+│   ├── adapters/              # osm_extract, ee_export, wdpa, file, gazette_notices,
 │   │                          #   document_table, geocode, fetch
-│   ├── agents/                # scout.py, document_collector.py
+│   ├── agents/                # scout.py, document_collector.py, tools.py, query_plan.py
 │   ├── validate.py            # blocking checks + REVIEW.md generation
 │   ├── pull.py                # draft outputs -> regions/<name>/ on a branch
 │   └── publish.py             # draft -> published: EE assets, Vertex AI Search imports
@@ -162,12 +166,13 @@ Design: [onboarding.md](onboarding.md).
   at checkpoint A with `awaiting_recipe_approval`.
 - Cloud Storage bucket `gs://<PROJECT>-region-packs/` (raw documents, run drafts).
 - First adapters and stages, all code:
-  - stage 2 `osm_admin` boundary → `boundary.geojson`
+  - stage 2 `osm_extract`: download the Geofabrik extract, check coverage,
+    clip; boundary → `boundary.geojson` (D22, [pack-build.md](pack-build.md) §2)
   - stage 3 global coverage check (Aqueduct, flood DB, CMIP6, WorldCover at
     sample points; record dataset versions)
-  - stage 4: move `scripts/build_protected_areas.py` into
-    `onboarding/adapters/osm_overpass.py` plus a `wdpa` adapter; propose
-    known-answer points
+  - stage 4: move `scripts/build_protected_areas.py`'s tag rule into stage 4,
+    reading the extract instead of Overpass, plus a `wdpa` adapter; parity test
+    against the 21 Sep file; propose known-answer points
 - `validate.py` (blocking checks; generates `REVIEW.md`), `pull.py`, and a first
   `publish.py` that uploads the Earth Engine asset (moves
   `scripts/upload_protected_areas.py` in) and runs the known-answer tests.
@@ -198,9 +203,9 @@ is dropped.
   `RunEvent` (with `kind` and `level`), `Parcel`. This is the contract; both
   halves code against it.
 - **Parcels through onboarding stage 8**, code only (`onboarding/stages/s08_parcels.py`):
-  - query OpenStreetMap `landuse=industrial` across the region's bbox, tile by
-    tile, with retries, backoff and a cache of raw responses (Overpass is
-    unreliable for one big query);
+  - read OpenStreetMap `landuse=industrial` from the run's extract (stage 2
+    snapshot, filtered with `osmium`). **Changed 7 Oct (D22):** no Overpass;
+    a statewide query times out and tiling it cuts polygons and mixes data dates;
   - merge touching polygons; drop slivers below a floor area set in the recipe;
   - attach district (OSM admin boundaries) and estate name (the polygon's
     `name`, or a containing named industrial area);
@@ -228,13 +233,22 @@ inside the region's boundary.
 
 ## Step 3 — Deterministic screening with Earth Engine · 21 Sep–2 Oct · Owner: B
 
-**Changed 2026-10-01 (decision D2):** these checks run **once per parcel at build
-time**, in one batched Earth Engine job (onboarding stage 9,
-`onboarding/stages/s09_parcel_facts.py`), and store **raw values** in
-`parcel_facts.json`. Thresholds (the flood rule, the mangrove buffer, the grid
-limit, the heat threshold) are applied at run time by `app/screening/`, so a run
-makes no Earth Engine calls and the brief still changes the funnel.
-`ee_client.point_check` stays for `/screen/point` (quick look and "verify live").
+**Changed 2026-10-01 (decision D2):** these checks run **at build time** and
+store **raw values** in `parcel_facts.json`. Thresholds (the flood rule, the
+mangrove buffer, the grid limit, the heat threshold) are applied at run time by
+`app/screening/`, so a run makes no Earth Engine calls and the brief still
+changes the funnel. `ee_client.point_check` stays for `/screen/point` (the quick
+look only; "verify live" is dropped, D27).
+
+**Changed 2026-10-07 (decision D23): how they run.** Not one Earth Engine
+computation per parcel. Stage 9a runs about six batch exports of region
+**surfaces** (water basins, flood counts, heat bands, WDPA, power plants; 10 m
+land cover only over parcel footprints), each measured on a pilot district and
+checked against the recipe's compute budget, cached by content hash. Stage 9b
+joins every parcel to those files locally with shapely and rasterio. The
+per-point sketches below still show *what* each check computes; the export
+versions are in [pack-build.md](pack-build.md) §3, with Claude Code prompts P2
+and P3.
 
 **Build** the per-parcel computation: for each parcel, compute:
 
@@ -426,11 +440,13 @@ known-answer tests pass, and 10 parcels are hand-checked against a map (these
 become the first eval cases).
 
 **Pitfalls**
-- `getInfo()` inside a Python loop over thousands of parcels is hopeless. Build
-  one FeatureCollection of all parcels, `map` the computation over it, and use a
-  batch export (`Export.table.toCloudStorage`) rather than `getInfo()`; for heat,
-  compute per H3 cell at climate resolution and join. For a small test set,
-  one `getInfo()` is fine.
+- `getInfo()` inside a Python loop over thousands of parcels is hopeless, and
+  interactive requests must finish within 5 minutes. Export region surfaces in
+  batch and join parcels locally (D23). For a small test set, one `getInfo()` is
+  fine.
+- Wall time isn't cost: Google's own example is a 4-minute export that used
+  34.47 EECU-hours. Read the compute from the finished task; the budget guard
+  does this for you.
 - Aqueduct is basin-scale. Two sites 5 km apart in the same basin get the same
   number. That is expected, and it is why the product says "screening".
 
@@ -442,7 +458,7 @@ This answers question 4: "Can it get power, reliably and cleanly?" No model is
 involved in computing any of it, and much of it doesn't even need Earth Engine:
 it's distances between points.
 
-Items 1 and 2 are **onboarding stage 6**: the `osm_overpass` adapter (substations)
+Items 1 and 2 are **onboarding stage 6**: the OpenStreetMap snapshot (substations, D22)
 and the `document_table` adapter (planned substations: one *extractor* model
 call turns the plan's table into rows; code validates and geocodes them). The
 extractor reads text; it never produces coordinates.
@@ -450,7 +466,7 @@ extractor reads text; it never produces coordinates.
 **Build**
 1. Build `regions/maharashtra/substations.csv` (name, voltage, lat, lon,
    source) from **OpenStreetMap** `power=substation` features with `voltage`
-   tags (an Overpass query over the region). Keep 220 kV and 400 kV. Then
+   tags (from the run's extract, filtered with `osmium`). Keep 220 kV and 400 kV. Then
    cross-check against the STU plan's appendices, which list existing
    substations by zone: add any missing ones by geocoding and mark them
    `approximate`. Spot-check ten on satellite imagery.
@@ -866,7 +882,8 @@ research = ParallelAgent(name="research", sub_agents=[water_step, policy_step, c
 
 review = LoopAgent(
     name="review",
-    sub_agents=[adjudicator, critic],  # adjudicator drafts, critic checks
+    # adjudicator drafts, formatter structures, code checks citations, critic judges (D26)
+    sub_agents=[adjudicator, adjudicator_format, citation_check, critic],
     max_iterations=3,                  # first draft + up to 2 revisions
 )
 
@@ -884,7 +901,12 @@ documented exit pattern). Use Gemini Pro for the critic: it's the judgement step
 
 Five model agents, three workflow agents. Brief parsing, the lens summary and
 the "why not?" explanation are single model calls elsewhere in the app, not
-agents.
+agents; `citation_check` is code.
+
+**Added 7 Oct** ([agents.md](agents.md) §4, prompts A1–A4, in this order once
+the basic loop runs): passage and number registries plus `citation_check`
+(D26); gaps to `open_questions` and `region_gaps`; `news_since_pack` for policy
+and community, labelled unreviewed (D28); consults from the adjudicator (D25).
 
 Critic checklist (from CLAUDE.md §4): citation for every claim; no missed
 hard exclusion; 2050 projection actually used; each commitment answers a found
@@ -1016,7 +1038,11 @@ The rule: **the model explains the maths; it never does the maths.**
 | Verdict agreement | System verdict vs your hand verdict on 30 cases | Report it |
 | Latency, cost per run | From traces and token usage metadata | Report it |
 | Onboarding source recall | Must-find list (onboarding.md §10) vs what the pipeline found | Report it: the "built to travel" slide |
-| Onboarding precision | Share of proposed documents and candidates the reviewer approved | Report it |
+| Onboarding precision | Share of proposed documents the reviewer approved | Report it |
+| Brief sensitivity (D29) | 8 sites × 3 brief variants; expected direction written down first | ≥ 80% move the expected way; same brief twice → same verdict ≥ 90% |
+| Single agent vs specialists (D29) | One agent with every tool vs the pipeline on 10 labelled cases | Report it honestly |
+| Search off (D29) | Pipeline with search tools disabled | Unsupported-claim rate rises |
+| Earth Engine compute | Per export, against the budget (pack-build.md §3.4) | Within budget |
 | Onboarding review effort | Minutes at checkpoints A and B | Report it |
 | Known-answer tests | Every published region's points, after every deploy | 100% |
 
@@ -1024,6 +1050,7 @@ The rule: **the model explains the maths; it never does the maths.**
 citation, swap 2050 for baseline, add a commitment that answers no concern, hide
 an exclusion. Count how many the critic catches. That turns "we have a critic"
 into "our critic catches 26 of 30 seeded errors; without it, 0 are caught."
+Report code-check catches and critic catches separately (D26).
 
 **Learn first:** [Evaluation](concepts.md#14-evaluation-proving-it-works).
 

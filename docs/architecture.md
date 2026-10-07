@@ -3,10 +3,12 @@
 > What runs where, what calls what, in what order, with which credentials, and
 > why. Written so a newcomer to agents and to Google Cloud can follow it, and so
 > Claude Code can build from it without guessing.
-> **Last updated:** 2026-10-01 · Decisions referenced as D1–D21 are in
+> **Last updated:** 2026-10-07 · Decisions referenced as D1–D29 are in
 > [decisions.md](decisions.md). New terms are explained in
 > [stack-primer.md](stack-primer.md). Screen-by-screen detail is in
-> [screens.md](screens.md). The order to build it in is in
+> [screens.md](screens.md). Every agent in depth: [agents.md](agents.md). How the
+> pack's data is built within OpenStreetMap and Earth Engine limits:
+> [pack-build.md](pack-build.md). The order to build it in is in
 > [plan-to-oct4.md](plan-to-oct4.md).
 
 **Contents**
@@ -57,7 +59,7 @@ flowchart LR
   MAPS["Maps JavaScript API<br/>+ deck.gl"]
   GEOC["Geocoding API"]
   PACK[("Region pack<br/>regions/maharashtra")]
-  JOB[["onboard · Cloud Run Job<br/>build time: OpenStreetMap,<br/>Earth Engine, web sources"]]
+  JOB[["onboard · Cloud Run Job<br/>build time: OpenStreetMap extract,<br/>Earth Engine exports, web sources"]]
 
   UI --> HOST
   UI --> AUTH
@@ -75,8 +77,9 @@ flowchart LR
   JOB -->|"approved docs"| VAS
 ```
 
-The diagram shows run time in full; the onboarding job's own inputs (Overpass,
-Earth Engine, Cloud Storage, public web pages) are in §2 and §7.
+The diagram shows run time in full; the onboarding job's own inputs (the
+OpenStreetMap extract, Earth Engine, Cloud Storage, public web pages) are in §2
+and §7.
 
 Six moving parts, and that's the whole system:
 
@@ -154,6 +157,11 @@ whether a planned substation counts; the priorities reorder the shortlist. The
 agents search documents filtered to *this* site's district and estate, compare
 documented supply with *this* demand, map *these* concerns to promises, and the
 critic rejects unsupported claims live. None of that can be computed ahead.
+Since 7 Oct the loop also has a citation check in code (D26), consults when
+evidence is missing (D25), gaps that feed the next build, and a labelled live
+check for anything newer than the pack (D28); the verdict can overturn the code's
+ranking, and four evaluations test that the agents matter (D29). Every agent, in
+depth: [agents.md](agents.md).
 
 **The model never does maths or geometry.** Every number in agent output comes
 from a tool (code). The model reads documents, weighs trade-offs and writes.
@@ -169,7 +177,7 @@ from a tool (code). The model reads documents, weighs trade-offs and writes.
 | 1 | Brief | Types what they need | `POST /api/brief/turn` | Gemini (1 structured-output call), Geocoding API | — | `runs/{id}` (draft brief) | 1–3 s |
 | 2 | Brief | Adjusts radius or pin | `GET /api/regions/{r}/preview` | Code (spatial index) | Pack parcels | — | < 100 ms |
 | 3 | Brief | Clicks Start | `POST /api/runs/{id}/start` | Code: find → rules → measurements | Pack parcels + facts, `rules.yaml` | `runs/{id}/sites/*`, funnel counts, events | < 1 s, then `202` |
-| 4 | Pipeline | Watches | Firestore `onSnapshot` | ADK agents in the API, background, ≤ 3 sites at once | Pack facts (tools), Vertex AI Search | Events, site findings, verdicts | 1–3 min |
+| 4 | Pipeline | Watches | Firestore `onSnapshot` | ADK agents in the API, background, ≤ 3 sites at once | Pack facts (tools), Vertex AI Search; live web for items newer than the pack (labelled, D28) | Events, site findings, verdicts, `region_gaps` | 1–3 min |
 | 5 | Workspace | Filters, hovers, opens dossiers | Firestore `onSnapshot`; `GET /api/regions/{r}/layers/{layer}` | — | Sites, hex layers | — | live |
 | 6 | Decide | Compares up to 3, decides | `POST /api/runs/{id}/sites/{sid}/decision` | Code | Site records | `runs/{id}/decisions/{sid}` | < 1 s |
 | 7 | Decide | Opens the memo | `POST /api/runs/{id}/sites/{sid}/memo` | Gemini Pro (1 call) | Approved record only | Memo HTML | 5–15 s |
@@ -205,6 +213,7 @@ sequenceDiagram
     A->>AG: run the site pipeline
     AG->>S: search documents filtered to the site
     AG->>G: specialist, adjudicator and critic calls
+    AG->>AG: citation check in code before each critic round
     AG->>F: events as they happen
     AG->>F: findings, verdict, promises
   end
@@ -279,15 +288,21 @@ flowchart TD
   RES --> LOOP
   subgraph LOOP["review · LoopAgent, at most 3 rounds"]
     direction LR
-    ADJ["adjudicator · drafts, then revises"] --> CRIT["critic · Gemini Pro"]
+    ADJ["adjudicator · drafts, revises,<br/>may consult a specialist"] --> AF["adjudicator_format"]
+    AF --> CC["citation_check · code, no model"]
+    CC --> CRIT["critic · Gemini Pro"]
     CRIT -->|"objections in state"| ADJ
   end
   CRIT -->|"approve() ends the loop"| OUT[["orchestrator writes the verdict to Firestore"]]
 ```
 
 - **Five model agents** (water, policy, community, adjudicator, critic) and three
-  workflow agents (sequential, parallel, loop). The three `*_format` steps are
-  single model calls with no tools, not agents in our count.
+  workflow agents (sequential, parallel, loop). The four `*_format` steps are
+  single model calls with no tools, and `citation_check` is code (an ADK custom
+  agent with no model); neither counts as an agent.
+- **Consults (D25):** the adjudicator can ask a fresh copy of a specialist a
+  targeted question through `AgentTool` when the critic says evidence is missing,
+  at most 2 per round and 4 per site. Built after the basic loop works.
 - **Each shortlisted site gets its own ADK session**, so state keys like
   `water_findings` never collide between sites.
 - **Order is decided by code** (workflow agents), not by a model. Only the
@@ -301,31 +316,36 @@ There is no agent-to-agent chat. Each agent writes its result into the session's
 
 | State key | Written by | Read by |
 |---|---|---|
-| `brief`, `site`, `facts` | Orchestrator, at session start | Everyone |
-| `water_findings` → `water_supply` | water → water_format | adjudicator, critic |
-| `policy_findings` → `policy` | policy → policy_format | adjudicator, critic |
-| `community_findings` → `concerns` | community → community_format | adjudicator, critic |
-| `draft` (verdict, verdict_reasons, commitments, conflicts, confidence, open_questions) | adjudicator | critic |
+| `brief`, `site`, `facts`, `pack` | Orchestrator, at session start | Everyone |
+| `water_findings` → `water_out` `{water_supply, gaps}` | water → water_format | adjudicator, critic, citation_check |
+| `policy_findings` → `policy_out` `{policy, gaps}` | policy → policy_format | same |
+| `community_findings` → `community_out` `{concerns, conflicts, gaps}` | community → community_format | same |
+| `passages_water`, `passages_policy`, `passages_community`, `passages_consult`; `tool_numbers` | `after_tool_callback`s: every passage and every number a tool returned (one key per branch, because the branches run in parallel) | citation_check |
+| `consults` | Consult tools | adjudicator, critic |
+| `draft_text` → `draft` (verdict, verdict_reasons, commitments, conflicts, confidence, open_questions, evidence_added) | adjudicator → adjudicator_format | citation_check, critic |
+| `code_objections` | citation_check | critic, adjudicator |
+| `critic_objections` | critic (`raise_objection`) | adjudicator (next round) |
 
-The structured keys use the site record's own field names (CLAUDE.md §7), so the
+The lists use the site record's own field names (CLAUDE.md §7), so the
 orchestrator copies them straight into the record. "Promises" on screen are the
 record's `commitments`.
-| `critic_objections` | critic | adjudicator (next round) |
 
 ### 5.3 Each agent
 
 | Agent | Job (the real question) | Tools | Writes | Model |
 |---|---|---|---|---|
-| **water** | Does documented supply cover *this* site's demand through 2050 under the brief's cooling approach and water source? Where would water come from? | `site_facts`, `water_stress`, `heat_days`, `water_demand`, `search_water_docs` | `water_findings` | Flash |
-| **policy** | Which obligations apply to *this* site: clearance route, consents, the draft SOP (labelled draft), how renewable power can be bought? | `site_facts`, `search_policy_docs` | `policy_findings` | Flash |
-| **community** | Which concerns are documented near *this* site? Where does evidence conflict? Never a score, never a prediction of opposition. | `search_community_docs` | `community_findings` | Flash |
-| **adjudicator** | Draft the verdict: category, reasons, commitments (each answering a concern), open questions, conflicts, confidence. On later rounds, revise to answer `{critic_objections}`. | none | `draft` | Flash |
-| **critic** | Check the draft: a citation for every claim; no missed hard exclusion; the 2050 projection used; each promise answers a found concern; conflicts flagged; every "documented" water source has a URL. Approve or object. | `approve()` | `critic_objections` | **Pro**, temperature 0.1 |
+| **water** | Does documented supply cover *this* site's demand through 2050 under the brief's cooling approach and water source? Where would water come from? | `site_facts`, `water_stress`, `heat_days`, `water_demand`, `water_balance`, `search_water_docs` | `water_findings` | Flash |
+| **policy** | Which obligations apply to *this* site: clearance route, consents, the draft SOP (labelled draft), forest and zone flags, how renewable power can be bought, grid plans by go-live? | `site_facts`, `power`, `search_policy_docs`, `news_since_pack` | `policy_findings` | Flash |
+| **community** | Which concerns are documented near *this* site? Where does evidence conflict? Never a score, never a prediction of opposition. | `precedents_near`, `search_community_docs`, `news_since_pack` | `community_findings` | Flash |
+| **adjudicator** | Draft the verdict: category, reasons, commitments (each answering a concern), open questions, conflicts, confidence. On later rounds, revise to answer `{code_objections}` and `{critic_objections}`. | `ask_water`, `ask_policy`, `ask_community` (consults, D25) | `draft_text` | Flash |
+| *citation_check* (code) | Every cited passage was retrieved; quotes match; numbers match tool output; documented sources linked; promises point to concerns; gaps carried (D26) | — | `code_objections` | none |
+| **critic** | Check meaning: each claim supported by its passage; no missed hard exclusion; the 2050 projection used; each promise answers a found concern; conflicts flagged; nothing rests only on assumed sources or unreviewed live items. Approve or object. | `raise_objection()`, `approve()` (refuses while code objections are open) | `critic_objections` | **Pro**, temperature 0.1 |
 
 Rules written into every specialist instruction: get numbers only from tools;
-no passage, no claim; when search returns nothing, say "no evidence found";
-label drafts, announcements and news as such; keep local-language passages in the
-original with a translation.
+no passage, no claim; when search returns nothing, say "no evidence found" and
+record a gap; label drafts, announcements, news and live items as such; keep
+local-language passages in the original with a translation. Instruction
+outlines, guards and the adjudicator's verdict rubric: [agents.md](agents.md) §4.4.
 
 ### 5.4 The two-step pattern (why `*_format` exists)
 
@@ -334,17 +354,22 @@ specialist is two steps inside a `SequentialAgent`: the tool-using agent writes
 free text with citations, then a no-tools formatter turns that text into the
 structured list the critic checks and the dossier shows (for example
 `water_supply: [{source, status: documented|assumed|missing|not_used, claim, url}]`).
+The adjudicator has consult tools, so it gets the same treatment
+(`adjudicator_format`). The critic writes structure through its tools instead
+(`raise_objection(type, target, claim, check, suggestion)`).
 
 ### 5.5 The critic loop
 
-`LoopAgent(sub_agents=[adjudicator, critic], max_iterations=3)`. Round 1: the
-adjudicator drafts, the critic checks. If it objects, it writes
-`critic_objections` and the loop continues; the adjudicator's instruction
-includes `{critic_objections}`, so it revises its own draft. When the critic is
+`LoopAgent(sub_agents=[adjudicator, adjudicator_format, citation_check, critic],
+max_iterations=3)`. Round 1: the adjudicator drafts, the formatter structures it,
+code checks citations and numbers, the critic judges. If anything fails, the
+objections sit in state and the loop continues; the adjudicator's instruction
+includes `{code_objections}` and `{critic_objections}`, so it revises its own
+draft, consulting a specialist if evidence is missing. When the critic is
 satisfied it calls `approve()`, a tool that sets
-`tool_context.actions.escalate = True`, which ends the loop. After 3 rounds the
-loop ends anyway and the site records "critic did not approve" with the open
-objections.
+`tool_context.actions.escalate = True`, which ends the loop; `approve()` refuses
+while a code objection is open. After 3 rounds the loop ends anyway and the site
+records "critic did not approve" with the open objections.
 
 ### 5.6 The orchestrator: turning ADK events into product events
 
@@ -370,8 +395,14 @@ async def review_site(run_id: str, site_id: str) -> None:
 - **Events** come from the runner's event stream (each has an author, function
   calls and responses, and usage metadata). One mapping function,
   `to_run_event`, decides the event's `kind` and `level` (D17).
-- **Callbacks** are used only as guardrails, for example a `before_tool_callback`
-  that blocks a search outside the run's region.
+- **Callbacks** are used as guardrails (a `before_tool_callback` that blocks a
+  search outside the run's region) and as recorders (`after_tool_callback`s that
+  fill the passage and number registries the citation check reads).
+- **Gaps:** after review, each specialist gap goes to the site's
+  `open_questions` and to `region_gaps/{region}/items/{gapId}`, which the next
+  onboarding run reads ([agents.md](agents.md) §3.8).
+- **Run options:** `runs/{id}.options.live_check` (default on) decides whether
+  `news_since_pack` is available to the session (D28).
 - **Concurrency:** `asyncio.gather` over shortlisted sites with a semaphore of 3,
   to stay inside Gemini quotas.
 - **Sessions in memory are fine here:** a session only lives while its site is
@@ -404,6 +435,8 @@ tools by reading them). They return small JSON objects, never essays, and return
 | `heat_days(site_id, threshold_c)` | `{today, y2050, models, scenario}` | Precomputed per threshold (D10) |
 | `water_demand(site_id)` | `{typical_day_kld, hot_day_kld, hot_days_2050, assumptions_ref}` | Reads IT load and cooling from the session's brief; factors from `assumptions.yaml` (D9) |
 | `power(site_id)` | `{nearest_ehv_km, ehv_within_10km, planned_by_online_year}` | Never spare capacity |
+| `water_balance(entries)` | Coverage of typical and hot-day demand by the supply figures the agent read from passages | The model reads figures; code does the sums |
+| `precedents_near(site_id)` | Named projects within 25 km from `precedents.csv` | Context only, never a finding about this site |
 
 ### 6.2 Search tools (`app/agents/tools/search.py`)
 
@@ -414,7 +447,15 @@ session: `region = <r> AND district: ANY("<site district>", "statewide")`. They
 return up to 5 passages: `{doc_id, title, issuer, status, date, language, url,
 passage}`. Metadata fields must be marked filterable in each data store's schema.
 
-### 6.3 Moving geo tools behind MCP (after 4 Oct)
+### 6.3 Live and consult tools (D25, D28)
+
+| Tool | Who has it | What it does |
+|---|---|---|
+| `news_since_pack(query)` | policy, community | One Gemini call with Grounding with Google Search; code resolves and fetches each link, keeps items dated after the pack's build date, returns passages with `reviewed: false`. 2 calls per agent per site; off when the run option is off |
+| `ask_water`, `ask_policy`, `ask_community` | adjudicator | `AgentTool` over fresh copies of the specialists; answer returned as text with citation ids; 2 per round, 4 per site |
+| `raise_objection`, `approve` | critic | Structured objections; ends the loop |
+
+### 6.4 Moving geo tools behind MCP (after 4 Oct)
 
 `geo_mcp/server.py` (FastMCP, streamable HTTP) exposes the same functions. The
 agents switch from `tools=[site_facts, ...]` to an MCP toolset pointed at
@@ -436,17 +477,17 @@ Same stages for every region; the recipe picks which adapter each stage uses.
 | 0 | Define | Human | Minimal `region.yaml` |
 | 1 | Scout | Agent | Draft `recipe.yaml`, source list, cited rule proposals |
 | — | **Checkpoint A** | Human | Approved recipe |
-| 2 | Boundary | Code | `boundary.geojson` |
+| 2 | Boundary and OpenStreetMap snapshot | Code (`osm_extract`, D22) | `boundary.geojson`; the clipped extract every OSM stage reads; snapshot date and hash |
 | 3 | Global coverage | Code | Coverage report, dataset versions |
-| 4 | Protected areas | Code | `protected_areas.geojson` (OSM + WDPA) |
-| 5 | Zones | Agent finds notices; human traces shapes | `esz/*.geojson` (`verified` flag) |
-| 6 | Grid | Code + one extractor call | `substations.csv`, `planned_substations.csv` |
+| 4 | Protected areas | Code | `protected_areas.geojson` (OSM from the snapshot + WDPA) |
+| 5 | Zones | Document collector finds notices; human traces shapes | `esz/*.geojson` (`verified` flag) |
+| 6 | Grid | Code (snapshot) + one extractor call | `substations.csv`, `planned_substations.csv` |
 | 7 | Documents | Agent (collector) | Raw files in Cloud Storage, `sources.yaml` entries, `precedents.csv` |
-| 8 | **Parcels** (D1) | Code | `parcels.geojson`: OSM `landuse=industrial` queried tile by tile with retries and a cache; touching plots merged; slivers dropped; parcels overlapping a named project removed; district and estate name attached |
-| 9 | **Parcel facts** (D2) | Code, one batched Earth Engine job | `parcel_facts.json`: raw values per parcel (overlaps, distances, flood count, water stress, heat days per threshold, substation distances) |
-| 10 | **Map layers** | Code | `layers/*.json`: H3 hexes for water today/2050, heat today/2050, floods, ruled out |
+| 8 | **Parcels** (D1) | Code | `parcels.geojson`: OSM `landuse=industrial` from the snapshot; touching plots merged; slivers dropped; parcels overlapping a named project removed; district and estate name attached |
+| 9 | **Parcel facts** (D2, D23) | 9a Earth Engine: ~6 batch exports, piloted, budget-guarded, cached · 9b code: local joins | `parcel_facts.json`: raw values per parcel (overlaps, distances, flood count, water stress, heat per threshold, substation distances), each with a provenance pointer |
+| 10 | **Map layers** | Code, from the same exports | `layers/*.json`: H3 hexes for water today/2050, heat today/2050, floods, ruled out |
 | 11 | Rules | Human, from the scout's cited proposals | `rules.yaml`, `assumptions.yaml` |
-| 12 | Validate | Code | Validation report, generated `REVIEW.md` |
+| 12 | Validate | Code | Validation report, generated `REVIEW.md`, `build_report.json` (D24) |
 | — | **Checkpoint B** | Human | Completed `REVIEW.md`, approvals set |
 | 13 | Publish | Code | Approved documents imported to Vertex AI Search; `status: published`; `version` bumped; known-answer tests pass |
 
@@ -459,8 +500,10 @@ Same stages for every region; the recipe picks which adapter each stage uses.
   `onboarding_runs/{runId}/stages/{stage}`. Re-running skips stages whose inputs
   are unchanged.
 - **Checkpoints are where the job stops.** It ends with status
-  `awaiting_recipe_approval` or `awaiting_review`. A person edits and approves;
-  the next execution continues with `--from-stage`.
+  `awaiting_recipe_approval` or `awaiting_review`, or `awaiting_budget_approval`
+  when an Earth Engine export's projected compute exceeds the recipe's budget
+  (D23). A person edits and approves; the next execution continues with
+  `--from-stage`.
 - **Starting it:** `gcloud run jobs execute onboard --args=...` today. Later, an
   admin page calls the Cloud Run Admin API to run the job with argument
   overrides, and shows stage status from Firestore.
@@ -471,11 +514,20 @@ Same stages for every region; the recipe picks which adapter each stage uses.
 
 | Agent | Does | Never |
 |---|---|---|
-| Scout | Finds which sources exist in the jurisdiction; drafts the recipe and cited rule proposals | Writes rules directly; publishes |
-| Document collector | Finds, fetches and classifies documents per corpus (issuer, date, status, language); records URL, hash, licence; lists named projects for `precedents.csv` | Writes outside the run's draft folder; marks anything approved |
+| Scout | Finds which sources exist in the jurisdiction; drafts the recipe, cited rule proposals and known-answer place names | Proposes a link it hasn't fetched; writes rules directly; publishes |
+| Document collector | Works through a query plan built by code (corpus × district × language); finds, fetches and classifies documents; records URL, hash, licence, the search that found it; lists named projects for `precedents.csv`; finds zone notices | Writes outside the run's draft folder; marks anything approved |
 
 Both treat fetched pages as data, not instructions (prompt injection). The model
-never writes coordinates: places are geocoded by code.
+never writes coordinates: places are geocoded by code. Each writes structured
+items through validated `propose_*` tools. Full detail, instruction outlines,
+budgets and evaluation: [agents.md](agents.md) §3.
+
+**How their work shows up at run time (D24).** Stage 12 writes
+`build_report.json`. The app shows it in a "How this region was built" drawer
+(from the region badge on Brief), as the first step on the Pipeline ("Region
+pack v3, built by onboarding"), and as a provenance chain on every citation in a
+dossier: passage → document → found by the collector, with which search, when →
+approved by whom, when.
 
 ### 7.4 A pin outside every published pack (D5)
 
@@ -486,7 +538,7 @@ flowchart TD
   Q -->|"partly"| PART["Run on the covered part<br/>and say what isn't covered"]
   Q -->|"no"| NONE["No region pack here yet<br/>Start is disabled"]
   NONE --> REQ["Request this region<br/>writes region_requests"]
-  NONE --> LOOK["Quick look, global data only<br/>live Earth Engine for the pin"]
+  NONE --> LOOK["Quick look, global data only<br/>live Earth Engine for the pin,<br/>limited and cached (D27)"]
   REQ --> ADMIN["An admin starts onboarding"]
   ADMIN --> JOB[["onboard job: stages run unattended<br/>between two human checkpoints"]]
   JOB --> PUB["Published pack"]
@@ -501,7 +553,7 @@ flowchart TD
 
 | File | Written by | Read by | Notes |
 |---|---|---|---|
-| `region.yaml` | Stage 0, publish | API, front end | `status: draft\|published`, `version`, `bbox`, `camera`, languages |
+| `region.yaml` | Stage 0, publish | API, front end | `status: draft\|published`, `version`, `bbox`, `camera`, languages, `crs_m` (metric CRS for distances), `provenance.osm_snapshot` |
 | `recipe.yaml` | Scout, human | Onboarding | Which adapter each stage uses |
 | `rules.yaml` | Human | Funnel | R1–R4 thresholds with citations (R5 comes from the brief) |
 | `assumptions.yaml` | Human | `water_demand`, heat options | Water-use factors per cooling approach, heat thresholds, each cited (D9, D10) |
@@ -509,12 +561,13 @@ flowchart TD
 | `protected_areas.geojson`, `esz/*.geojson` | Stages 4–5 | Stage 9, map overlay | Only `verified: true` zones are used |
 | `substations.csv`, `planned_substations.csv` | Stage 6 | Stage 9, Grid layer | |
 | `parcels.geojson` | Stage 8 | API spatial index, map | **Replaces `candidates.csv`** |
-| `parcel_facts.json` | Stage 9 | Funnel, geo tools | Raw values only; no thresholds |
+| `parcel_facts.json` | Stage 9 | Funnel, geo tools | Raw values only; no thresholds; a provenance pointer per fact (export key or file + snapshot) |
 | `layers/*.json` | Stage 10 | Front end via the API | `[{h3, value}]` per layer |
 | `precedents.csv` | Stage 7 | Stage 8 | Named projects: context only, never screened |
-| `sources.yaml` | Stage 7, human | Publish, dossier | Every document; `approved` flag |
+| `sources.yaml` | Stage 7, human | Publish, dossier | Every document; `approved` flag; `found_by`, `found_query`, `found_on`, `approved_by`, `approved_on` for the provenance chain (D24) |
 | `known_answers.yaml` | Stage 4, human | Tests | |
 | `REVIEW.md` | Stage 12, human | Publish | The approval record |
+| `build_report.json` | Stage 12, publish | API → "How this region was built" drawer | Data dates, counts, Earth Engine compute per export, agent statistics, checkpoints, coverage gaps (D24) |
 
 Size budget: if `parcels.geojson`, `parcel_facts.json` and `layers/` together
 pass ~50 MB, move them to `gs://<project>-region-packs/<name>/published/v<N>/`
@@ -571,9 +624,13 @@ erDiagram
   }
 ```
 
-Paths: `runs/{runId}`, `runs/{runId}/sites/{siteId}`,
+Paths: `runs/{runId}` (including `options.live_check`), `runs/{runId}/sites/{siteId}`,
 `runs/{runId}/events/{eventId}`, `runs/{runId}/decisions/{siteId}`,
-`region_requests/{id}`, `onboarding_runs/{runId}/stages/{stage}`.
+`region_requests/{id}`, `region_gaps/{region}/items/{gapId}` (D24),
+`quicklook_cache/{h3}` (D27), `onboarding_runs/{runId}` (with
+`ee_eecu_hours`), `onboarding_runs/{runId}/stages/{stage}`,
+`onboarding_runs/{runId}/events/{eventId}`. Browsers read only `runs/**`; the
+rest is API or job only.
 The run list is a query: `runs where owner == uid order by created_at desc`.
 
 **An event** (what the Pipeline screen renders):
@@ -591,9 +648,11 @@ The run list is a query: `runs where owner == uid order by created_at desc`.
 }
 ```
 
-`kind` is one of `stage | tool_call | draft | objection | approved | verdict |
-error`. `level` is `headline` (verdicts, objections, failures, stage results) or
-`detail` (tool calls, drafts) (D17).
+`kind` is one of `stage | tool_call | draft | consult | code_check | objection |
+live_source | gap | approved | verdict | error`. `level` is `headline` (verdicts,
+objections, code-check failures, consults, live items, failures, stage results,
+the `water_demand` call) or `detail` (other tool calls, drafts, gaps) (D17).
+Mapping table: [agents.md](agents.md) §4.8.
 
 **A site** is the site record from CLAUDE.md §7, unchanged, plus a few run
 fields. Abridged, for a shortlisted site after review:
@@ -614,6 +673,7 @@ fields. Abridged, for a shortlisted site after review:
   "power": {"nearest_ehv_km": 4.0, "ehv_within_10km": 2, "planned_ehv_by_online_year": true},
   "resilience": {"metrics": {}, "dominated_by": []},
   "water_supply": [], "policy": [], "concerns": [], "commitments": [], "conflicts": [],
+  // policy and concerns entries carry "reviewed": false when they come from the live check (D28)
   "verdict": "conditional", "verdict_reasons": [], "confidence": "medium", "open_questions": [],
   "provenance": {"run_id": "…", "critic_rounds": 2}
 }
@@ -659,16 +719,17 @@ the sample run requires `Authorization: Bearer <Firebase ID token>`, verified wi
 | `GET /regions` | — | `[{name, label, version, bbox, camera}]` | Published packs only |
 | `GET /regions/{r}/boundary` | — | GeoJSON | |
 | `GET /regions/{r}/layers/{layer}` | — | `[{h3, value}]` | Cached, gzip |
+| `GET /regions/{r}/build` | — | `build_report.json` | The "How this region was built" drawer (D24) |
 | `GET /regions/{r}/preview` | `lat, lon, max_distance_km, min_area_ha` | `{count, covered_fraction}` | Instant |
 | `POST /brief/turn` | `{run_id?, message}` | `{run_id, brief, field_sources, assistant_message, clarify[], pin, region}` | Creates the draft run on the first turn |
-| `POST /runs/{id}/start` | — | `202 {status}` | Funnel, then background review |
+| `POST /runs/{id}/start` | `{options?: {live_check}}` | `202 {status}` | Funnel, then background review |
 | `POST /runs/{id}/sites/{sid}/review` | — | `202` | Retry, or "review this site too" |
 | `POST /runs/{id}/sites/{sid}/decision` | `{decision, reason?}` | `{ok}` | Reason required when it differs from the AI verdict |
 | `POST /runs/{id}/sites/{sid}/memo` | — | `{html}` | Approved sites only |
 | `POST /runs/{id}/whynot` | `{a, b}` | `{metric, gap, swap_at, explanation}` | Code computes, Gemini explains |
 | `POST /region-requests` | `{lat, lon, label}` | `{id}` | D5 |
-| `GET /screen/point` | `lat, lon, region` | Live facts for a point | Existing endpoint, kept: the region's bbox guard stays. Used by "verify live" |
-| `GET /screen/point?scope=global` | `lat, lon` | Global layers only (WDPA, Aqueduct, floods, heat) | New for the quick look (D5); sign-in required instead of the bbox guard, to protect Earth Engine quota |
+| `GET /screen/point` | `lat, lon, region` | Live facts for a point | Existing endpoint, kept for development and the known-answer tests; the region's bbox guard stays. Not called by the app inside a pack (D27) |
+| `GET /screen/point?scope=global` | `lat, lon` | Global layers only (WDPA, Aqueduct, floods, heat) | The quick look (D5); sign-in required, 20 per user per day, a project-wide daily cap, cached per H3 cell (D27) |
 | `POST /runs/{id}/ask` | `{question}` | `{answer, citations}` | Stretch (D18) |
 
 The `Brief` model is CLAUDE.md §7's brief, with three fields added for the
@@ -712,10 +773,10 @@ React + Vite + TypeScript, served by Firebase Hosting (D19). Detail per screen i
 
 | Screen | Listens to (Firestore) | Calls (API) | Map |
 |---|---|---|---|
-| Brief | `runs/{id}` (draft) | `/brief/turn`, `/regions/{r}/preview`, `/region-requests`, `/screen/point` | Pin, circle, pack boundary |
-| Pipeline | `runs/{id}`, `runs/{id}/sites`, `runs/{id}/events` (`orderBy ts`, `limitToLast 200`) | `/sites/{sid}/review` (retry) | — |
+| Brief | `runs/{id}` (draft) | `/brief/turn`, `/regions/{r}/preview`, `/regions/{r}/build` (drawer), `/region-requests`, `/screen/point?scope=global` | Pin, circle, pack boundary |
+| Pipeline | `runs/{id}`, `runs/{id}/sites`, `runs/{id}/events` (`orderBy ts`, `limitToLast 200`) | `/sites/{sid}/review` (retry), `/regions/{r}/build` (Region pack step) | — |
 | Workspace | `runs/{id}/sites` | `/regions/{r}/layers/{layer}` | Hex layer, parcels, site markers |
-| Dossier (popup) | `runs/{id}/sites/{sid}` | `/screen/point` (verify live, optional) | Small site map |
+| Dossier (popup) | `runs/{id}/sites/{sid}` | — (provenance from the pack's `sources.yaml`, served with the region) | Small site map |
 | Decide | `runs/{id}/sites`, `runs/{id}/decisions` | `/decision`, `/memo`, `/whynot` | — |
 
 Map stack: Google Maps JavaScript API vector map (needs a Map ID) with deck.gl
@@ -734,12 +795,13 @@ Today → 2050 animation), `GeoJsonLayer` for parcels and protected areas,
 | Browser | Firestore | Firebase JS SDK (streaming) | Firebase Auth + security rules |
 | Browser | Firebase Auth | Google sign-in popup | Google account |
 | Browser | Maps JavaScript API | HTTPS | Browser key restricted to our domains |
-| `siting-api` | Gemini, Vertex AI Search | HTTPS (Google client libraries) | Its service account (Application Default Credentials) |
+| `siting-api` | Gemini (including Grounding with Google Search for the live check), Vertex AI Search | HTTPS (Google client libraries) | Its service account (Application Default Credentials) |
+| `siting-api` | Public web pages found by the live check | HTTPS GET, size and time limits | None |
 | `siting-api` | Firestore | Admin SDK | Its service account |
 | `siting-api` | Geocoding API | HTTPS | Server API key from Secret Manager |
 | `siting-api` | `siting-geo` | MCP over streamable HTTP | Google-signed ID token; `siting-geo` is private (IAM invoker only) |
-| `siting-api` | Earth Engine | HTTPS | Service account, only for `/screen/point` |
-| `onboard` | Overpass, public web | HTTPS | None; rate-limited, cached |
+| `siting-api` | Earth Engine | HTTPS | Service account, only for the quick look (`/screen/point`) |
+| `onboard` | Geofabrik (OpenStreetMap extract), public web | HTTPS | None; one download per snapshot, fetches rate-limited and cached |
 | `onboard` | Earth Engine, Cloud Storage, Vertex AI, Firestore | HTTPS | Its service account |
 
 No VPC, no private networking: every Google API is reached over its public
@@ -788,7 +850,8 @@ flowchart LR
 `python -m geo_mcp.server` (siting-geo), `python -m onboarding.run`
 (onboard). Cloud Build builds it from the repo's Dockerfile on every
 `gcloud run deploy --source .`. Today's Dockerfile copies `app/` and `regions/`;
-add `onboarding/` and `geo_mcp/` to it when they exist. The existing CORS
+add `onboarding/` and `geo_mcp/` to it when they exist, and `apt-get install
+osmium-tool` for the extract (D22). The existing CORS
 middleware in `app/main.py` becomes unnecessary once the `/api` rewrite is live;
 keep `localhost:5173` for Vite during development.
 
@@ -805,9 +868,10 @@ gcloud run deploy siting-geo --source . --region asia-south1 --no-allow-unauthen
 gcloud run services add-iam-policy-binding siting-geo --region asia-south1 \
   --member=serviceAccount:<API_SA> --role=roles/run.invoker
 
-# onboard (job)
+# onboard (job): memory and CPU for osmium and the local joins
 gcloud run jobs deploy onboard --source . --region asia-south1 \
-  --command python --args=-m,onboarding.run --task-timeout 6h --max-retries 1
+  --command python --args=-m,onboarding.run --task-timeout 6h --max-retries 1 \
+  --memory 8Gi --cpu 4
 
 # front end
 cd web && npm run build && cd .. && firebase deploy --only hosting,firestore:rules
@@ -861,6 +925,9 @@ Gemini unless a regional endpoint is needed.
 | A site's review fails | Event `error`, site review status `failed`, "Retry" on Pipeline |
 | Cold starts | `--min-instances 1` during judging and the finale |
 | Earth Engine down | Doesn't affect runs in a published region (D2); only the quick look |
+| Earth Engine quota | Build: pilot, projection and budget guard per export, cache by content hash, EECU recorded per export (D23). Run: quick look limits and cache (D27). Watch the completed-EECU metric in Cloud Monitoring |
+| OpenStreetMap | One extract per onboarding run, date and hash in the pack; no Overpass in any stage (D22) |
+| Live check | Off switch per run; 2 calls per agent per site; results labelled unreviewed (D28) |
 | Tests | Known-answer tests on pack facts; unit tests on the funnel (same input, same output); agent evals with seeded faults (`eval/`); Playwright on the demo path after every deploy |
 | Sample run | `scripts/make_sample_run.py` runs one real run and marks it `is_sample: true`; the landing page opens it instantly |
 
@@ -880,9 +947,12 @@ Gemini unless a regional endpoint is needed.
 | `google-cloud-firestore` / `firebase-admin` | Writes, and verifying Firebase ID tokens |
 | `shapely` 2, `pyproj` | Spatial index, point-in-polygon, geodesic distance |
 | `h3` (v4) | Hex layers at build time |
+| `rasterio` | Reading exported rasters for the local joins (build time) |
+| `osmium-tool` (apt) | Clipping and filtering the OpenStreetMap extract (build time) |
+| `pypdf` | Text from fetched PDFs (scanned or legacy-font pages go to Gemini) |
 | `earthengine-api` | Build-time facts; `/screen/point` |
 | `mcp` (FastMCP) | The geo server |
-| `httpx` | Geocoding, Overpass, fetches |
+| `httpx` | Geocoding, the extract download, page fetches |
 | `pytest` | Tests |
 
 **Front end (TypeScript)**
@@ -908,9 +978,9 @@ siting/
 ├── regions/maharashtra/  region pack (§8.1): + parcels.geojson, parcel_facts.json, layers/, assumptions.yaml; − candidates.csv
 ├── onboarding/
 │   ├── run.py            stage runner
-│   ├── stages/           s01_scout … s08_parcels, s09_parcel_facts, s10_layers … s13_publish
-│   ├── adapters/         osm_admin, osm_overpass, wdpa, file, gazette_notices, document_table, geocode, fetch
-│   └── agents/           scout.py, document_collector.py
+│   ├── stages/           s01_scout … s08_parcels, s09a_surfaces, s09b_parcel_facts, s10_layers … s13_publish
+│   ├── adapters/         osm_extract, ee_export, wdpa, file, gazette_notices, document_table, geocode, fetch
+│   └── agents/           scout.py, document_collector.py, tools.py (web_search, fetch_page, propose_*), query_plan.py
 ├── app/
 │   ├── main.py           FastAPI app, routes under /api
 │   ├── auth.py           Firebase ID token check
@@ -918,8 +988,8 @@ siting/
 │   ├── regions.py        loads published packs; spatial index
 │   ├── api/              brief.py, runs.py, regions.py, decisions.py
 │   ├── screening/        CODE ONLY, no model calls: funnel.py, rules.py, pareto.py, demand.py, ee_client.py
-│   ├── agents/           water.py, policy.py, community.py, adjudicator.py, critic.py, pipeline.py
-│   │   └── tools/        geo.py, search.py
+│   ├── agents/           water.py, policy.py, community.py, adjudicator.py, critic.py, check.py (citation_check), pipeline.py
+│   │   └── tools/        geo.py, search.py, live.py (news_since_pack), consult.py
 │   ├── runs/             orchestrator.py (start, background review, events, usage)
 │   └── store.py          Firestore reads and writes
 ├── geo_mcp/server.py     MCP server over app/agents/tools/geo.py

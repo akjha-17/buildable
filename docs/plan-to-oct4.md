@@ -3,7 +3,11 @@
 > The 4 Oct exit check: **a first full run works on the deployed URL**. Brief in,
 > funnel, AI review with the critic loop, live screens, a decision recorded.
 > This file is the critical path, who does what, and a ready prompt for Claude
-> Code per work package. **Written:** 2026-10-01 evening.
+> Code per work package. **Written:** 2026-10-01 evening. **Updated 7 Oct:** the
+> WP1 and WP2 prompts are replaced by prompts P1–P3 in
+> [pack-build.md](pack-build.md) (OpenStreetMap from one extract, Earth Engine as
+> measured and capped exports, D22–D23); the agent upgrades that follow WP6 are
+> prompts A1–A6 in [agents.md](agents.md).
 
 Owners as in the build plan: **A** = agents, documents, brief, content.
 **B** = data, pack, infrastructure, map. The front end is split, and Claude Code
@@ -29,7 +33,7 @@ does most of the scaffolding.
 | WP | What | Owner | Needs | Done when |
 |---|---|---|---|---|
 | 1 | Pack stage 8 · parcels | B | — | `regions/maharashtra/parcels.geojson` exists; count recorded (Q1); 10 parcels spot-checked on satellite; none overlaps a named project |
-| 2 | Pack stage 9 · parcel facts (one Earth Engine batch) | B | 1 | Every parcel has raw facts; known-answer tests pass; flood and heat counts recorded (Q2, Q3) |
+| 2 | Pack stage 9 · parcel facts (Earth Engine exports + local joins, D23) | B | 1 | Every parcel has raw facts; known-answer tests pass; flood and heat counts recorded (Q2, Q3); compute per export recorded and within budget |
 | 3 | Pack stage 10 · map layers | B | 2 | `layers/water_today.json`, `water_2050.json`, `ruled_out.json` at minimum |
 | 4 | Funnel + runs API | B | 1, 2 | `POST /api/runs/{id}/start` writes sites and funnel counts to Firestore; same input → same output (test) |
 | 5 | First corpus | A | — | 10–20 approved documents in three Vertex AI Search data stores with metadata; the search tool returns the right passage for most of 10 test questions |
@@ -45,7 +49,7 @@ does most of the scaffolding.
 
 | When | A | B |
 |---|---|---|
-| Thu 1 Oct, night | Pick the 10–20 documents (Q4) and the water-use factors with sources (Q5) | Start the statewide parcels fetch (WP1) so Overpass retries run overnight |
+| Thu 1 Oct, night | Pick the 10–20 documents (Q4) and the water-use factors with sources (Q5) | Start the statewide parcels fetch (WP1) so Overpass retries run overnight *(superseded 7 Oct: the extract takes minutes, D22)* |
 | Fri 2 Oct | WP5 corpus and search tool; water agent in `adk web` (WP6) | WP1 → WP2 → WP3 |
 | Sat 3 Oct | WP6 rest (policy, community, adjudicator, critic loop); WP7 | WP4; WP9 skeleton deploy (API + Hosting rewrite + auth) |
 | Sat 3 Oct, evening | WP8: Brief and Pipeline screens | WP8: Workspace map and list |
@@ -75,30 +79,13 @@ harness, onboarding as a Cloud Run Job, scout, Johor, "Ask about this run".
 
 ### Prompts
 
-**WP1 · parcels**
-> Read docs/architecture.md §7.1 and §8.1 and docs/decisions.md D1 and D6.
-> Implement onboarding/stages/s08_parcels.py for a region: query OpenStreetMap
-> `landuse=industrial` through Overpass tile by tile across the region's bbox
-> (from region.yaml), with retries, backoff and a raw-response cache in a local
-> folder; merge touching polygons; drop parcels below a floor area set in
-> recipe.yaml; drop parcels that overlap any entry in precedents.csv; attach
-> district (from OSM admin boundaries) and estate name (from the polygon's name
-> tag or a containing named industrial area); write parcels.geojson with a stable
-> id per parcel. Use shapely and pyproj; no model calls. Add a test with a small
-> fixture. Print the count and the area distribution at the end.
+**WP1 · parcels** — *replaced 7 Oct.* Use [pack-build.md](pack-build.md)
+prompt **P1** (OpenStreetMap extract adapter; stages 2, 4, 6 and 8 read one
+snapshot; no Overpass).
 
-**WP2 · parcel facts**
-> Read docs/architecture.md §7.1, §8.1 and docs/decisions.md D2, D8, D10, and the
-> existing app/screening/ee_client.py. Implement
-> onboarding/stages/s09_parcel_facts.py: build one Earth Engine FeatureCollection
-> from parcels.geojson and compute raw values per parcel in a single batched job
-> (export to Cloud Storage, then download): inside/nearest protected area and
-> distance, inside a verified eco-sensitive zone, distance to the nearest
-> mangrove pixel, mapped flood count (permanent water masked), Aqueduct bws_raw
-> and bau50_ws_x_r, heat days at each threshold in assumptions.yaml (per H3 cell
-> at climate resolution, then joined), and distances to existing and planned
-> 220/400 kV substations. No thresholds applied. Write parcel_facts.json keyed by
-> parcel id. Reuse ee_client's filterBounds-before-map pattern.
+**WP2 · parcel facts** — *replaced 7 Oct.* Use [pack-build.md](pack-build.md)
+prompts **P2** (Earth Engine exports with pilot, budget guard and cache) and
+**P3** (local joins and layers from the same exports).
 
 **WP3 · layers**
 > Read docs/architecture.md §8.1 and docs/screens.md §3. Implement
