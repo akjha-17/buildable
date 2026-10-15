@@ -6,4 +6,8 @@ node_modules/
 ~$*
 .claude/settings.local.json
 .firebase/
+# Onboarding job: downloads and draft packs (.build), local run records (.runs)
+.build/
+.runs/
+web/dist/
 AiBuilderSetup.xlsx

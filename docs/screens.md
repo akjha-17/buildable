@@ -3,7 +3,10 @@
 > The run-time screens, from the mockup canvas "Siting screens mockup", with the
 > data behind every element. Layout and visual detail will be refined in the
 > page-by-page design pass; the data contract here is what the code builds
-> against. **Last updated:** 2026-10-07 (build-time work made visible, D24;
+> against. **Last updated:** 2026-10-15 (§6: the admin view lists region requests) ·
+> 2026-10-13 (hackathon scope, D34–D39: a post-login page
+> where every user picks the admin view or the user view, §7) ·
+> 2026-10-11 (§6 Build, the region build's own screen, D31, built) · 2026-10-07 (build-time work made visible, D24;
 > agents' new events, D25–D28; "Verify live" removed, D27)
 
 Shared across screens:
@@ -161,3 +164,63 @@ removed (D27).
 
 Memo v1: an HTML page with a print stylesheet; "Download PDF" = the browser's
 Save as PDF (D14).
+
+---
+
+## 6. Build (the admin view: region builds; build time)
+
+**Purpose.** The admin's screen: start an onboarding run, watch the job work
+through its stages, and sign its checkpoints. Not one of the four run-time
+screens: a siting user never starts a build, and nothing here publishes a pack
+(D5, D31). **Built 11 Oct** (`web/src/screens/Build.tsx`), running locally.
+
+**Hackathon scope, not built yet (D34–D36, D39).** On the deployed site the
+screen needs Google sign-in and is reached by picking the admin view (§7), which
+any signed-in user may do. Everyone in the admin view sees every build, running
+or finished: builds are not scoped to whoever started them. To start one, they
+enter a state and a country; each user may start 1 or 2 a day. Maharashtra's
+finished pack is always there, so a siting run never waits on a build.
+
+| Region | Shows | Data | Calls |
+|---|---|---|---|
+| Heading | Region, build id, started, elapsed; counters (stages done, waiting for you, not built yet, events); the CODE / AI / YOU legend | Run document | — |
+| Toolbar | Build switcher (newest first, with status); **Start a new build**, **Continue this build** (local admin only) | Runs of the region | `GET /api/onboarding/runs?region=`, `POST /api/onboarding/runs` |
+| Region requests (planned) | The requests users have made from the Brief screen, newest first: the place, when it was asked for, and any build started from it; **Start a build** from a request | `region_requests` | `GET /api/region-requests`, `POST /api/onboarding/runs` |
+| Banner | One line when the build needs something: waiting for you at a checkpoint; a stage failed and why; the job has gone quiet (no heartbeat for 30 s); ran every stage that exists, n not built | Run status, `stale` | — |
+| Stages (left) | Every stage of the plan in order, built or not: number, name, kind tag, status in words, the result (or, before it runs, what it is for), time taken, a bar while downloading. Stages not built yet are dashed | Stage documents | — |
+| Activity (middle) | Events newest first: Headlines (default) · Everything · this stage only. A row opens its detail (a failure's traceback, a file's hash) | Events | — |
+| Stage details (right) | The stage in focus (the one running, waiting or failed unless you pick another): what it does, why it failed, result, facts grouped as recorded (snapshot, boundary, districts), files written with size and hash | Stage document | — |
+| Checkpoint A (in Stage details) | The recipe as text, its fingerprint, who approved it and when, or the form to approve it; then **Continue the build** | `recipe.yaml`, `approvals.yaml` | `GET /api/onboarding/regions/{r}/recipe`, `POST .../approvals/recipe` |
+
+**How it stays live.** One request a second while the build runs,
+`GET /api/onboarding/runs/{id}?after=<last event number>`, which returns the run,
+its stages and only the new events; every five seconds while it is stopped.
+
+**States.** No build yet → the plan is shown with a Start button, or the command
+when the screen is read-only. API not running → the command to start it.
+Read-only (today: deployed, or `SITING_LOCAL_ADMIN` unset) → no buttons; the
+checkpoint shows the command to run instead. Hackathon: signed out → sign-in
+prompt; daily limit reached → Start disabled, with the reason.
+
+**Not yet:** a map of the outline and districts; stopping a running build;
+checkpoint B; starting a single stage; and everything under "Hackathon scope"
+above: sign-in, the state and country form, the daily limit, and the Earth
+Engine stage's row per export (D38).
+
+---
+
+## 7. View chooser (hackathon only; shown after sign-in)
+
+**Purpose.** Let a judge experience both the user flow and the admin flow from
+one live URL, without us assigning roles to people we don't know yet (D34, D39).
+Not built yet.
+
+| Region | Shows | Leads to |
+|---|---|---|
+| Choice | Two radio options: **Admin view** and **User view** | Admin view → Build (§6): onboarding runs. User view → Brief (§1): siting runs |
+| Note | "This page exists only for the hackathon. In production, role-based access control would send each user to the right view." | — |
+
+**Rules.** Every signed-in user lands here after sign-in. The choice is a
+toggle, not a role: the same person can use both views. It changes which screens
+they see, never what a flow can do: in the user view a user can still only
+*request* a region (§1), and only the admin view can start an onboarding run.

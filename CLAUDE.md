@@ -2,10 +2,19 @@
 
 > Working context file for humans and coding agents. Keep it current; it is the
 > single source of truth for what we are building and why.
-> **Last updated:** 2026-10-07 · **Status:** building: Steps 0–1 done; architecture settled
-> (`docs/architecture.md`, decisions D1–D29 in `docs/decisions.md`). 7 Oct: the
-> pack's data path made safe at state scale (`docs/pack-build.md`) and every agent
-> documented, with new run-time mechanisms (`docs/agents.md`)
+> **Last updated:** 2026-10-15 · **Status:** building, onboarding first. Working
+> locally: the stage runner, checkpoint A, stage 2 (OpenStreetMap snapshot, outline,
+> districts) and a Build screen that shows a region build live (D30–D33). Architecture:
+> `docs/architecture.md`; decisions D1–D39 in `docs/decisions.md`; the pack's data
+> path in `docs/pack-build.md`; every agent in `docs/agents.md`
+>
+> **Hackathon scope (13 Oct, D34–D39).** Six decisions hold for the demo only and
+> **take precedence over anything older in these docs**: the user flow and the admin
+> flow stay distinct, but after sign-in every user picks the admin view or the user
+> view, so a judge can try both; an admin starts region builds within a daily limit;
+> Maharashtra is the one finished pack; every admin sees every build; OpenStreetMap
+> is trusted as mapped, with no gazette check; Earth Engine's work is shown. See §10
+> and `docs/decisions.md` §G.
 
 ---
 
@@ -192,12 +201,13 @@ specific to each protected area, not a uniform 1 km.
   screening choice, not the law**. The dossier says exactly that: "excluded at
   screening; development here would need approval from the zone's monitoring
   committee".
-- **Boundaries aren't published as map files.** Trace them by hand from the
-  gazette notifications' maps and coordinate annexures into
-  `regions/maharashtra/esz/`, citing the gazette. Priority: Sanjay Gandhi
-  National Park and Thane Creek Flamingo Sanctuary. The Flamingo zone reportedly
-  reaches the Navi Mumbai mangroves where data centres cluster, so expect it in
-  the demo.
+- **Zone shapes come from OpenStreetMap as mapped (hackathon, D37).** Official
+  boundaries exist only as maps and coordinate annexures in gazette notices, and
+  nobody traces them or checks our shapes against them. Wherever a zone decides
+  something, the app says "from OpenStreetMap, not checked against the gazette"
+  (rule 6). Known limits: several shapes are tagged "Proposed" and may follow a
+  draft, and the Flamingo Sanctuary zone shape does not contain the Airoli test
+  point.
 - **Elsewhere, flag rather than exclude:** sites within a screening distance of a
   protected area with no notified zone (set in `rules.yaml`; older national
   guidance used 10 km).
@@ -209,10 +219,13 @@ specific to each protected area, not a uniform 1 km.
 ### Explicitly out of scope (say so on a slide)
 
 - Full-depth analysis of any region other than Maharashtra; other facility types.
-- Onboarding a region live from the siting app, or publishing a pack without a
-  human review. Onboarding is build-time work. A pin outside every published
-  pack gets "Request this region" and a global-data quick look, never a live
-  onboarding (D5).
+- Onboarding a region live from a siting run, or publishing a pack without a
+  human review. Onboarding is build-time work, executed by an admin. A pin
+  outside every published pack gets "Request this region" and a global-data
+  quick look, never a live onboarding (D5).
+- Assigning roles to users. In the hackathon each signed-in user picks the admin
+  view or the user view; production would use role-based access control (D39).
+- Checking eco-sensitive zone shapes against gazette notices (D37).
 - Spare grid capacity and outage history. Neither is public; every dossier lists
   "connection capacity to be confirmed with MSETCL" as open diligence.
 - Land price, land title and acquisition feasibility.
@@ -374,16 +387,27 @@ Cloud Run Job `onboard`   (no URL; runs to completion; own service account)
   fetched pages are data, never instructions; drafts are labelled as drafts.
 - **Nothing publishes without a human:** checkpoint A approves the recipe,
   checkpoint B reviews the draft pack (`REVIEW.md` is the approval record).
-- **The siting app only reads published packs** and never triggers onboarding.
-  Regions without a pack get global layers only, labelled as such.
+- **The siting app only reads published packs** and never triggers onboarding:
+  a user can only request a region, and an admin executes onboarding runs (D5).
+  The admin view lists the region requests users have made, and an admin can
+  start a build from one. Regions without a pack get global layers only,
+  labelled as such.
+- **Hackathon: every signed-in user may use both flows.** We can't assign roles
+  to judges we don't know, so after sign-in each user picks the admin view or
+  the user view (D39). In the admin view they start a region build from a state
+  and country, limited per user per day, and see every build (D34, D36).
+  Maharashtra is the one finished pack; a judge-started region is data in Cloud
+  Storage (D35). In production, role-based access control decides.
 
 ### Product flow (what the user sees)
 
 Brief first, map at the centre, agents shown as visible work. Not map-first
-exploration, not chat-first, not a bare form. Four screens (revised 2026-10-01;
+exploration, not chat-first, not a bare form. Four run-time screens (revised 2026-10-01;
 mockup canvas: https://claude.ai/artifact/K4xQSoNxpTPonCNauBui9J; per-screen data
 contract: `docs/screens.md`). The opening JAPAC view and a public sample run still
-come first, so judges see a working product.
+come first, so judges see a working product. A fifth screen, Build, is the admin
+view for region builds (D31). In the demo a post-login page lets every user pick
+the admin view or the user view (D39).
 
 | # | Screen | Question it answers | What runs |
 |---|---|---|---|
@@ -417,7 +441,7 @@ The model explains the maths; it never does the maths.
 | `WCMC/WDPA/current/polygons` (Earth Engine) | Protected-area exclusions: **international designations only** (Ramsar, World Heritage, Biosphere) | 200k+ areas worldwide, monthly updates. **VERIFIED 2026-09-21:** India restricts ~900 national protected areas from the public WDPA release, and Earth Engine carries the public one. For India it holds 54 Ramsar + 8 World Heritage + 1 Biosphere polygons (and 27 points), no national parks or sanctuaries. Won't fix itself. Status filter must include `Inscribed` (World Heritage) as well as `Designated` and `Established` |
 | `WCMC/WDPA/current/points` (Earth Engine) | Flag only: "protected area nearby, boundary unknown" | A point can't decide "inside" |
 | OpenStreetMap national parks and sanctuaries | **Protected-area exclusions for India** | Extracted by `scripts/build_protected_areas.py` into `regions/<region>/protected_areas.geojson` (88 features for Maharashtra, data as of 2026-09-21), each with OSM ID, URL and retrieval date. Deterministic tag rule decides what counts (national park, IUCN class 1/2/4, or named sanctuary/national park/tiger reserve); zoos, catchments, corridors, reserved forests and unnamed shapes are ignored. Volunteer-mapped: screening grade, "verify with the forest department" on every hit. Uploaded to Earth Engine as a table asset (`scripts/upload_protected_areas.py`); until the asset exists the API sends the GeoJSON with each request (~20 s per lookup). Licence ODbL: credit "© OpenStreetMap contributors"; the extracted file stays ODbL. Use the main Overpass server: the kumi mirror returned older data. **From 7 Oct** onboarding stage 4 rebuilds it from the OpenStreetMap extract with the same tag rule (D22); Overpass only for small checks |
-| OpenStreetMap eco-sensitive zones | **Not used in screening yet** | 9 shapes in `regions/maharashtra/esz/osm_esz_unverified.geojson`. Several are tagged "(Proposed)" although the zone is final (e.g. Sanjay Gandhi, final Dec 2016), so they may follow the draft. A starting point for checking against the gazette notices (open question #17), not a source |
+| OpenStreetMap eco-sensitive zones | **Eco-sensitive zone exclusion (rule R2), used as mapped** (hackathon, D37) | 9 shapes for Maharashtra today in `regions/maharashtra/esz/osm_esz_unverified.geojson`, from the 21 Sep script; stage 5 will rebuild them from the snapshot. Several are tagged "(Proposed)" although the zone is final (e.g. Sanjay Gandhi, final Dec 2016), so they may follow the draft. Not checked against the gazette notices, and the app says so. Screening against them is not built yet |
 | `WRI/Aqueduct_Water_Risk/V4/baseline_annual` | Water stress today | Basin scale — screening only |
 | `WRI/Aqueduct_Water_Risk/V4/future_annual` | Projected stress 2030/2050/2080 | **Centrepiece.** Use 2050. **VERIFIED columns:** `bau50_ws_x_r` (raw ratio), `_s` score, `_c` category, `_l` label; `bau`/`opt`/`pes` = scenario, `30`/`50`/`80` = year, `ws` = water stress. Baseline uses `bws_raw` / `bws_label`. Category labels are formatted differently between the two datasets, so compare raw values, never label strings |
 | Ramsar wetlands | Wetland exclusions | In WDPA for India: 75 features (54 polygons + 21 points), including Thane Creek, Nandur Madhameshwar and Lonar in Maharashtra. **UNVERIFIED:** completeness against India's full Ramsar list. Point-only sites need RSIS boundaries to decide "inside" |
@@ -427,10 +451,10 @@ The model explains the maths; it never does the maths.
 | Cyclone tracks (e.g. IBTrACS) | Cyclone exposure | **UNVERIFIED** in Earth Engine; may need loading. Optional |
 | India seismic zone map (BIS IS 1893) | Seismic zone shown per site | **UNVERIFIED** source for boundaries. A displayed fact only |
 | `ESA/WorldCover/v200` (Earth Engine) | Mangroves (class 95): hard rule with 50 m buffer. Tree cover (class 10): forest flag | 10 m, 2021. Mangrove class only moderately accurate: "excluded, verify on the ground". The Maharashtra Mangrove Cell's mapping may be more authoritative (**UNVERIFIED**, open question #18) |
-| Eco-sensitive zone notifications (gazette) | Notified zones: conservative screening exclusion. Elsewhere: flag | Not published as map files. Trace from the gazette maps and annexures into `regions/maharashtra/esz/`. PARIVESH 2.0's GIS module is a cross-check only |
+| Eco-sensitive zone notifications (gazette) | **Not used for shapes** (hackathon, D37). May be collected as policy documents for the policy agent to cite | The official boundaries, published as maps and annexures, not map files. Not traced, and not used to check the OpenStreetMap shapes |
 | MSETCL "Final Cluster data" PDF | **Do not use for grid distance** | It lists indicative capacity for *generators to inject power* at ~60 renewable-energy substations (2022), with no guarantee of connection. It is not a list of all 220/400 kV substations and says nothing about load. Never show its capacity column |
 | OpenStreetMap `power=substation` (with `voltage` tags) | Distance to nearest 220/400 kV substation; count within 10 km | Primary source, from the onboarding run's OpenStreetMap extract (D22). Spot-check completeness around MMR against the STU plan's appendices. Mark gaps and approximate locations |
-| Geofabrik OpenStreetMap extract | Every OpenStreetMap-derived layer: boundary, districts, protected areas, substations, parcels | `asia/india/western-zone-latest.osm.pbf`, ~210 MB, rebuilt daily (checked 7 Oct). **UNVERIFIED** that the western zone covers all of Maharashtra: stage 2 checks it against the zone's outline; fallback the all-India file (~1.6 GB). Snapshot date and hash recorded in the pack. ODbL |
+| Geofabrik OpenStreetMap extract | Every OpenStreetMap-derived layer: boundary, districts, protected areas, substations, parcels | `asia/india-latest.osm.pbf`, 1.71 GB, rebuilt daily. **VERIFIED 2026-10-11:** the western-zone extract (~220 MB) is not enough, because it lacks 1 of the 1,007 border lines of Maharashtra's boundary relation, so the outline can't close. From the all-India file stage 2 gets a closed outline (308,170 km² against the official 307,713) and 36 districts. Read with pyosmium (D32). Snapshot date and hash recorded in the pack. ODbL |
 | Maharashtra STU transmission plan 2024–34 | Planned substations and lines by year: "grid ready by go-live?"; its appendices list existing substations by zone, to cross-check OpenStreetMap | Extract once to CSV; geocode where only a town is given and mark it approximate. Also goes to the policy store as a document |
 | `WRI/GPPD/power_plants` (Earth Engine) | Nearby power plants by fuel: shown, not scored | Frozen at v1.3 (2021). Say so |
 | Subsea cable landing stations (hand-compiled list) | Distance to nearest landing: shown, not scored | About 26 in India, mostly Mumbai and Chennai; Visakhapatnam emerging. Cite sources for the list |
@@ -631,8 +655,9 @@ reads it). Full layout and field definitions: `docs/onboarding.md` §3.
 regions/<name>/
   region.yaml            status: draft | published · version · bbox · languages · camera · provenance
   recipe.yaml            adapter + parameters per stage (human-approved)
+  approvals.yaml         who approved what, when, and the hash of the file approved (D33)
   rules.yaml             stage-1 rules and thresholds, each citing a source (human-written)
-  boundary.geojson, protected_areas.geojson, esz/*.geojson (verified: true|false)
+  boundary.geojson, protected_areas.geojson, esz/*.geojson (from OpenStreetMap, as mapped: D37)
   substations.csv, planned_substations.csv
   parcels.geojson        every industrial parcel: id, geometry, area_ha, district, estate,
                          osm_ids, source_url   (replaces candidates.csv, 2026-10-01)
@@ -694,8 +719,8 @@ Full detail in the playbook (see §11). What actually constrains design:
 | 13 | Second region pack, if any, and when. Candidates: Johor (JAPAC breadth; most codifiable rules; Singapore jury knows it), Visakhapatnam (Google relevance; cyclone and connectivity come alive; never analyse Google's own Tarluvada campus), NSW Australia (water story). **Now a run of the onboarding job**, not a separate build; Johor first if time allows after the Maharashtra re-run | AB | later |
 | 14 | Does photorealistic 3D coverage exist at our Maharashtra sites? | B | open |
 | 15 | ~~What does MSETCL's "capacity" column measure?~~ **Answered 2026-09-19 (external review):** indicative capacity for *generators to inject power* at ~60 RE-cluster substations (2022), with no connection guarantee. Not a substation list; not load. Use OpenStreetMap for grid distance. We couldn't open the PDF ourselves (certificate error); the filename and headers match | B | closed |
-| 16 | Which protected areas near MMR have notified eco-sensitive zones? **Partly answered (external review; verify each in the gazette):** Sanjay Gandhi NP (final, Dec 2016, 100 m–4 km); Thane Creek Flamingo Sanctuary (final, 2021, 0–3.89 km, reaching the Navi Mumbai mangroves); Tungareshwar (final, 2019); Tansa (final, 2019, 250 m–9 km); Karnala (final; confirm date and extent). Still to check: Phansad, Bhimashankar, Kalsubai-Harishchandragad | A | open — verify |
-| 17 | Trace the Sanjay Gandhi NP and Flamingo Sanctuary zone boundaries from the gazette into `regions/maharashtra/esz/` (~1 day). **Shortcut 2026-09-21:** OpenStreetMap already has shapes for both (tagged "(Proposed)") in `esz/osm_esz_unverified.geojson`. Check them against the gazette maps and annexures instead of tracing from scratch; edit only where they disagree. The Flamingo zone shape does not contain our Airoli test point, so check that area first: the demo relies on it | B | open |
+| 16 | Which protected areas near MMR have notified eco-sensitive zones? **Partly answered (external review; verify each in the gazette):** Sanjay Gandhi NP (final, Dec 2016, 100 m–4 km); Thane Creek Flamingo Sanctuary (final, 2021, 0–3.89 km, reaching the Navi Mumbai mangroves); Tungareshwar (final, 2019); Tansa (final, 2019, 250 m–9 km); Karnala (final; confirm date and extent). Still to check: Phansad, Bhimashankar, Kalsubai-Harishchandragad. **Closed 2026-10-13 for the hackathon (D37):** zone shapes come from OpenStreetMap as mapped, with no gazette check | A | closed — hackathon |
+| 17 | Trace the Sanjay Gandhi NP and Flamingo Sanctuary zone boundaries from the gazette into `regions/maharashtra/esz/` (~1 day). **Shortcut 2026-09-21:** OpenStreetMap already has shapes for both (tagged "(Proposed)") in `esz/osm_esz_unverified.geojson`. Check them against the gazette maps and annexures instead of tracing from scratch; edit only where they disagree. The Flamingo zone shape does not contain our Airoli test point, so check that area first: the demo relies on it. **Closed 2026-10-13 for the hackathon (D37):** not traced and not checked; the shapes are used as mapped and labelled so | B | closed — hackathon |
 | 18 | Is the Maharashtra Mangrove Cell's mangrove map obtainable, and better than WorldCover? | A | open |
 | 19 | Heat measure: do days above 29.4 °C saturate around MMR? If so, switch to degree-days | B | open — week 2 |
 | 20 | Is the July 2005 Mumbai flood in the Global Flood Database? Decides whether the video can say our data shows it | B | open |
@@ -708,14 +733,26 @@ Full detail in the playbook (see §11). What actually constrains design:
 | 27 | Which 10–20 documents go in the first corpus for the 4 Oct run? | A | open — 1 Oct |
 | 28 | Water-use factors per cooling approach, with sources, for the `water_demand` tool (`assumptions.yaml`) | A | open — 1 Oct |
 | 29 | Firestore location: already chosen? Keep it and note it in the runbook | B | open |
-| 30 | Does Geofabrik's western India extract cover all of Maharashtra? Stage 2's check answers it; fallback the all-India file | B | open — stage 2 |
+| 30 | ~~Does Geofabrik's western India extract cover all of Maharashtra?~~ **Closed 2026-10-11 (D32):** no; the recipe uses the all-India file | B | closed |
 | 31 | Measured Earth Engine compute per export on the pilot district, scaled to the state (fills the budget table, `docs/pack-build.md` §3.4) | B | open — stage 9a |
+| 32 | Hackathon (D34): is the per-user daily limit on region builds 1 or 2? And is there a project-wide daily cap and a limit on builds running at once? Recommended, because a per-user limit multiplies by the number of users | B | open |
+| 33 | Hackathon (D34): who signs checkpoints A and B on a judge-started build: the judge, or does that pack stay draft and labelled unreviewed? | AB | open |
+| 34 | Hackathon (D34): how far does a judge-started build get in a demo? A full build takes hours, and the scout that writes a new region's recipe is not built | AB | open |
+| 35 | Hackathon (D35): may a siting run use a judge-built pack, or only Maharashtra's? | AB | open |
+| 36 | ~~Hackathon: is every signed-in user an admin, or is there an allowlist?~~ **Closed 2026-10-13 (D34, D39):** no allowlist and no roles in the demo; every signed-in user picks the admin view or the user view. Production uses role-based access control | AB | closed |
+| 37 | ~~Does the admin view list the region requests users have made, so an admin can start a build from one?~~ **Closed 2026-10-15:** yes (D5, D34) | AB | closed |
 
 ---
 
 ## 10. Decision log
 
 Append here; never rewrite history. Format: date — decision — why.
+
+**What holds now is the newest entry on a subject.** One older entry is
+overturned for the hackathon by the 13 Oct entry and is kept only as history:
+19 Sep (zone boundaries traced by hand from the gazette). The 22 Sep and 1 Oct
+entries on onboarding still stand: a user only requests a region, and an admin
+executes onboarding.
 
 - **2026-09-14** — Chose siting over the earlier "policy copilot" framing. The
   copilot had a reader; siting has a buyer making a decision with money at stake.
@@ -872,6 +909,47 @@ Append here; never rewrite history. Format: date — decision — why.
     default (D28), and four evaluations (D29).
   - Earth Engine at run time is the quick look only, limited and cached; the
     dossier's "verify live" button is dropped (D27).
+- **2026-10-11** — Building started with the onboarding job and a screen to
+  watch it (D30–D33 in `docs/decisions.md`). Nothing at run time works until a
+  pack exists, and how a build is shown had never been decided.
+  - One run record (run, stages, events) for every long piece of work, behind a
+    store: local files now, Firestore later (D30). No Firestore database exists
+    yet and its location is permanent, so that choice doesn't block the build.
+  - A fifth screen, Build, at `/build`, for whoever runs onboarding; it reads
+    through the API by polling, and checkpoint A is signed on it (D31).
+  - The extract is read with pyosmium, and the recipe uses the all-India file:
+    the western zone is one border line short of Maharashtra's outline (D32,
+    amends D22, closes open question #30).
+  - An approval is a name, a time and the hash of the file approved; an edit
+    voids it (D33).
+- **2026-10-13 (hackathon and demo scope only)** — Six decisions for the demo
+  (D34–D39 in `docs/decisions.md` §G). They take precedence over every earlier
+  entry and every other doc where they conflict; revisit each after the
+  hackathon.
+  - The user flow and the admin flow stay distinct: a user only requests a
+    region, and an admin executes onboarding runs (D5 stands). Because judging
+    needs a live URL and we can't assign roles to judges we don't know, every
+    signed-in user may use both flows (D34). In the admin view they start a
+    region build from a state and country, limited to 1 or 2 a day per user to
+    protect Earth Engine credits.
+  - After sign-in every user lands on a page with two radio options, Admin view
+    and User view, with a note that the page is hackathon-only and production
+    would use role-based access control (D39).
+  - Maharashtra stays the one finished pack, in git, so the deployed URL can run
+    a siting brief at once. A judge-started region is data in Cloud Storage,
+    created by code from the place name (D35).
+  - Every admin sees every region build; builds are not scoped to who started
+    them (D36).
+  - OpenStreetMap is trusted as mapped: no tracing of zone boundaries and no
+    check against gazette notices; the app labels zone shapes so (D37).
+    Overturns the 19 Sep "boundaries will be traced by hand from the gazette".
+  - Earth Engine's work is shown: per-export rows on the Build screen, dataset
+    and version on every measured fact, the live quick look. No joins moved
+    into Earth Engine, no Earth Engine map tiles, no product added for show
+    (D38).
+- **2026-10-15** — The admin view lists the region requests users have made,
+  and an admin can start a build from one (D5; closes open question #37). It is
+  how an admin acts on a request, in the hackathon and in production alike.
 
 ---
 
@@ -890,7 +968,7 @@ Append here; never rewrite history. Format: date — decision — why.
   onboarding; deployment): https://claude.ai/artifact/BQnvkBU9nHR4cW5iKtAFYY
 - `docs/architecture.md` — the whole system end to end: run steps, agents, tools,
   onboarding, data, API, network, deployment, operations, stack
-- `docs/decisions.md` — decisions D1–D29 (1 and 7 Oct) with reasons, and open questions
+- `docs/decisions.md` — decisions D1–D39 (1, 7, 11 and 13 Oct) with reasons, and open questions; section G is hackathon scope and takes precedence
 - `docs/agents.md` — every agent at build time and run time, in depth, and how we prove they matter
 - `docs/pack-build.md` — OpenStreetMap from one extract; Earth Engine exports within quota
 - `docs/screens.md` — what each screen shows, reads and calls

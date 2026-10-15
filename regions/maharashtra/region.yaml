@@ -2,6 +2,15 @@
 # The engine reads this file; it never hard-codes the region.
 name: maharashtra
 label: Maharashtra
+country: IND
+
+# draft until the onboarding job publishes the pack (stage 13). The siting app
+# will only run briefs against a published pack.
+status: draft
+version: 0
+
+# What the document collector searches in.
+languages: [en, mr]
 
 # Rough bounding box. Points outside it are rejected by the API.
 bbox:
@@ -9,6 +18,12 @@ bbox:
   west: 72.6
   north: 22.1
   east: 80.9
+
+# Where the map opens: the Mumbai Metropolitan Region.
+camera:
+  lat: 19.1
+  lon: 73.0
+  zoom: 9
 
 protected_areas:
   # Built by scripts/build_protected_areas.py from OpenStreetMap.

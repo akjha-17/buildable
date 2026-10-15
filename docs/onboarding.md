@@ -3,7 +3,7 @@
 > How a new region becomes a **region pack** the siting app can use, and how the
 > Maharashtra pack itself gets built. Read with CLAUDE.md §4 (architecture) and §7
 > (contracts).
-> **Status:** designed 2026-09-22, not built. **Updated 2026-10-01:** parcels
+> **Status:** designed 2026-09-22; first stages built 11 Oct (§8). **Updated 2026-10-01:** parcels
 > replace hand-picked candidates (stage 8, code), new stages for parcel facts
 > and map layers, the candidate-finder agent dropped, and what happens to a pin
 > outside every pack (decisions D1, D2, D4–D6 in [decisions.md](decisions.md)).
@@ -13,6 +13,13 @@
 > their work shows up in the app (D24). Data detail: [pack-build.md](pack-build.md).
 > **Owners:** B (pipeline, adapters, job, publish), A (onboarding agents, source
 > lists, evaluation).
+>
+> **Hackathon scope (13 Oct, D34–D39), taking precedence over anything below that
+> disagrees:** users and admins keep separate flows, but every signed-in user may
+> pick the admin view and start a build there, within a daily limit; Maharashtra is
+> the one finished pack, and a judge-started region is data in Cloud Storage; every
+> admin sees every build; zone shapes come from OpenStreetMap as mapped, with no
+> gazette check.
 
 ---
 
@@ -39,7 +46,7 @@ to happen either way, and it makes "adding a region" a real, repeatable process:
 | Finding which sources exist in a jurisdiction | Approving the recipe (which sources to trust) |
 | Fetching documents, recording URL, date, hash, licence | Legal thresholds in `rules.yaml` |
 | Measuring Earth Engine cost on a pilot before spending | Approving an export that would exceed the budget |
-| Building protected-area, boundary and grid layers | Checking zone boundaries against gazette notices |
+| Building protected-area, zone, boundary and grid layers | |
 | Building industrial parcels and computing their facts | Map-checking known-answer points |
 | Geocoding, validation, known-answer tests | Final approval to publish |
 | Uploading assets and indexing documents | |
@@ -66,16 +73,20 @@ RUN TIME (per user session; minutes)                                       read 
 - The **region pack** is the contract, in the same way the site record is the
   contract between A's and B's work. Agree it first; change it deliberately.
 - The siting app **only reads published packs**. It never calls onboarding, and a
-  user can never trigger onboarding from a session.
+  user can never trigger onboarding from a siting session. An admin executes
+  onboarding runs; in the hackathon every signed-in user may pick the admin view
+  (D34, D39).
 - A region with no published pack gets **global layers only**, labelled as such
   (water stress, floods, heat, land cover). No protected areas, rules or
   documents are claimed there.
 - **A pin outside every published pack** (D5): the Brief screen disables Start
   and offers two things. *Request this region* writes `region_requests/{id}`;
-  an admin decides whether to start onboarding for it. *Quick look* calls
+  the admin view lists these requests, and an admin decides whether to start
+  onboarding from one. *Quick look* calls
   `/screen/point?scope=global` for global facts at the pin, with no candidates
-  and no agents, limited per user and per day and cached per map cell (D27). A user's click never starts onboarding: it takes hours,
-  fetches untrusted pages and needs two human approvals.
+  and no agents, limited per user and per day and cached per map cell (D27). A
+  user's click never starts onboarding: it takes hours, fetches untrusted pages
+  and needs two human approvals.
 
 ---
 
@@ -85,10 +96,11 @@ RUN TIME (per user session; minutes)                                       read 
 regions/<name>/
 ├── region.yaml              # identity, status, version, bbox, languages, map camera
 ├── recipe.yaml              # which source/adapter each stage uses (human-approved)
+├── approvals.yaml           # who approved what, when, and the hash of the file approved (D33)
 ├── rules.yaml               # stage-1 rules and thresholds, each with a legal citation (human-written)
 ├── boundary.geojson         # region outline (adapter)
 ├── protected_areas.geojson  # parks, sanctuaries (adapter)
-├── esz/*.geojson            # notified zones; verified: true only after a gazette check
+├── esz/*.geojson            # eco-sensitive zones from OpenStreetMap, as mapped (D37)
 ├── substations.csv          # existing 220/400 kV (adapter)
 ├── planned_substations.csv  # from the transmission plan (extractor + geocoding)
 ├── parcels.geojson          # every industrial parcel (stage 8, code); replaces candidates.csv
@@ -188,7 +200,7 @@ set in the recipe (§5).
 | 2 | **Boundary and OSM snapshot** | Code (adapter `osm_extract`, D22) | Extract downloaded, checked against its zone outline, clipped; `boundary.geojson`; bbox derived from it; snapshot date and hash | Boundary inside the extract's zone; valid polygon; contains the camera point |
 | 3 | **Global coverage** | Code | Report: Aqueduct, flood DB, CMIP6, WorldCover return values at sample points; dataset versions | No gaps inside the boundary |
 | 4 | **Protected areas** | Code (snapshot + `wdpa`) | `protected_areas.geojson`, kept/ignored lists; *proposed* known-answer points | Counts sane; every feature has a source URL; parity with the 21 Sep Overpass build |
-| 5 | **Zones and notifications** | Document collector finds notices; human checks shapes | Notice links in `sources.yaml`; `esz/*.geojson` with `verified: false` | Screening uses only `verified: true` |
+| 5 | **Zones** | Code (snapshot): OpenStreetMap zone shapes, as mapped (hackathon, D37) | `esz/*.geojson`, each shape with its OpenStreetMap id and URL | Inside the boundary; valid polygons; labelled "not checked against the gazette" |
 | 6 | **Grid** | Code (snapshot) + one extractor call | `substations.csv`, `planned_substations.csv` | Inside boundary; voltages parsed; approximate locations marked |
 | 7 | **Documents** | Agent, per corpus | Raw files in GCS; `sources.yaml` entries (`approved: false`) | URL, date, status, hash present |
 | 8 | **Parcels** | Code (snapshot) | `parcels.geojson` | Inside boundary; touching plots merged; slivers dropped; none overlaps a `precedents.csv` project; every parcel has a source URL |
@@ -233,7 +245,7 @@ boundary:        { from: osm, relation: <OSM relation id> }
 protected_areas:
   - { from: osm, why: "public WDPA omits India's national protected areas" }
   - { adapter: wdpa, designations: [Ramsar, World Heritage, Biosphere] }
-zones:           { adapter: gazette_notices, authority: MoEFCC, verify: manual }
+zones:           { from: osm, why: "used as mapped; not checked against gazette notices (D37)" }
 substations:     { from: osm, voltages: [220, 400], cross_check: stu_plan_appendix }
 planned_grid:    { adapter: document_table, document: mh-stu-plan-2024-34 }
 parcels:         { from: osm, tags: [landuse=industrial], min_area_ha: 5, estates: [MIDC industrial areas] }
@@ -261,7 +273,7 @@ documents:
 
 **Adapter registry** (code in `onboarding/adapters/`): `osm_extract` (one
 snapshot; `from: osm` stages read it), `ee_export` (pilot, budget guard, cache),
-`wdpa`, `file` (a hand-traced GeoJSON), `gazette_notices`, `document_table`,
+`wdpa`, `file` (a GeoJSON supplied by hand), `document_table`,
 `geocode`, `fetch`. A new country that needs a new kind of
 source gets a new adapter. The stages and the siting app stay the same.
 
@@ -340,7 +352,7 @@ the right, authoritative sources? Anything obviously missing? Edit
 checklist and becomes the approval record:
 - protected areas: kept and ignored lists look right; known-answer points
   checked on a map (`map_checked: true`)
-- zones: which are verified against a notice, which aren't used yet
+- zones: the shapes are OpenStreetMap's, as mapped; the label saying so is in place
 - parcels: the count and area distribution look right; spot-checks on
   satellite imagery agree; none overlaps a named company project
 - documents: each approved one is authoritative and correctly labelled
@@ -378,6 +390,30 @@ python -m onboarding.run johor --stage 4
 python -m onboarding.pull johor <run_id>      # draft outputs -> regions/johor/ on a branch
 python -m onboarding.publish johor            # after checkpoint B
 ```
+
+**Built so far (11 Oct), running locally.** The stage runner, stage 0,
+checkpoint A and stage 2; the other stages are in the plan and reported as "not
+built yet". `pull` and `publish` don't exist yet.
+
+```powershell
+python -m onboarding.run maharashtra                          # a new build; stops at checkpoint A
+python -m onboarding.approve maharashtra recipe --by "Name"   # after reading recipe.yaml
+python -m onboarding.run maharashtra --resume                 # continue the stopped build
+python -m onboarding.run maharashtra --stage 2 --force        # one stage, ignoring the skip check
+python -m onboarding.run maharashtra --refresh-osm            # take a new OpenStreetMap snapshot
+```
+
+Locally, downloads and draft pack files go to `.build/<region>/` and run records
+to `.runs/` (both ignored by git); in the cloud these are the bucket and
+Firestore paths above. The Build screen shows a build as it runs
+([screens.md](screens.md) §6, D30–D31).
+
+**Planned for the hackathon, not built yet (D34–D36, D39).** After sign-in a
+user picks the admin view or the user view. In the admin view, on the deployed
+Build screen, they enter a state and a country, code creates the region's
+`region.yaml` in Cloud Storage, and the API executes the Cloud Run Job, within a
+per-user daily limit. Everyone in the admin view sees every build. In
+production, role-based access control decides who is an admin.
 
 **Resumable and idempotent.** Each stage writes its outputs and a hash to the
 run folder and records its status in Firestore. Re-running skips stages whose
@@ -452,8 +488,12 @@ that comparison is the scout's first evaluation.
 
 ## 12. What onboarding is not
 
-- Not a live feature: users never wait for it, and the demo never depends on it.
-- Not auto-publishing: two human checkpoints, always.
+- Not something a user starts or a siting run waits for: an admin executes it.
+  In the hackathon demo any signed-in user may pick the admin view, start a
+  build and watch it (D34, D39); the demo's siting run uses the finished
+  Maharashtra pack and never depends on a build finishing.
+- Not auto-publishing: two human checkpoints. Who signs them on a judge-started
+  build is still open (decisions.md Q11).
 - Not legal judgement: rules and thresholds are human-written with citations.
 - Not continuous monitoring, yet. Re-running monthly to catch changes (e.g. the
   SOP moving from draft to enacted) is a natural next step, not v1.

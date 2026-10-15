@@ -7,6 +7,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
+COPY onboarding ./onboarding
 COPY regions ./regions
 
 # Cloud Run sets PORT; default to 8080 for local runs.

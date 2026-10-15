@@ -7,5 +7,7 @@ __pycache__/
 docs/
 web/
 node_modules/
+.build/
+.runs/
 ~$*
 *.xlsx

@@ -1,0 +1,23 @@
+# Recipe for Maharashtra: which source each onboarding stage reads.
+#
+# Drafted by hand on 2026-10-11, because the scout (stage 1) is not built yet.
+# A person approves it at checkpoint A:
+#     python -m onboarding.approve maharashtra recipe --by "Your Name"
+# Any edit after that voids the approval. A section is added when its stage is built.
+
+osm:
+  adapter: osm_extract
+  # The all-India extract (about 1.7 GB). The western-zone extract (about 220 MB)
+  # is not enough: its 9 Oct 2026 snapshot lacked 1 of the 1,007 border lines of
+  # Maharashtra's boundary relation (way 1217684881), so the outline could not close.
+  url: https://download.geofabrik.de/asia/india-latest.osm.pbf
+
+boundary:
+  from: osm
+  relation: 1950884            # https://www.openstreetmap.org/relation/1950884
+  name: Maharashtra
+  admin_level: 4               # states
+  district_admin_level: 5      # districts
+  # Known answers, compared with what the snapshot gives. A mismatch is reported, not fatal.
+  expected_area_km2: 307713    # the state's official area
+  expected_districts: 36       # since Palghar district was formed in 2014

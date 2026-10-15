@@ -3,7 +3,11 @@
 > Decisions taken after the build plan was written, with the reason for each and
 > what it changes. Newest first within each group. When code or another doc
 > disagrees with this file, this file wins until someone updates it.
-> **Last updated:** 2026-10-07 · D1–D21 (1 Oct) come from the design review of
+> **Last updated:** 2026-10-15 (the admin view lists region requests: D5, Q15) ·
+> 2026-10-13 · **D34–D39 (13 Oct, section G) are hackathon-scope
+> decisions and take precedence over everything earlier where they conflict.**
+> D30–D33 (11 Oct) come from building the first
+> working part, the region build you can watch. D1–D21 (1 Oct) come from the design review of
 > the run-time screens (mockup canvas "Siting screens mockup") and the build/run
 > discussion. D22–D29 (7 Oct) make the full build-time pack safe to build and the
 > agents, at both build and run time, explicit: see [pack-build.md](pack-build.md)
@@ -84,8 +88,8 @@ critic is the partner who checks their work before you sign.
 
 - **What.** One job (`onboard`), one stage runner, stages run unattended
   between checkpoint A (approve the recipe) and checkpoint B (review the draft
-  pack). Started from the CLI; an admin page that starts and continues runs is
-  a later nice-to-have.
+  pack). Started from the CLI or from the Build screen by an admin; in the
+  hackathon, by any signed-in user who picks the admin view (D34, D39).
 - **Not used:** Cloud Workflows, Composer/Airflow, Vertex AI Pipelines. A Python
   stage runner with Firestore status is enough for one or two regions; name
   Workflows as the scale path if asked.
@@ -98,8 +102,9 @@ critic is the partner who checks their work before you sign.
 - **What.** The Brief screen checks the pin against published pack boundaries.
   - **Inside a pack:** normal run.
   - **Outside:** "No region pack here yet." Start is disabled. Two actions:
-    1. **Request this region** → writes `region_requests/{id}`. An admin starts
-       onboarding for it (D4).
+    1. **Request this region** → writes `region_requests/{id}`. The admin view
+       lists the requests users have made, and an admin starts onboarding from
+       one (D4; settled 15 Oct).
     2. **Quick look (global data only)** → calls
        `/screen/point?scope=global` live for the pin: global protected areas
        (WDPA), water stress today and 2050, flood history, heat. No
@@ -113,6 +118,9 @@ critic is the partner who checks their work before you sign.
   needs two approvals. A user's click must not spend that or publish anything
   unreviewed. The request queue is also the honest "built to travel" story for
   the finale (show a Johor request).
+- **Stands in the hackathon too (D34).** The user flow is unchanged: a user can
+  only request a region. The hackathon changes who may use the admin flow, not
+  what the user flow can do.
 
 ### D6 · Onboarding has two agents: scout and document collector
 
@@ -242,7 +250,8 @@ No CORS setup, one URL for judges. Hosting-to-Cloud-Run rewrites time out at
 
 Firebase Authentication with the Google provider. Firestore rules allow reading a
 run if you own it or it is the sample. Browsers never write to Firestore; the API
-does, with its service account.
+does, with its service account. For the hackathon the same sign-in leads to a
+page where the user picks the admin view or the user view (D39).
 
 ---
 
@@ -360,6 +369,208 @@ way they come out. Detail: [agents.md](agents.md) §5.
 
 ---
 
+## F. The first working part: a region build you can watch (11 Oct)
+
+Building started with the onboarding job, because nothing at run time can work
+until a pack exists, and with its screen, because how a build is shown had never
+been decided.
+
+### D30 · One run record for every long piece of work; a store hides where it lives
+
+- **What.** A region build and, later, a siting run report progress in the same
+  shape: one run document, one document per stage, and an append-only list of
+  events (`app/models.py`: `OnboardingRun`, `StageRecord`, `RunEvent`). Code
+  writes them through a `RunStore` (`app/store.py`). Today's store keeps them as
+  files under `.runs/`, laid out like the Firestore paths in architecture §8.2; a
+  Firestore store with the same methods replaces it when the job moves to Cloud
+  Run.
+- **Why.** No Firestore database exists yet, and its location can't be changed
+  once chosen, so that choice shouldn't block seeing the system work. One shape
+  also means one set of screen parts (stage list, activity, inspector) serves the
+  Build screen now and the Pipeline screen later.
+- **Changes.** `.runs/` and `.build/` are local and ignored by git and by Cloud
+  Build. The job touches the run document every 5 s as a heartbeat; a build that
+  is "running" but silent for 30 s is shown as stopped.
+
+### D31 · The region build has its own screen, Build, which reads through the API
+
+- **What.** A fifth screen at `/build`, the admin view, for whoever runs
+  onboarding and never for siting users (in the hackathon any signed-in user may
+  pick the admin view: D34, D39): the plan as a list of stages (kind CODE / AI / YOU, status,
+  result), the activity feed (headlines by default, everything on demand, D17),
+  and an inspector for one stage (what it does, facts, files written, hashes).
+  Checkpoint A is signed on this screen. It asks the API once a second for events
+  after the last one it has (polling); it does not read Firestore directly.
+  Detail: [screens.md](screens.md) §6.
+- **Why.** Architecture §8.2 already says browsers read only `runs/**`; reading
+  builds through the API keeps the security rules that simple. One person
+  watching a job that runs for minutes doesn't need pushed updates; the Pipeline
+  screen, with many viewers and agent events every second, still uses
+  `onSnapshot`. When a build finishes, the same record is what stage 12 freezes
+  into `build_report.json` (D24), so the drawer and this screen show the same
+  thing.
+- **Changes.** New routes under `/api/onboarding` (architecture §9). Starting,
+  continuing and approving from the screen work only when `SITING_LOCAL_ADMIN=1`
+  (a developer's machine): the API then starts the job as its own process, the
+  way Cloud Run will run it as its own container. On the deployed service those
+  three routes answer 403 today; for the hackathon they open to signed-in users
+  in the admin view, within a daily limit (D34).
+
+### D32 · The extract is read with pyosmium, and Maharashtra needs the all-India file (amends D22)
+
+- **What.** The adapter uses pyosmium (`pip install osmium`), the Python binding
+  of the library behind the `osmium` command, instead of the command itself. The
+  big file is only ever streamed past filters; each stage first copies what it
+  needs into a small file (stage 2: `admin.osm.pbf`, 10 MB) and assembles
+  polygons from that. The recipe names `india-latest.osm.pbf` (1.7 GB).
+- **Why.** *Measured 11 Oct:* the western-zone extract contains Maharashtra's
+  data but lacks 1 of the 1,007 border lines of its boundary relation
+  (way 1217684881), so the outline can't be closed. The zone-outline check D22
+  planned would not have caught this; the stage now names the missing lines. The
+  all-India file gives a complete outline: 308,170 km² against the official
+  307,713, and exactly 36 districts. pyosmium runs unchanged on Windows and in
+  the Linux image (no Docker needed to develop, no `apt-get`). Copying to a small
+  file first keeps memory flat whatever the extract's size: stage 2 takes about
+  2 minutes on a laptop.
+- **Changes.** Recipe `osm.url`; pack-build.md §2; closes Q7 and CLAUDE.md open
+  question #30. D22's principle is unchanged: one file, one date, one hash, no
+  Overpass.
+
+### D33 · A checkpoint approval is a name, a time and the hash of the file approved
+
+- **What.** `python -m onboarding.approve <region> recipe --by "Name"` (or the
+  Build screen) writes `regions/<name>/approvals.yaml`: who, when, and the
+  SHA-256 of `recipe.yaml` as approved. Checkpoint A passes only while that hash
+  matches the file. The screen sends the hash it displayed, so nobody approves a
+  recipe that changed after they read it.
+- **Why.** "A person approved the recipe" has to mean *this* recipe. An edit
+  after approval, including a new section added when a stage is built, needs a
+  new approval. The record is also what `build_report.json` will show as
+  "approved by, when".
+- **Changes.** New pack file `approvals.yaml`. A build stopped at a checkpoint
+  exits with code 0 (a normal stop: Cloud Run would retry a non-zero exit) and
+  continues with `--resume`.
+
+---
+
+## G. Hackathon and demo scope (13 Oct)
+
+> **These six decisions hold for the hackathon demo only.** The team took them
+> on 13 Oct, and **they take precedence over every earlier decision and every
+> other document where they conflict**. Revisit all six after the hackathon: the
+> design they stand in for (roles assigned by access control; zone shapes
+> checked against the gazette) is the one meant for a real product.
+
+### D34 · Hackathon: the user flow and the admin flow stay distinct, and every signed-in user may use both
+
+- **What.** The two flows are separate, as designed (D5 stands). A **user** runs
+  siting briefs and can only *request* a region's data pack. An **admin**
+  executes onboarding runs. In the hackathon every signed-in user may use
+  either flow, by choosing a view (D39), so a judge can experience both. In the
+  admin view they enter a state and a country and start an onboarding run; the
+  API executes the Cloud Run Job `onboard`. To protect Earth Engine credits,
+  each user may start 1 or 2 builds a day; the number lives in config.
+- **Why.** Judging needs one live URL, and we can't assign roles to judges we
+  don't know yet. Letting each signed-in user pick a view is the only way a
+  judge can see the admin flow at all.
+- **What does not change.** A siting run never starts onboarding. The user
+  view's "Request this region" still only writes a request (`region_requests`);
+  it never starts a build.
+- **Requests reach the admin view.** The admin view lists the region requests
+  users have made, and a build can be started from one (D5; Q15, settled 15 Oct).
+- **In production.** Role-based access control decides who is an admin; nobody
+  chooses.
+- **Assumption, and its limit.** We expect only judges to use the URL. That is
+  an expectation, not a control: the repo is public and names the Firebase
+  project, so the address can be worked out. The limits are what protect the
+  credits (Q10).
+- **Not built yet.** Today starting works only on a developer's machine, for a
+  region that already has a folder in the repo.
+- **Still to settle:** Q10 (a project-wide cap as well), Q11 (who signs the
+  checkpoints of a judge-started build), Q12 (how far such a build gets in a
+  demo).
+
+### D35 · Hackathon: Maharashtra is the one finished pack; a judge-started region is data, not code
+
+- **What.** Maharashtra's pack stays in git, reviewed and published, so the
+  deployed URL can run a siting brief at once. A region started from the admin
+  view is created from the state and country entered: code geocodes the place,
+  finds its OpenStreetMap boundary and fills in `region.yaml` (country, bounding
+  box, map camera). That file, the recipe, the approvals and every pack file the
+  build writes live in Cloud Storage, not in git.
+- **Why.** A file in git reaches the cloud only through a deploy, so a region
+  created by a click can't be a file in the code. Neither the person nor a model
+  types coordinates (CLAUDE.md §2, rule 3).
+- **Changes.** The runner reads a pack through a pack store with two versions, a
+  local folder and a bucket: the same pattern as the run store (D30).
+- **Not built yet.** Today the runner reads `regions/<name>/` from disk.
+- **Still to settle:** Q13 (may a siting run use a judge-built pack).
+
+### D36 · Hackathon: every admin sees every region build
+
+- **What.** Region builds are not scoped to the person who started them. Anyone
+  in the admin view sees every build, running or finished. Siting runs stay
+  private to their owner, apart from the public sample run (D21).
+- **Why.** A build produces a shared pack, not a personal result. And only one
+  build of a region runs at a time, so a second person has to be able to see
+  the first person's build.
+- **Changes.** The run document records who started it (`started_by`), which the
+  per-user daily limit counts. On the deployed site the Build screen and the
+  `/api/onboarding` routes need Google sign-in; they still read through the API,
+  not Firestore (D31).
+- **Not built yet.** Today reading needs no sign-in, and the run document does
+  not record who started it.
+
+### D37 · Hackathon: OpenStreetMap is trusted as mapped; no gazette check
+
+- **What.** Every OpenStreetMap layer is used as extracted, eco-sensitive zones
+  included. Nobody traces zone boundaries from gazette notices or checks a
+  shape against its notice, and there is no `verified` flag: rule R2 uses the
+  shapes from the snapshot. Stage 5 becomes a code stage that reads the
+  snapshot. Wherever a zone decides something, the app and the README say "from
+  OpenStreetMap, not checked against the gazette" (CLAUDE.md §2, rule 6).
+- **Why.** A person checking each shape against its notice doesn't fit the time
+  left.
+- **Known cost.** Several zone shapes are tagged "Proposed" and may follow a
+  draft, and the Flamingo Sanctuary zone shape does not contain the Airoli test
+  point the demo story used.
+- **Changes.** Closes CLAUDE.md open questions #16 and #17 as "not for the
+  hackathon". The `gazette_notices` adapter is not built. The document collector
+  may still collect zone notices as policy documents for the policy agent to
+  cite; they are no longer used to check shapes.
+
+### D38 · Hackathon: Earth Engine's work is shown, and the Google stack stays as it is
+
+- **What.** Earth Engine keeps its place: it computes every measured surface at
+  build time (D23) and answers the quick look at run time (D27). The demo makes
+  that visible in three places. The Build screen's Earth Engine stage shows one
+  row per export: dataset, compute used against the budget, whether it came
+  from cache. Every measured fact in a dossier names its Earth Engine dataset
+  and version (D24). The quick look is a live call a judge can make.
+- **Not done.** Uploading our own OpenStreetMap shapes into Earth Engine to test
+  containment there: code does it locally, which is faster, free and gives the
+  same answer every time. Earth Engine map tiles for the map: layers stay
+  precomputed pack files drawn by deck.gl, one rendering path. No Google product
+  is added to the stack for show.
+- **Why.** It is a Google hackathon and the breadth of real integration is part
+  of what is judged, but each product has to do work the product needs.
+
+### D39 · Hackathon: after sign-in, every user picks the admin view or the user view
+
+- **What.** Signing in sends every user to one page with two radio options,
+  **Admin view** and **User view**. Admin view leads to the Build screen and
+  onboarding runs; User view leads to the siting app (Brief, Pipeline,
+  Workspace, Decide). The page carries a note: it exists only for the hackathon,
+  and in production role-based access control would send each user to the right
+  view. The choice is a toggle, not a role: the same person can use both.
+- **Why.** See D34. We can't assign roles to judges we don't know yet, and a
+  judge should be able to experience both the user flow and the admin flow.
+- **What it does not do.** It changes which screens a person sees, never what a
+  flow can do. In the user view a user can still only request a region.
+- **Not built yet.**
+
+---
+
 ## Open questions (still to settle)
 
 | # | Question | Owner | Blocks |
@@ -370,6 +581,12 @@ way they come out. Detail: [agents.md](agents.md) §5.
 | Q4 | Which 10–20 documents go in the first corpus for the 4 Oct run? | A | Agents |
 | Q5 | Water-use factors per cooling approach, with sources | A | `water_demand` |
 | Q6 | Firestore location already chosen? (keep it; note it in the runbook) | B | Deploy |
-| Q7 | Does Geofabrik's western zone cover all of Maharashtra? The stage-2 check answers it; fallback is the all-India file | B | Stage 2 |
+| Q7 | ~~Does Geofabrik's western zone cover all of Maharashtra?~~ **Answered 11 Oct (D32):** no. Its boundary relation is 1 border line short, so the recipe uses the all-India file | B | closed |
 | Q8 | Measured compute per export on the pilot district (fills the budget table in pack-build.md §3.4) | B | Stage 9a |
 | Q9 | Do grounded search links arrive as redirects, and what must be shown on screen when live results are displayed? | A | D28, collector |
+| Q10 | Hackathon: is the per-user daily limit on region builds 1 or 2? And is there a project-wide daily cap and a limit on builds running at once? Recommended, because a per-user limit multiplies by the number of users | B | D34 |
+| Q11 | Hackathon: who signs checkpoints A and B on a judge-started build: the judge, or does that pack stay draft and labelled unreviewed? | AB | D34 |
+| Q12 | Hackathon: how far does a judge-started build get in a demo? A full build takes hours, and the scout that writes a new region's recipe is not built | AB | D34 |
+| Q13 | Hackathon: may a siting run use a judge-built pack, or only Maharashtra's? | AB | D35 |
+| Q14 | ~~Hackathon: is every signed-in user an admin, or is there an allowlist?~~ **Answered 13 Oct (D34, D39):** no allowlist and no roles in the demo; every signed-in user picks the admin view or the user view. Production uses role-based access control | AB | closed |
+| Q15 | ~~Does the admin view list the region requests users have made, so an admin can start a build from one?~~ **Answered 15 Oct:** yes (D5, D34) | AB | closed |

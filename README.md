@@ -19,11 +19,11 @@ Implementation steps are in [docs/build-plan.md](docs/build-plan.md).
 | API on Cloud Run (`/health`, `/screen/point`) | Working |
 | Protected areas (OpenStreetMap + WDPA) | Working for Maharashtra, screening grade |
 | Water stress today and 2050 (WRI Aqueduct) | Working, basin scale |
-| Region onboarding pipeline (builds region packs) | Designed ([docs/onboarding.md](docs/onboarding.md)); first stages exist as scripts |
+| Region onboarding pipeline (builds region packs) | Stage runner, checkpoint A and stage 2 (OpenStreetMap snapshot, outline, districts) working locally, with a Build screen to watch it; other stages designed ([docs/onboarding.md](docs/onboarding.md)) |
 | Industrial parcels, parcel facts, map layers (pack stages 8–10) | Designed; data path revised 7 Oct: OpenStreetMap extract, Earth Engine exports within a budget ([docs/pack-build.md](docs/pack-build.md)) |
 | Funnel (rules, measurements, shortlist), runs API | Designed; building for 4 Oct |
 | Agents (water, policy, community, adjudicator, critic) | Designed; building for 4 Oct; every agent, build and run time, in [docs/agents.md](docs/agents.md) |
-| Front end (Brief, Pipeline, Workspace, Decide) | Mocked up; building for 4 Oct |
+| Front end (Brief, Pipeline, Workspace, Decide) | Mocked up; React + Vite app started with the Build screen (`web/`) |
 
 How it all fits together: [docs/architecture.md](docs/architecture.md). Decisions
 and their reasons: [docs/decisions.md](docs/decisions.md). New to agents or Google
@@ -38,9 +38,10 @@ and Earth Engine limits: [docs/pack-build.md](docs/pack-build.md).
   India restricts them from the public release. We take those from OpenStreetMap,
   which is volunteer-mapped and not survey-grade. Any site flagged inside a
   protected area should be verified with the forest department.
-- **Eco-sensitive zones are not screened yet.** OpenStreetMap shapes exist in
-  `regions/maharashtra/esz/osm_esz_unverified.geojson`, but several are marked
-  "Proposed" and must be checked against the gazette notices first.
+- **Eco-sensitive zones come from OpenStreetMap as mapped.** For the hackathon
+  they are used without checking against the gazette notices; several shapes in
+  `regions/maharashtra/esz/osm_esz_unverified.geojson` are marked "Proposed" and
+  may follow a draft. Screening against them is not built yet.
 - **Water stress is basin-scale.** One value covers a whole river basin, so it
   can't clear an individual parcel.
 - **Illustrative numbers on the landing page.** The HUD panels on the web page

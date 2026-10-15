@@ -15,6 +15,20 @@
 > their own reference with new run-time mechanisms ([agents.md](agents.md),
 > D24–D29); steps 1b, 2, 3, 3b, 11 and 15 updated.
 
+**Status on 13 Oct.** Hackathon-scope decisions D34–D39 take precedence over the
+steps below where they disagree: after sign-in every user picks the admin view or
+the user view, and in the admin view can start a region build (step 12b gains
+sign-in, the view chooser, a state and country form and a daily limit);
+zone shapes come from OpenStreetMap as mapped (step 3, item 7); Earth Engine's
+work is shown on the Build screen and in every dossier.
+
+**Status on 11 Oct.** Building has started, onboarding first. Working on a
+laptop: the stage runner with run records, stage 0, checkpoint A with a signed
+approval, stage 2 (OpenStreetMap snapshot, Maharashtra's outline and 36
+districts), the `/api/onboarding` routes and the Build screen (React + Vite) that
+shows a build live (decisions D30–D33). Next: stages 4, 6 and 8 from the same
+snapshot, then `pull` into the pack.
+
 **Status on 1 Oct.** Working and deployed: `/health`, `/screen/point` on Cloud
 Run, the OpenStreetMap protected-area layer, known-answer tests, the static
 landing page. Everything from step 1b on is still to build. For the 4 Oct
@@ -273,14 +287,11 @@ and P3.
 7. Eco-sensitive zones: inside a *notified* zone (a conservative screening
    exclusion; the dossier says development would need the zone's monitoring
    committee); otherwise, within the screening distance of a protected area
-   (flag). Boundaries aren't published as map files: trace the Sanjay Gandhi NP
-   and Thane Creek Flamingo Sanctuary zones by hand from the gazette maps and
-   coordinate annexures into `regions/maharashtra/esz/*.geojson`, citing the
-   notification (about a day; open question #17). Draft Western Ghats villages,
-   Dahanu and Matheran become flags if candidates fall there. This is onboarding
-   stage 5: start from OpenStreetMap's shapes in `esz/osm_esz_unverified.geojson`,
-   check each against its notice, and set `verified: true` only after that. Only
-   verified shapes are screened.
+   (flag). Zone shapes come from OpenStreetMap as mapped (hackathon, D37): no
+   tracing from gazette maps and no check against the notices, and the app says
+   so. Draft Western Ghats villages, Dahanu and Matheran become flags if
+   candidates fall there. This is onboarding stage 5, a code stage that reads
+   the snapshot.
 8. Optional, if time allows: cyclone tracks nearby, and the seismic zone
    (shown only, not a filter).
 

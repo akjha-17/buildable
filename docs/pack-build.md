@@ -59,10 +59,10 @@ every time.
 
 | | Value |
 |---|---|
-| File | `https://download.geofabrik.de/asia/india/western-zone-latest.osm.pbf` |
-| Size | ~210 MB (checked 7 Oct 2026); the whole of India is ~1.6 GB across six zones |
+| File | `https://download.geofabrik.de/asia/india-latest.osm.pbf` (changed 11 Oct, D32; was the western zone) |
+| Size | 1.71 GB (9 Oct 2026 snapshot); about 6 minutes to download. The western zone alone is ~220 MB |
 | Freshness | Rebuilt daily; on 7 Oct it held data up to 2026-10-06T20:21Z |
-| Coverage check | Download the zone's `.poly` outline; code checks that `boundary.geojson` lies inside it. **UNVERIFIED** which states the western zone covers (the page doesn't list them). If the check fails, the recipe switches to `india-latest.osm.pbf` |
+| Coverage check | Two checks. The outline must assemble: every border line of the region's relation is in the file. **Measured 11 Oct:** the western-zone extract lacks 1 of Maharashtra's 1,007 border lines (way 1217684881), which is why the recipe uses the all-India file; the stage's error names the missing lines. Then the outline must lie inside the extract's own `.poly` outline (India: 100%) |
 | Licence | ODbL. Derived files stay ODbL; credit "© OpenStreetMap contributors" |
 | Where it lives | `gs://<PROJECT>-region-packs/<region>/raw/osm/<snapshot-date>.osm.pbf`, reused by every stage of the run. `--refresh-osm` takes a new one |
 
@@ -71,8 +71,13 @@ and into the build report the app shows (§4).
 
 ### 2.3 The commands (adapter `osm_extract`)
 
-`osmium-tool` is one `apt-get install osmium-tool` in the image. Check flags
-against `osmium --help` when building; the shape is:
+**As built (11 Oct, D32):** the adapter uses pyosmium (`pip install osmium`), the
+Python binding of the same library, so it runs on Windows and in the image with
+no `apt-get`. The steps keep the shape below, with one difference: there is no
+clip to the region. The big file is streamed past a tag filter into one small
+file per stage (`extract_admin` → `admin.osm.pbf`, 908 relations, 10 MB, about
+100 s), polygons are assembled from the small file (about 15 s), and code keeps
+what lies inside the outline. The commands, for reference:
 
 ```bash
 # 1. clip the zone to the region (keep whole multipolygons that cross the border)
@@ -99,6 +104,7 @@ camera point). Districts are `admin_level=5`.
 |---|---|---|
 | 2 Boundary | `admin.osm.pbf` | The relation named in the recipe |
 | 4 Protected areas | `protected.osm.pbf` | Same tag rule as today's `scripts/build_protected_areas.py`: national park, IUCN class 1/2/4, or a named sanctuary, national park or tiger reserve; zoos, catchments, corridors, reserved forests and unnamed shapes ignored |
+| 5 Zones | `protected.osm.pbf` | The shapes the stage-4 tag rule classes as eco-sensitive zones (the name or title says ESZ or eco-sensitive), used as mapped: not checked against gazette notices (hackathon, D37) |
 | 6 Grid | `substations.osm.pbf` | `voltage` tag contains ≥ 220000; points for nodes, centroids for areas; approximate locations marked |
 | 8 Parcels | `industrial.osm.pbf`, districts | Merge touching polygons; drop below the recipe's floor; drop any overlapping a `precedents.csv` project; attach district and estate name; stable id |
 
@@ -243,7 +249,7 @@ All code, no network. `onboarding/stages/s09_parcel_facts.py`:
 | Heat | E3 at the centroid's cell, every band | `days_gt_<t>_<period>_{med,min,max}`, `dd_gt_…` |
 | Mangroves, tree cover | E4 row | `nearest_mangrove_m` (null = more than 2.5 km), `tree_share` |
 | Protected areas | Shapely over OSM areas + E5 polygons; distances in the region's metric CRS (`crs_m` in `region.yaml`) | `pa_overlap` (name, source, share), `pa_nearest_km`, `wdpa_points_within_km` |
-| Eco-sensitive zones | Shapely over `esz/*.geojson` with `verified: true` | `esz_inside` (name, notice id), `near_pa_without_esz_km` |
+| Eco-sensitive zones | Shapely over `esz/*.geojson`: OpenStreetMap shapes, as mapped (D37) | `esz_inside` (name, notice id), `near_pa_without_esz_km` |
 | Grid | Distances to `substations.csv`; planned ones within 10 km with their target year | `ehv_nearest_km`, `ehv_within_10km`, `planned_ehv: [{id, km, year, approx}]` |
 | Shown, not scored | Cable landings, coast, E6 plants within 50 km by fuel | `cable_landing_km`, `generation_mw_50km` |
 

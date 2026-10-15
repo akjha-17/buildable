@@ -5,7 +5,8 @@
 > test it, and where its work shows up on screen. Decisions D24–D29 in
 > [decisions.md](decisions.md); the wiring is in [architecture.md](architecture.md)
 > §5–§7. New terms: [stack-primer.md](stack-primer.md).
-> **Written:** 2026-10-07.
+> **Written:** 2026-10-07. **Updated 2026-10-13:** stage 5 has no human check of
+> zone shapes for the hackathon (D37).
 
 **Contents**
 1. [What counts as an agent](#1-what-counts-as-an-agent)
@@ -73,7 +74,7 @@ flowchart LR
   S0["0 Define · human"] --> S1["1 Scout · agent<br/>draft recipe, sources, rule proposals"]
   S1 --> A{{"Checkpoint A<br/>human approves the recipe"}}
   A --> CODE["2–4, 6, 8–10 · code<br/>boundary, protected areas, grid,<br/>parcels, facts, layers"]
-  A --> S5["5 Zones · collector finds notices<br/>human checks shapes"]
+  A --> S5["5 Zones · code<br/>OpenStreetMap shapes, as mapped (D37)"]
   A --> S7["7 Documents · collector<br/>policy · water · community · precedents"]
   CODE --> S12["11 Rules · human<br/>12 Validate · code<br/>build_report.json"]
   S5 --> S12
@@ -175,7 +176,7 @@ takes reading.
 | policy | statewide, by topic: NDC, data-centre policy and SOP, water policy, open access, transmission plan, regulator orders | en | MoEFCC, MERC, MSETCL, the state IT department |
 | water | statewide (3 cells) + each district with parcels | en, mr | MIDC, MJP, CIDCO, municipal corporations, groundwater board |
 | community | each district with parcels | en, mr | SEAC/SEIAA minutes, nearby public hearings, municipal records, local news |
-| zones | each protected area from stage 4 near parcels | en | MoEFCC gazette notifications |
+| zones | each protected area from stage 4 near parcels | en | MoEFCC gazette notifications, kept as policy documents; not used to check zone shapes (hackathon, D37) |
 
 Only districts that contain candidate parcels get cells, which keeps Maharashtra
 to about 45 cells. Each cell runs as its own short agent session with its own

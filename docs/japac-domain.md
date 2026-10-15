@@ -170,8 +170,8 @@ data centre itself), municipal records, local news, residents' associations.
     mining, quarrying and some polluting industries, and *regulates*
     construction and infrastructure. Our exclusion inside a notified zone is a
     conservative screening choice, and the dossier says so.
-  - **Notified zones near Mumbai** (from an external review; verify each
-    against its gazette notification):
+  - **Notified zones near Mumbai** (from an external review; not verified
+    against the gazette notifications, and for the hackathon they won't be: D37):
 
     | Protected area | Status | Extent |
     |---|---|---|
@@ -183,7 +183,8 @@ data centre itself), municipal records, local news, residents' associations.
     | Phansad, Bhimashankar, Kalsubai-Harishchandragad | Not yet checked | — |
 
   - **Boundaries** come as maps and coordinate annexures in the gazette, not as
-    map files. Trace them by hand. PARIVESH 2.0 has a GIS module that checks
+    map files. For the hackathon we use OpenStreetMap's shapes as mapped instead
+    of tracing them (D37). PARIVESH 2.0 has a GIS module that checks
     against these zones, but no public download: use it as a cross-check only.
   - **Other area notifications:** the Western Ghats Ecologically Sensitive Area
     is still a draft (reportedly reissued a 7th time in July 2026, with

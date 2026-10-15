@@ -1,6 +1,7 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import APIRouter, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api import onboarding
 from app.regions import DEFAULT_REGION, load_region
 from app.screening.ee_client import point_check
 
@@ -20,7 +21,15 @@ app.add_middleware(
 )
 
 
+# Every route lives under /api, the prefix Firebase Hosting forwards to this
+# service (D20), so the web app uses the same paths locally and deployed. The
+# two oldest routes also keep their original paths, which the deployed landing
+# page and the known-answer tests call.
+api = APIRouter(prefix="/api")
+
+
 @app.get("/health")
+@api.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
@@ -28,6 +37,7 @@ def health() -> dict[str, str]:
 # Points outside the region's bounding box are rejected. This also stops a public
 # endpoint from being used to burn Earth Engine quota on arbitrary locations.
 @app.get("/screen/point")
+@api.get("/screen/point")
 def screen_point(
     lat: float = Query(ge=-90, le=90),
     lon: float = Query(ge=-180, le=180),
@@ -40,3 +50,7 @@ def screen_point(
     if not (bbox["south"] <= lat <= bbox["north"] and bbox["west"] <= lon <= bbox["east"]):
         raise HTTPException(422, f"Point is outside the {region} region")
     return point_check(lat, lon, region)
+
+
+api.include_router(onboarding.router)
+app.include_router(api)

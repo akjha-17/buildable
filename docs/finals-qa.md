@@ -4,7 +4,7 @@
 > evidence that backs each one. Answers must stay true to what we actually
 > built — edit them as the build changes. If an answer here stops being true,
 > fix the answer or fix the product before the finale.
-> **Last updated:** 2026-10-01 (architecture decisions D1–D21: agents, packs, Earth Engine)
+> **Last updated:** 2026-10-13 (hackathon scope D34–D39: a judge can pick the admin view and start a region build; zone shapes from OpenStreetMap as mapped) · 2026-10-01 (architecture decisions D1–D21: agents, packs, Earth Engine)
 
 **How to use it:** one person asks, the other answers in under 30 seconds, no
 notes. Then swap. Anything that takes longer than 30 seconds needs a sharper
@@ -138,10 +138,17 @@ conflict. It can't carry a verdict on its own.
 There's no published Johor pack, so the app won't pretend. Start is disabled.
 You can take a quick look with global data (protected areas, water stress today
 and 2050, flood history, heat) for that point, and you can request the region.
-A request goes to an admin, who starts the onboarding job; it runs unattended
+The request appears in the admin view's list, and an admin starts the onboarding
+job from it; it runs unattended
 between two human checkpoints and publishes a Johor pack. A user's click never
 starts onboarding, because it takes hours, reads untrusted web pages and needs
 two approvals.
+*In this demo you can also be the admin.* After sign-in, pick "Admin view",
+start a build from a request or enter a state and country, and watch the
+onboarding job start. We can't
+assign roles to judges we don't know, so the demo lets everyone choose; a
+product would use role-based access control. Each user can start one or two
+builds a day, which protects our Earth Engine allowance (D34, D39).
 
 **Who decides the order the agents run in?**
 Code. The top level is ADK workflow agents (sequential, parallel, loop), not a
@@ -179,8 +186,9 @@ ground.
 No, and we say so. Notified eco-sensitive zones regulate activity rather than
 ban construction. Excluding them is our conservative screening choice. The
 dossier says: "excluded at screening; development here would need approval
-from the zone's monitoring committee". The boundaries come from the gazette
-notifications, which we cite.
+from the zone's monitoring committee". The zone shapes come from OpenStreetMap
+as mapped; we did not check them against the gazette notices, and the app says
+so.
 
 **How did you decide what to check?**
 Five questions every site must answer: is it allowed here, will it stay safe,
@@ -342,8 +350,8 @@ Maharashtra, run from scratch, it found *fill in* of our *fill in* must-find
 sources, and review took *fill in* minutes.
 *Follow-up, "why not fully automatic?":* because the product's claim is that
 every published fact was checked by someone accountable. We automate gathering
-and checking; a human approves. Legal thresholds and gazette boundaries stay
-human.
+and checking; a human approves. Legal thresholds stay human. Zone shapes are
+the exception for the hackathon: OpenStreetMap's, used as mapped and labelled so.
 
 **What about power and grid, which matter more in Japan, Korea and Taiwan?**
 We already check grid proximity: distance to high-voltage substations, a second

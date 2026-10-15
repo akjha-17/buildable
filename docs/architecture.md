@@ -3,7 +3,8 @@
 > What runs where, what calls what, in what order, with which credentials, and
 > why. Written so a newcomer to agents and to Google Cloud can follow it, and so
 > Claude Code can build from it without guessing.
-> **Last updated:** 2026-10-07 · Decisions referenced as D1–D29 are in
+> **Last updated:** 2026-10-13 · **Hackathon-scope decisions D34–D39 take
+> precedence where this file disagrees.** Decisions referenced as D1–D39 are in
 > [decisions.md](decisions.md). New terms are explained in
 > [stack-primer.md](stack-primer.md). Screen-by-screen detail is in
 > [screens.md](screens.md). Every agent in depth: [agents.md](agents.md). How the
@@ -122,7 +123,9 @@ flowchart LR
   reads published versions. Think of a compiler and a program: you don't compile
   while the user clicks.
 - **The siting app never triggers onboarding** (D5). A pin outside every pack
-  gets "Request this region" and a global quick look instead (§7.4).
+  gets "Request this region" and a global quick look instead (§7.4). An admin
+  executes onboarding runs; in the hackathon every signed-in user may pick the
+  admin view as well as the user view (D34, D39).
 - **Our primary goal is the run.** The Maharashtra pack can be produced by
   running the onboarding stages locally; the job, the scout and the admin flow
   come after the 4 Oct milestone ([plan-to-oct4.md](plan-to-oct4.md)).
@@ -136,7 +139,7 @@ answers none of them, it isn't in the product.
 
 | Question | Hard rule (stage 1, code) | Measured (stage 2, code) | Judged (stage 3, agents) | Data |
 |---|---|---|---|---|
-| 1 · Is it allowed here? | R1 inside a protected area · R2 inside a notified eco-sensitive zone · R3 mangroves within 50 m | — | Policy agent: which obligations apply here (clearance route, consents, draft SOP) | OpenStreetMap + WDPA, gazette notices, ESA WorldCover, policy corpus |
+| 1 · Is it allowed here? | R1 inside a protected area · R2 inside a notified eco-sensitive zone · R3 mangroves within 50 m | — | Policy agent: which obligations apply here (clearance route, consents, draft SOP) | OpenStreetMap (areas and zone shapes, as mapped: D37) + WDPA, ESA WorldCover, policy corpus |
 | 2 · Will it stay safe? | R4 mapped floods at or above the threshold | Flood count; days above the cooling threshold (shown) | — | Global Flood Database, NASA GDDP-CMIP6 |
 | 3 · Water, now and in 2050? | — | Water stress today and 2050 | Water agent: does documented supply cover *this* demand through 2050? | WRI Aqueduct, water corpus, `assumptions.yaml` |
 | 4 · Can it get power? | R5 grid farther than the brief's limit | Distance to nearest 220/400 kV; count within 10 km; planned by go-live year | Policy agent: how renewable power can be bought | OSM substations, STU plan, policy corpus |
@@ -480,7 +483,7 @@ Same stages for every region; the recipe picks which adapter each stage uses.
 | 2 | Boundary and OpenStreetMap snapshot | Code (`osm_extract`, D22) | `boundary.geojson`; the clipped extract every OSM stage reads; snapshot date and hash |
 | 3 | Global coverage | Code | Coverage report, dataset versions |
 | 4 | Protected areas | Code | `protected_areas.geojson` (OSM from the snapshot + WDPA) |
-| 5 | Zones | Document collector finds notices; human traces shapes | `esz/*.geojson` (`verified` flag) |
+| 5 | Zones | Code (snapshot): OpenStreetMap zone shapes as mapped, not checked against gazette notices (hackathon, D37) | `esz/*.geojson` |
 | 6 | Grid | Code (snapshot) + one extractor call | `substations.csv`, `planned_substations.csv` |
 | 7 | Documents | Agent (collector) | Raw files in Cloud Storage, `sources.yaml` entries, `precedents.csv` |
 | 8 | **Parcels** (D1) | Code | `parcels.geojson`: OSM `landuse=industrial` from the snapshot; touching plots merged; slivers dropped; parcels overlapping a named project removed; district and estate name attached |
@@ -504,11 +507,17 @@ Same stages for every region; the recipe picks which adapter each stage uses.
   when an Earth Engine export's projected compute exceeds the recipe's budget
   (D23). A person edits and approves; the next execution continues with
   `--from-stage`.
-- **Starting it:** `gcloud run jobs execute onboard --args=...` today. Later, an
-  admin page calls the Cloud Run Admin API to run the job with argument
-  overrides, and shows stage status from Firestore.
+- **Starting it:** an admin starts it from the Build screen. Locally the API
+  starts the job as its own process (built). On Cloud Run the API calls the Cloud
+  Run Admin API to execute the job; in the hackathon that is open to any
+  signed-in user in the admin view, within a per-user daily limit (D34; not built
+  yet). `gcloud run jobs execute onboard --args=...` does the same from a
+  terminal.
 - **Locally first.** For the 4 Oct milestone, run stages 8–10 for Maharashtra on
   a laptop; the job wraps the same code later.
+- **Built 11 Oct (D30–D33):** the runner, stage 0, checkpoint A and stage 2, with
+  run records in a local file store shaped like the Firestore paths, and a Build
+  screen to watch a build and sign checkpoint A ([screens.md](screens.md) §6).
 
 ### 7.3 What the agents at build time do, and don't do
 
@@ -539,7 +548,7 @@ flowchart TD
   Q -->|"no"| NONE["No region pack here yet<br/>Start is disabled"]
   NONE --> REQ["Request this region<br/>writes region_requests"]
   NONE --> LOOK["Quick look, global data only<br/>live Earth Engine for the pin,<br/>limited and cached (D27)"]
-  REQ --> ADMIN["An admin starts onboarding"]
+  REQ --> ADMIN["The admin view lists the request;<br/>an admin starts onboarding from it<br/>(hackathon: anyone in the admin view, D34)"]
   ADMIN --> JOB[["onboard job: stages run unattended<br/>between two human checkpoints"]]
   JOB --> PUB["Published pack"]
   PUB -.->|"next time"| RUN
@@ -558,7 +567,7 @@ flowchart TD
 | `rules.yaml` | Human | Funnel | R1–R4 thresholds with citations (R5 comes from the brief) |
 | `assumptions.yaml` | Human | `water_demand`, heat options | Water-use factors per cooling approach, heat thresholds, each cited (D9, D10) |
 | `boundary.geojson` | Stage 2 | API (is the pin inside?) | |
-| `protected_areas.geojson`, `esz/*.geojson` | Stages 4–5 | Stage 9, map overlay | Only `verified: true` zones are used |
+| `protected_areas.geojson`, `esz/*.geojson` | Stages 4–5 | Stage 9, map overlay | Zone shapes are OpenStreetMap's, used as mapped and labelled so (D37) |
 | `substations.csv`, `planned_substations.csv` | Stage 6 | Stage 9, Grid layer | |
 | `parcels.geojson` | Stage 8 | API spatial index, map | **Replaces `candidates.csv`** |
 | `parcel_facts.json` | Stage 9 | Funnel, geo tools | Raw values only; no thresholds; a provenance pointer per fact (export key or file + snapshot) |
@@ -728,9 +737,16 @@ the sample run requires `Authorization: Bearer <Firebase ID token>`, verified wi
 | `POST /runs/{id}/sites/{sid}/memo` | — | `{html}` | Approved sites only |
 | `POST /runs/{id}/whynot` | `{a, b}` | `{metric, gap, swap_at, explanation}` | Code computes, Gemini explains |
 | `POST /region-requests` | `{lat, lon, label}` | `{id}` | D5 |
+| `GET /region-requests` | — | Requests users have made, newest first, with any build started from each | The admin view's list (D5); planned |
 | `GET /screen/point` | `lat, lon, region` | Live facts for a point | Existing endpoint, kept for development and the known-answer tests; the region's bbox guard stays. Not called by the app inside a pack (D27) |
 | `GET /screen/point?scope=global` | `lat, lon` | Global layers only (WDPA, Aqueduct, floods, heat) | The quick look (D5); sign-in required, 20 per user per day, a project-wide daily cap, cached per H3 cell (D27) |
 | `POST /runs/{id}/ask` | `{question}` | `{answer, citations}` | Stretch (D18) |
+| `GET /onboarding/stages` | — | The plan: every stage, its kind, whether it is built | Build screen (D31); open |
+| `GET /onboarding/runs` | `region?` | Builds, newest first, with `stale` | Open today. Hackathon: sign-in required; everyone in the admin view sees every build (D36) |
+| `GET /onboarding/runs/{id}` | `after` (last event number seen) | `{run, stages, events}` with only the new events | Polled once a second by the Build screen |
+| `GET /onboarding/regions/{r}/recipe` | — | `{text, sha256, approval}` | Checkpoint A |
+| `POST /onboarding/regions/{r}/approvals/recipe` | `{by, sha256}` | The approval | Today local admin only; hackathon: signed-in users in the admin view (D34). `409` if the recipe changed since it was shown (D33) |
+| `POST /onboarding/runs` | `{region, resume?, force?, refresh_osm?}`; hackathon: `{state, country}` for a new region (D35) | `202 {run_id}` | Today local admin only: starts the job as its own process. Hackathon: any signed-in user in the admin view, limited per user per day, executes the Cloud Run Job (D34). `409` if a build of the region is running |
 
 The `Brief` model is CLAUDE.md §7's brief, with three fields added for the
 parcel-based run (marked *new*):
@@ -977,21 +993,22 @@ siting/
 ├── docs/                 architecture, decisions, screens, stack-primer, plan-to-oct4, build-plan, ...
 ├── regions/maharashtra/  region pack (§8.1): + parcels.geojson, parcel_facts.json, layers/, assumptions.yaml; − candidates.csv
 ├── onboarding/
-│   ├── run.py            stage runner
-│   ├── stages/           s01_scout … s08_parcels, s09a_surfaces, s09b_parcel_facts, s10_layers … s13_publish
-│   ├── adapters/         osm_extract, ee_export, wdpa, file, gazette_notices, document_table, geocode, fetch
+│   ├── run.py            stage runner (built: stages 0, A, 2)
+│   ├── approve.py        sign a checkpoint; approvals.py keeps regions/<name>/approvals.yaml
+│   ├── stages/           s00_define, cp_recipe, s02_boundary; then s01_scout … s08_parcels, s09a_surfaces, s09b_parcel_facts, s10_layers … s13_publish
+│   ├── adapters/         osm_extract, ee_export, wdpa, file, document_table, geocode, fetch
 │   └── agents/           scout.py, document_collector.py, tools.py (web_search, fetch_page, propose_*), query_plan.py
 ├── app/
 │   ├── main.py           FastAPI app, routes under /api
 │   ├── auth.py           Firebase ID token check
 │   ├── models.py         Brief, SiteRecord, RunEvent, pack contract
 │   ├── regions.py        loads published packs; spatial index
-│   ├── api/              brief.py, runs.py, regions.py, decisions.py
+│   ├── api/              onboarding.py (built); brief.py, runs.py, regions.py, decisions.py
 │   ├── screening/        CODE ONLY, no model calls: funnel.py, rules.py, pareto.py, demand.py, ee_client.py
 │   ├── agents/           water.py, policy.py, community.py, adjudicator.py, critic.py, check.py (citation_check), pipeline.py
 │   │   └── tools/        geo.py, search.py, live.py (news_since_pack), consult.py
 │   ├── runs/             orchestrator.py (start, background review, events, usage)
-│   └── store.py          Firestore reads and writes
+│   └── store.py          run records: RunStore, a local file store now, Firestore later (D30)
 ├── geo_mcp/server.py     MCP server over app/agents/tools/geo.py
 ├── web/                  React + Vite app; web/dist is what Hosting serves
 ├── eval/                 cases.jsonl, faults.jsonl, run_eval.py

@@ -2,3 +2,7 @@ fastapi
 uvicorn[standard]
 earthengine-api
 pyyaml
+# The onboarding job (same image, different entry point)
+httpx
+osmium
+shapely
