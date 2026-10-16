@@ -20,7 +20,7 @@ Implementation steps are in [docs/build-plan.md](docs/build-plan.md).
 | Protected areas (OpenStreetMap + WDPA) | Working for Maharashtra, screening grade |
 | Water stress today and 2050 (WRI Aqueduct) | Working, basin scale |
 | Region onboarding pipeline (builds region packs) | Stage runner, checkpoint A and stage 2 (OpenStreetMap snapshot, outline, districts) working locally, with a Build screen to watch it; other stages designed ([docs/onboarding.md](docs/onboarding.md)) |
-| Industrial parcels, parcel facts, map layers (pack stages 8–10) | Designed; data path revised 7 Oct: OpenStreetMap extract, Earth Engine exports within a budget ([docs/pack-build.md](docs/pack-build.md)) |
+| Industrial parcels, parcel facts, map layers (pack stages 8–10) | Parcels and facts built for Maharashtra (1,393 parcels; draft pack in `regions/maharashtra/`); map layers not built ([docs/pack-build.md](docs/pack-build.md)) |
 | Funnel (rules, measurements, shortlist), runs API | Designed; building for 4 Oct |
 | Agents (water, policy, community, adjudicator, critic) | Designed; building for 4 Oct; every agent, build and run time, in [docs/agents.md](docs/agents.md) |
 | Front end (Brief, Pipeline, Workspace, Decide) | Mocked up; React + Vite app started with the Build screen (`web/`) |

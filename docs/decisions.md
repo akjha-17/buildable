@@ -3,7 +3,7 @@
 > Decisions taken after the build plan was written, with the reason for each and
 > what it changes. Newest first within each group. When code or another doc
 > disagrees with this file, this file wins until someone updates it.
-> **Last updated:** 2026-10-15 (the admin view lists region requests: D5, Q15) ·
+> **Last updated:** 2026-10-15 (D40: forest land is a flag; D41: WDPA eco-sensitive areas are flags; the admin view lists region requests: D5, Q15) ·
 > 2026-10-13 · **D34–D39 (13 Oct, section G) are hackathon-scope
 > decisions and take precedence over everything earlier where they conflict.**
 > D30–D33 (11 Oct) come from building the first
@@ -571,6 +571,41 @@ been decided.
 
 ---
 
+## H. Rules from the built data (15 Oct)
+
+### D40 · Recorded forest land is a flag for the policy agent, never a hard rule
+
+- **What.** Public WDPA now holds India's recorded forest land: about 46,000
+  Reserve and Protected Forest polygons touching Maharashtra. Stage 9a records
+  each parcel's overlap with it (`forest_land`: share and the areas' names). At
+  run time an overlap raises a flag, and the policy agent explains what it
+  requires: forest clearance under the forest conservation law, and Forest
+  Rights Act consent where it applies. No overlap excludes a site.
+- **Why.** Forest land is not a protected area under rule R1, and building on it
+  is possible with clearance, which is exactly the kind of obligation the policy
+  agent exists to explain. The shapes are also coarse: they include
+  long-established estate plots (94% of a 22 ha parcel at Airoli lies in a 1927
+  Reserve Forest), so excluding on them would remove real industrial land.
+- **Changes.** CLAUDE.md §3's flags for question 1 gain recorded forest land,
+  next to tree cover. Closes open question #38.
+
+### D41 · WDPA's eco-sensitive areas are the flags §3 planned, with their shapes
+
+- **What.** Area-wide eco-sensitive areas notified under the Environment
+  (Protection) Act (Dahanu 1991, Mahabaleshwar-Panchgani 2001, Matheran 2003)
+  and the draft Western Ghats area are now in public WDPA. A parcel inside one
+  gets a flag; the policy agent says what the notification requires. None
+  excludes a site. These are different from the zones around a protected area,
+  which rule R2 excludes.
+- **Labels.** The Western Ghats area is labelled a draft, whatever WDPA's status
+  says, and its flag says the notification's village list decides: WDPA draws
+  the draft's whole extent, which is coarser than the villages it lists.
+- **Why.** CLAUDE.md §3 already made these flags, not rules; what was missing was
+  their shapes. On 15 Oct they touch 32 parcels: Western Ghats 30, Dahanu 2.
+  Closes open question #39.
+
+---
+
 ## Open questions (still to settle)
 
 | # | Question | Owner | Blocks |
@@ -580,7 +615,7 @@ been decided.
 | Q3 | Heat metric: days above threshold or degree-days? Count first (#19) | B | Stage 9 |
 | Q4 | Which 10–20 documents go in the first corpus for the 4 Oct run? | A | Agents |
 | Q5 | Water-use factors per cooling approach, with sources | A | `water_demand` |
-| Q6 | Firestore location already chosen? (keep it; note it in the runbook) | B | Deploy |
+| Q6 | ~~Firestore location already chosen?~~ **Answered 15 Oct:** `(default)` created in `asia-south1`, native mode (runbook §3) | B | closed |
 | Q7 | ~~Does Geofabrik's western zone cover all of Maharashtra?~~ **Answered 11 Oct (D32):** no. Its boundary relation is 1 border line short, so the recipe uses the all-India file | B | closed |
 | Q8 | Measured compute per export on the pilot district (fills the budget table in pack-build.md §3.4) | B | Stage 9a |
 | Q9 | Do grounded search links arrive as redirects, and what must be shown on screen when live results are displayed? | A | D28, collector |

@@ -15,6 +15,18 @@
 > their own reference with new run-time mechanisms ([agents.md](agents.md),
 > D24–D29); steps 1b, 2, 3, 3b, 11 and 15 updated.
 
+**Status on 15 Oct, evening.** Phase 3 done: `rules.yaml` (R1–R5, four flags, four
+measures), the funnel in code (`app/screening/`: rules, Pareto, rank; same brief, same
+result, tested), siting runs in Firestore (`app/runs/`) and the runs API. For 200 MW
+within 80 km of Navi Mumbai: 122 candidates, 25 excluded, 8 in the trade-off set, 5
+shortlisted, in 0.04 s. Next: Gemini (the brief, then the agents).
+
+**Status on 15 Oct.** Phase 2 done: Maharashtra's pack data is built by stages 4, 5,
+6, 8, 9a and 9b and pulled into `regions/maharashtra/`: 1,393 parcels, each with
+protected-area, zone, grid, water (today and 2050), flood, mangrove, tree-cover and
+forest-land facts. Heat is cut. Next: the siting run's code half (funnel, runs API,
+Firestore), then the agents.
+
 **Status on 13 Oct.** Hackathon-scope decisions D34–D39 take precedence over the
 steps below where they disagree: after sign-in every user picks the admin view or
 the user view, and in the admin view can start a region build (step 12b gains

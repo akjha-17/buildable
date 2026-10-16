@@ -1,0 +1,46 @@
+# Water-use factors for the water_demand tool (D9): code turns the brief's IT load and
+# cooling approach into litres a day; the model never estimates it.
+#
+#   litres a day = IT load (MW) x 24 h x 1,000 kWh per MWh x WUE (litres per kWh of IT energy)
+#
+# Drafted 15 Oct 2026 (open question #28). `verified: false` marks a figure with no source
+# found yet: the water agent must call any result built on it an assumption, never a fact.
+# A person reviews this file at checkpoint B.
+
+wue_l_per_kwh:                   # site water per kWh of IT energy
+  evaporative:
+    value: 1.8
+    verified: true
+    source: >-
+      The benchmark Johor set as its threshold, reported as the same standard as Singapore's
+      (docs/japac-domain.md). Typical of evaporative cooling towers; a benchmark, not a measurement.
+  hybrid:
+    value: 0.5
+    verified: false
+    source: >-
+      Proposed: evaporative assist only on hot hours, between closed loop and evaporative. For
+      scale, LBNL's 2024 US report projects a fleet-wide average of 0.45-0.48 L/kWh across mixed
+      cooling (secondary source). Needs a source specific to hybrid cooling.
+  closed_loop:
+    value: 0.05
+    verified: false
+    source: >-
+      Proposed: make-up water only. Operators describe air-cooled chillers with closed-loop cooling
+      as using no water for cooling (Amazon's statement on Thane, in the community corpus). Needs a
+      source; the water used to make the extra electricity is counted separately, below.
+
+hot_day_multiplier:              # evaporative and hybrid cooling use more water in heat
+  value: 1.5
+  verified: false
+  source: Proposed. Applies to evaporative and hybrid only. Needs a source.
+
+closed_loop_extra_energy:        # dry cooling trades water for electricity
+  extra_pue: 0.15                # proposed, verified: false: closed loop raises PUE by about this much
+  verified: false
+  grid_water_l_per_kwh: 3.0
+  grid_water_source: >-
+    MoEFCC notification of December 2015 (as amended June 2018): thermal plants commissioned after
+    1 Jan 2017 may consume at most 3.0 m3 per MWh (3.5 for older plants), i.e. 3.0 litres per kWh.
+    Seawater-cooled plants are exempt. The water is used at the power plant, not at the site.
+
+heat_thresholds_c: [29.4]        # heat is not built in this pack yet

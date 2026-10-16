@@ -261,6 +261,18 @@ Stage 10 builds the H3 layers from the **same** E1–E3 files and the same
 protected-area, zone and mangrove inputs. The "Ruled out" layer uses the region's
 default thresholds from `rules.yaml` and says so in its legend.
 
+### 3.5b As built (15 Oct)
+
+Stage 9a asks Earth Engine **interactive** questions, a batch of 200 parcels per
+request and four requests at a time, instead of the batch exports and pilot
+budget guard described above. For Maharashtra that is 23 requests: water basins
+(2), floods (7), land cover (7) and WDPA overlaps (7), about 340 s of Earth Engine
+time and under 2 minutes on the clock. Every answer is cached by what was asked
+(`.build/<region>/cache/ee/`), so a rerun with the same parcels costs nothing.
+Interactive requests report time, not compute units, so the EECU budget in §3.4
+is not measured yet; the Build screen shows requests, cache hits and seconds per
+dataset (D38). Heat (CMIP6) is not built: it is first on the cut list.
+
 ### 3.6 Earth Engine at run time (D27)
 
 - **Inside a published pack: none.** Not for the funnel, not for agents, not for

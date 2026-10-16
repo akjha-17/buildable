@@ -1,0 +1,432 @@
+# Every document the agents may cite, one entry each (docs/onboarding.md §3).
+#
+# Nothing enters a search corpus unless a person sets `approved: true` here. The
+# public repo holds these entries (URL, hash), never the documents themselves:
+# raw files stay in private Cloud Storage. Found 15 Oct 2026 by web search, run by
+# Claude Code for the team (the document collector agent, stage 7, is not built).
+#
+# status: enacted | draft | announced | news | secondary (a summary of an enacted text by
+# someone other than its issuer: cite with care) · corpus: policy | water | community
+
+- id: india-ndc-2031-35
+  title: India's Nationally Determined Contribution (2031-2035)
+  issuer: Government of India (submitted to UNFCCC)
+  date: 2026-04-24
+  corpus: policy
+  status: enacted
+  district: statewide
+  language: en
+  url: https://unfccc.int/sites/default/files/2026-04/INDIA%20NDC%202031-35.pdf
+  found_query: India updated NDC 2031-2035 submitted UNFCCC pdf
+  retrieved: '2026-10-15'
+  sha256: 700a448ce022b34fda0384f545b8e35978c05c1615b4efcf872fafbcfe25622a
+  bytes: 1083623
+  mime_type: application/pdf
+  file: india-ndc-2031-35.pdf
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: pib-ndc-cabinet-2026
+  title: Cabinet approves India's Nationally Determined Contribution (2031-2035)
+  issuer: Press Information Bureau, Government of India
+  date: 2026-03-25
+  corpus: policy
+  status: announced
+  district: statewide
+  language: en
+  url: https://www.pib.gov.in/PressReleasePage.aspx?PRID=2245209
+  found_query: unfccc.int India NDC 2035 pdf April 2026
+  retrieved: '2026-10-15'
+  sha256: d0a565c87b886e33c008dd8090b244c74f861fb93dfabcda86a405e863b0876d
+  bytes: 144555
+  mime_type: text/html
+  file: pib-ndc-cabinet-2026.html
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: green-energy-open-access-rules-2022
+  title: Electricity (Promoting Renewable Energy Through Green Energy Open Access) Rules, 2022
+  issuer: Ministry of Power (copy hosted by MERC)
+  date: 2022-06-06
+  corpus: policy
+  status: enacted
+  district: statewide
+  language: en
+  url: https://merc.gov.in/wp-content/uploads/2022/07/Electricity-Promoting-RE-through-Green-Energy-OA-_Rules_2022-1.pdf
+  found_query: Green Energy Open Access Rules 2022 notification pdf
+  retrieved: '2026-10-15'
+  sha256: cbe89aa511970d1726d381dbe31dc711cc9a92356cef52d45e86698b76fad2a3
+  bytes: 1332733
+  mime_type: application/pdf
+  file: green-energy-open-access-rules-2022.pdf
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: mh-it-ites-policy-2023-summary
+  title: Key highlights of Maharashtra IT/ITES Policy 2023 (IT/ITES units, IITTs and data centers)
+  issuer: Cyril Amarchand Mangaldas (law firm summary of GR ITP-2021/CR-170/Ind-2, 27 June 2023)
+  date: 2023-07-01
+  corpus: policy
+  status: secondary
+  district: statewide
+  language: en
+  url: https://corporate.cyrilamarchandblogs.com/2023/07/key-highlights-of-maharashtra-it-ites-policy-2023-it-ites-units-iitts-and-data-centers/
+  found_query: Maharashtra IT ITeS policy 2023 data centre incentives pdf
+  retrieved: '2026-10-15'
+  sha256: 8b5c81a491c0e092653ef834537d43bdf2345bd25477be4bcba492351ef7de23
+  bytes: 272757
+  mime_type: text/html
+  file: mh-it-ites-policy-2023-summary.html
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: mh-dc-policy-sop-fpj-2026
+  title: Maharashtra to soon have a data centre policy to regulate sites, water consumption, noise and heat
+  issuer: Free Press Journal (news)
+  date: 2026-09-01
+  corpus: policy
+  status: announced
+  district: statewide
+  language: en
+  url: https://www.freepressjournal.in/mumbai/maharashtra-to-soon-have-a-data-centre-policy-to-regulate-sites-water-consumption-noise-pollution-heat-generation
+  found_query: Maharashtra data centre SOP water draft 2026
+  retrieved: '2026-10-15'
+  sha256: 4b8e1030596c63cbf25a0d7d508e71a34ac51e7050fb9d5a07a49f1f00557c6e
+  bytes: 112106
+  mime_type: text/html
+  file: mh-dc-policy-sop-fpj-2026.html
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: mh-dc-expert-panel-fpj-2026
+  title: Maharashtra to form expert panel on data centres' water consumption and environmental impact
+  issuer: Free Press Journal (news)
+  date: 2026-06-01
+  corpus: policy
+  status: announced
+  district: statewide
+  language: en
+  url: https://www.freepressjournal.in/mumbai/maharashtra-to-form-expert-panel-on-data-centres-water-consumption-environmental-impact
+  found_query: Maharashtra data centre SOP water draft 2026
+  retrieved: '2026-10-15'
+  sha256: 07b17b8f54a3e1f0b5e309cbdd5342e2d06dbc181761c41ca65646f90026cc1c
+  bytes: 106207
+  mime_type: text/html
+  file: mh-dc-expert-panel-fpj-2026.html
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: merc-ambernath-ddf-2026
+  title: MERC approves 400/220 kV transmission project to support data center load (Ambernath)
+  issuer: Mercom India (news on a MERC order)
+  date: 2026-06-15
+  corpus: policy
+  status: news
+  district: Thane
+  language: en
+  url: https://www.mercomindia.com/merc-approves-400-220-kv-transmission-project-to-support-data-center-load
+  found_query: MERC order Ambernath 400 kV substation data centre load MSETCL
+  retrieved: '2026-10-15'
+  sha256: d0a7b61ff11c2eb1620c6df350fbb2362a36e483133e6d1565877c62591f54be
+  bytes: 63123
+  mime_type: text/html
+  file: merc-ambernath-ddf-2026.html
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: forest-conservation-amendment-2023
+  title: Forest (Conservation) Amendment Act, 2023 (Van (Sanrakshan Evam Samvardhan) Adhiniyam)
+  issuer: Ministry of Environment, Forest and Climate Change (forestsclearance.nic.in)
+  date: 2023-08-04
+  corpus: policy
+  status: enacted
+  district: statewide
+  language: en
+  url: https://forestsclearance.nic.in/writereaddata/ACT/FCAmendment2023.pdf
+  found_query: Forest (Conservation) Amendment Act 2023 No. 15 of 2023 pdf
+  retrieved: '2026-10-15'
+  sha256: d2d528526973b31d482dc02f51237b900e3daef7699210ff5dafc4838539cd4c
+  bytes: 470478
+  mime_type: application/pdf
+  file: forest-conservation-amendment-2023.pdf
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: midc-water-rates-2025
+  title: MIDC revision of water rates (circular)
+  issuer: Maharashtra Industrial Development Corporation
+  date: 2025-09-01
+  corpus: water
+  status: enacted
+  district: statewide
+  language: en
+  url: https://www.midcindia.org/wp-content/uploads/2025/09/MIDC-Revision-of-Water-Rate-Circular.pdf
+  found_query: MIDC water supply charges rates industrial water tariff circular pdf
+  retrieved: '2026-10-15'
+  sha256: 9ec5407d1dfd377fc18ed59a88565f8b17afcce1c6c62411ee21b0b67399ae43
+  bytes: 682388
+  mime_type: application/pdf
+  file: midc-water-rates-2025.pdf
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: mh-water-policy-2019
+  title: Maharashtra State Water Policy (2019)
+  issuer: Water Resources Department, Government of Maharashtra (unofficial copy, IELRC)
+  date: 2019-09-05
+  corpus: water
+  status: enacted
+  district: statewide
+  language: en
+  url: https://www.ielrc.org/content/e1907.pdf
+  found_query: Maharashtra State Water Policy 2019 pdf Water Resources Department
+  retrieved: '2026-10-15'
+  sha256: e469b37852f1eb817af65a6a0de59ae973779c0a17e2e105f2bebd04b8e51c3f
+  bytes: 1072705
+  mime_type: application/pdf
+  file: mh-water-policy-2019.pdf
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: cgwa-guidelines-2020
+  title: Guidelines to regulate and control ground water extraction in India (notification S.O. 3289(E), 24 Sep
+    2020)
+  issuer: Ministry of Jal Shakti (copy hosted by the Maharashtra Pollution Control Board)
+  date: '2020-09-24'
+  corpus: water
+  status: enacted
+  district: statewide
+  language: en
+  url: https://www.mpcb.gov.in/sites/default/files/water-quality/standards-protocols/Ground_Water_NewGuidelinesNotifiedeng24092021102020.pdf
+  found_query: Guidelines to regulate and control ground water extraction in India 2020 pdf
+  retrieved: '2026-10-15'
+  sha256: 40a698f0c060ec719ee26947776100a3d5f8dc011b039bee829cae64030d66b2
+  bytes: 791358
+  mime_type: application/pdf
+  file: cgwa-guidelines-2020.pdf
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: mh-wastewater-reuse-2017
+  title: Maharashtra mandates reuse of wastewater
+  issuer: India Water Portal (news on the 2017 state policy)
+  date: 2017-11-01
+  corpus: water
+  status: news
+  district: statewide
+  language: en
+  url: https://www.indiawaterportal.org/articles/maharashtra-mandates-reuse-wastewater
+  found_query: Maharashtra state policy reuse of treated waste water 2017 GR pdf
+  retrieved: '2026-10-15'
+  sha256: e8058ddb52ebe73736e7c4acd0731fb27ed8d7585b2dfac75aa899cca8387af3
+  bytes: 720592
+  mime_type: text/html
+  file: mh-wastewater-reuse-2017.html
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: dte-mh-wastewater-practice
+  title: Maharashtra's water crisis shows why wastewater reuse must move from policy to practice
+  issuer: Down To Earth
+  date: 2026-01-01
+  corpus: water
+  status: news
+  district: statewide
+  language: en
+  url: https://www.downtoearth.org.in/water/maharashtras-water-crisis-shows-why-wastewater-reuse-must-move-from-policy-to-practice
+  found_query: Maharashtra State Water Policy 2019 pdf Water Resources Department
+  retrieved: '2026-10-15'
+  sha256: 5b3d1a7e9e23a26313cdb987d051d527af84fea3b0f7ecd26015e511a4233a8e
+  bytes: 811769
+  mime_type: text/html
+  file: dte-mh-wastewater-practice.html
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: dte-india-digital-thirst
+  title: India's digital thirst - data centres are rising in water-scarce regions and locals are paying the price
+  issuer: Down To Earth
+  date: 2026-01-01
+  corpus: water
+  status: news
+  district: statewide
+  language: en
+  url: https://www.downtoearth.org.in/science-technology/indias-digital-thirst-data-centres-are-rising-in-water-scarce-regions-and-locals-are-paying-the-price
+  found_query: WRI India data centres water stress India report 2025 billion litres
+  retrieved: '2026-10-15'
+  sha256: 30ec2f9ba1e6e2b9a7c4b8e347581922fe9ca7db9fcae230ddbcfc740f7095e6
+  bytes: 877273
+  mime_type: text/html
+  file: dte-india-digital-thirst.html
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: wire-thane-amazon-protest
+  title: Thane locals protest against proposed Amazon data centre due to environmental concerns
+  issuer: The Wire
+  date: 2026-07-15
+  corpus: community
+  status: news
+  district: Thane
+  language: en
+  url: https://m.thewire.in/article/rights/thane-locals-protest-against-proposed-amazon-data-centre-due-to-environmental-concerns
+  found_query: Thane Amazon data centre protest water residents 2026
+  retrieved: '2026-10-15'
+  sha256: de1309495e4ea567917ac202c84bc18069780ec75591c4569473ecf0553e37a5
+  bytes: 111693
+  mime_type: text/html
+  file: wire-thane-amazon-protest.html
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: drishti-dc-opposition-mh
+  title: Data centre projects face opposition in Maharashtra (with Amazon's statement on water use)
+  issuer: Drishti IAS (current-affairs summary)
+  date: '2026-09-01'
+  corpus: community
+  status: news
+  district: Thane
+  language: en
+  url: https://www.drishtiias.com/state-pcs-current-affairs/data-centre-projects-face-opposition-in-maharashtra
+  found_query: Maharashtra data centre SOP water draft 2026
+  retrieved: '2026-10-15'
+  sha256: 14d648a7ec03f0253a2b9c92c465953aaa08863dce5597157ff7ed47ea2631c4
+  bytes: 245938
+  mime_type: text/html
+  file: drishti-dc-opposition-mh.html
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: change-org-save-thane
+  title: Save Thane from data centres (petition)
+  issuer: Change.org petition by Thane residents
+  date: 2026-07-01
+  corpus: community
+  status: news
+  district: Thane
+  language: en
+  url: https://www.change.org/savethanefromdatacentres
+  found_query: Thane Amazon data centre protest water residents 2026
+  retrieved: '2026-10-15'
+  sha256: fdc0b9694bd0ce8398e7a8036da5efd5a19ade856c75a345d0cb9a63a021b44c
+  bytes: 281198
+  mime_type: text/html
+  file: change-org-save-thane.html
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: wire-dc-flood-mangroves
+  title: Maharashtra's data centre race is headed for a flood-driven blackout; its mangroves hold the clue
+  issuer: The Wire
+  date: 2026-01-15
+  corpus: community
+  status: news
+  district: statewide
+  language: en
+  url: https://m.thewire.in/article/environment/maharashtras-data-centre-race-is-headed-for-a-flood-driven-blackout-its-mangroves-hold-the-clue
+  found_query: Navi Mumbai data centre mangroves residents concern Mahape Airoli
+  retrieved: '2026-10-15'
+  sha256: 269f9c3ed52f6a6bfaba40b920ab5f96bb085149c6063a08ba49bba2cc4f1595
+  bytes: 135153
+  mime_type: text/html
+  file: wire-dc-flood-mangroves.html
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: lcw-mahul-data-centres
+  title: Green data centres or carbon lock-in? Energy, water and environmental concerns in Mahul, Mumbai
+  issuer: Land Conflict Watch
+  date: 2026-01-01
+  corpus: community
+  status: news
+  district: Mumbai Suburban District
+  language: en
+  url: https://www.landconflictwatch.org/conflicts/green-data-centres-or-carbon-lock-in-energy-water-and-environmental-concerns-in-mahul-mumbai
+  found_query: Navi Mumbai data centre mangroves residents concern Mahape Airoli
+  retrieved: '2026-10-15'
+  sha256: ca3280e10978c8a6ae491d63b02b98e8358ccf905bce74c21810902245585df9
+  bytes: 99360
+  mime_type: text/html
+  file: lcw-mahul-data-centres.html
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'
+- id: fpj-navi-mumbai-mangroves
+  title: Navi Mumbai - environmental crisis surges after mangrove destruction, CRZ violations and wildlife safety
+    concerns
+  issuer: Free Press Journal
+  date: 2026-01-01
+  corpus: community
+  status: news
+  district: Thane
+  language: en
+  url: https://www.freepressjournal.in/amp/mumbai/navi-mumbai-environmental-crisis-surges-after-mangrove-destruction-crz-violations-and-wildlife-safety-concerns
+  found_query: Navi Mumbai data centre mangroves residents concern Mahape Airoli
+  retrieved: '2026-10-15'
+  sha256: c4ad1304eba3d160ec14a513cc2e8af7bb5597d4472e227dcf904957ebbd4624
+  bytes: 83069
+  mime_type: text/html
+  file: fpj-navi-mumbai-mangroves.html
+  found_by: web search by Claude Code for the team
+  found_on: '2026-10-15'
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_on: '2026-10-15'

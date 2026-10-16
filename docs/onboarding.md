@@ -391,9 +391,11 @@ python -m onboarding.pull johor <run_id>      # draft outputs -> regions/johor/ 
 python -m onboarding.publish johor            # after checkpoint B
 ```
 
-**Built so far (11 Oct), running locally.** The stage runner, stage 0,
-checkpoint A and stage 2; the other stages are in the plan and reported as "not
-built yet". `pull` and `publish` don't exist yet.
+**Built so far (15 Oct), running locally.** The stage runner, stage 0,
+checkpoint A, stages 2, 4, 5, 6, 8, 9a and 9b, and `pull`. The other stages are in
+the plan and reported as "not built yet"; `publish` doesn't exist yet. For
+Maharashtra, stages 4 to 9b take about 2½ minutes from a cached snapshot, most of
+it Earth Engine (9a).
 
 ```powershell
 python -m onboarding.run maharashtra                          # a new build; stops at checkpoint A
@@ -401,6 +403,7 @@ python -m onboarding.approve maharashtra recipe --by "Name"   # after reading re
 python -m onboarding.run maharashtra --resume                 # continue the stopped build
 python -m onboarding.run maharashtra --stage 2 --force        # one stage, ignoring the skip check
 python -m onboarding.run maharashtra --refresh-osm            # take a new OpenStreetMap snapshot
+python -m onboarding.pull maharashtra                         # draft pack files -> regions/maharashtra, to review as a diff
 ```
 
 Locally, downloads and draft pack files go to `.build/<region>/` and run records

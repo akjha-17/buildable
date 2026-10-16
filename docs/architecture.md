@@ -3,8 +3,9 @@
 > What runs where, what calls what, in what order, with which credentials, and
 > why. Written so a newcomer to agents and to Google Cloud can follow it, and so
 > Claude Code can build from it without guessing.
-> **Last updated:** 2026-10-13 · **Hackathon-scope decisions D34–D39 take
-> precedence where this file disagrees.** Decisions referenced as D1–D39 are in
+> **Last updated:** 2026-10-16 (phase 4: the brief and the agents built, §5) ·
+> **Hackathon-scope decisions D34–D39 take
+> precedence where this file disagrees.** Decisions referenced as D1–D41 are in
 > [decisions.md](decisions.md). New terms are explained in
 > [stack-primer.md](stack-primer.md). Screen-by-screen detail is in
 > [screens.md](screens.md). Every agent in depth: [agents.md](agents.md). How the
@@ -232,7 +233,8 @@ sequenceDiagram
 stateDiagram-v2
   [*] --> draft
   draft --> screening: Start
-  screening --> reviewing: funnel written
+  screening --> screened: funnel written
+  screened --> reviewing: AI review starts
   screening --> no_candidates: nothing survives the rules
   reviewing --> reviewing: a site is retried
   reviewing --> awaiting_decision: every shortlisted site has a verdict or failed
@@ -270,6 +272,32 @@ Same inputs → same output, every time. This is unit-tested.
 ---
 
 ## 5. Agents at run time
+
+> **Built 15 Oct (phase 4), and where the build differs from the design below.**
+> The tree below runs end to end on real models: `app/agents/pipeline.py` (agents,
+> instructions, the code check), `app/agents/tools/` (site, search, live),
+> `app/runs/review.py` (the orchestrator: events, usage, verdicts in Firestore).
+> - **Models** are called on Vertex AI by name with the process's own identity
+>   (ADC on a laptop, the service account on Cloud Run); there is no API key.
+>   Flash is `gemini-3.8-flash`; Pro is `gemini-3.1-pro-preview` (no id without
+>   `-preview` exists yet). Both are set in `app/agents/__init__.py`.
+> - **Thinking effort per step:** specialists and formatters `low`, adjudicator
+>   `medium`, critic default. It halved the first review's time and cut its cost
+>   by a third.
+> - **Retries:** every model call retries a busy (429) or failing (5xx) Vertex AI
+>   about 2, 4, 8, 16, 32 s apart (`retry_options()`); without it one 429 failed
+>   a whole site when three ran at once.
+> - **Instructions are Python functions** reading session state, not
+>   `{placeholders}`: the ADK version we use (2.12) can't fill an optional key.
+> - **The critic** sees code's facts (rule results, flags, area, water, nearest
+>   substation by name) as evidence beside the cited passages, raises at most 3
+>   objections, only material ones, and approves in the last round unless a
+>   material problem remains.
+> - **The code check** (D26) also refuses a reason that judges a site by
+>   opposition (framing rule 1), and accepts a number when the passage the same
+>   reason cites contains it. Tested without a model: `tests/test_citation_check.py`.
+> - **Not built yet:** consults (D25), `heat_days` (heat facts reach the agents
+>   through `site_facts`), `region_gaps` records, the MCP geo server (§6.4).
 
 ### 5.1 The shape for one site
 
@@ -376,8 +404,8 @@ records "critic did not approve" with the open objections.
 
 ### 5.6 The orchestrator: turning ADK events into product events
 
-`app/runs/orchestrator.py` is the only place that talks to both ADK and
-Firestore:
+`app/runs/review.py` (built 15 Oct; planned as `orchestrator.py`) is the only
+place that talks to both ADK and Firestore:
 
 ```python
 # sketch — check ADK class names against the current docs before copying
@@ -449,6 +477,16 @@ Engine API) on the region's data store for that corpus, and add a filter from th
 session: `region = <r> AND district: ANY("<site district>", "statewide")`. They
 return up to 5 passages: `{doc_id, title, issuer, status, date, language, url,
 passage}`. Metadata fields must be marked filterable in each data store's schema.
+
+**As built (15 Oct):** one data store per region (`maharashtra-docs`) holds all
+three corpora, told apart by a `corpus` field; the filter is
+`corpus: ANY("water") AND district: ANY("<district>", "statewide")`. The layout
+parser splits documents into passages of about 500 tokens, and the search app
+(`maharashtra-search`) is on the **Enterprise** edition, which is what returns
+passages (chunks) rather than whole documents. A passage's id is
+`<doc id>#c<N>`, which is what the agents cite. Each specialist gets 6 searches
+per site; past that the tool says "budget reached" and the agent writes up what it
+has. Loaded by `python -m onboarding.corpus <region>` (runbook §6c).
 
 ### 6.3 Live and consult tools (D25, D28)
 
@@ -730,9 +768,12 @@ the sample run requires `Authorization: Bearer <Firebase ID token>`, verified wi
 | `GET /regions/{r}/layers/{layer}` | — | `[{h3, value}]` | Cached, gzip |
 | `GET /regions/{r}/build` | — | `build_report.json` | The "How this region was built" drawer (D24) |
 | `GET /regions/{r}/preview` | `lat, lon, max_distance_km, min_area_ha` | `{count, covered_fraction}` | Instant |
-| `POST /brief/turn` | `{run_id?, message}` | `{run_id, brief, field_sources, assistant_message, clarify[], pin, region}` | Creates the draft run on the first turn |
-| `POST /runs/{id}/start` | `{options?: {live_check}}` | `202 {status}` | Funnel, then background review |
-| `POST /runs/{id}/sites/{sid}/review` | — | `202` | Retry, or "review this site too" |
+| `POST /runs` | `{brief, region?}` | The draft run | **Built 15 Oct.** A brief given directly (the map pin or a form); refuses a place outside the pack. `/brief/turn` will create runs the same way |
+| `GET /runs/{id}` | `after` (last event number) | `{run, events}` with only the new events | **Built 15 Oct.** The run document carries the stage strip (`stages`) and the funnel counts |
+| `GET /runs/{id}/sites`, `GET /runs/{id}/sites/{sid}` | — | Site records | **Built 15 Oct.** Every candidate, whatever its fate in the funnel |
+| `POST /brief/turn` | `{run_id?, message}` | `{run_id, brief, field_sources, assistant_message, clarify[], missing[], ready, pin, region}` | **Built 15 Oct.** Creates the draft run on the first turn; one Flash call per turn (2–10 s), then code geocodes and checks the pack |
+| `POST /runs/{id}/start` | `{options?: {live_check}}` | `202 {status}` | **Built 15 Oct.** Funnel, then the background review (`?review=false` stops at `screened`); the run ends `awaiting_decision`. The `options` body isn't read yet: the live check is always on (D28) |
+| `POST /runs/{id}/sites/{sid}/review` | — | `202` | **Built 15 Oct.** Retry, or "review this site too" |
 | `POST /runs/{id}/sites/{sid}/decision` | `{decision, reason?}` | `{ok}` | Reason required when it differs from the AI verdict |
 | `POST /runs/{id}/sites/{sid}/memo` | — | `{html}` | Approved sites only |
 | `POST /runs/{id}/whynot` | `{a, b}` | `{metric, gap, swap_at, explanation}` | Code computes, Gemini explains |
@@ -934,9 +975,9 @@ Gemini unless a regional endpoint is needed.
 | Logs | Structured JSON to stdout (`severity`, `message`, `run_id`, `site_id`); Cloud Logging collects them |
 | Product-level trace | Firestore events: what the Pipeline screen shows and what "Ask about this run" reads |
 | Developer trace | `adk web` locally; optional OpenTelemetry export to Cloud Trace |
-| Cost per run | Sum `usage_metadata` tokens per run into `runs/{id}.usage`; shown on Pipeline and in the deck |
+| Cost per run | Sum `usage_metadata` tokens per run into `runs/{id}.usage`; shown on Pipeline and in the deck. **Measured 16 Oct** (Navi Mumbai, 80 km, 200 MW, hybrid, recycled; run `20261015-e6e013`): 5 sites in 781 s, 159 model calls, 1.14 M tokens in and 0.16 M out, **$3.19** (about $0.64 a site); the critic approved 3 of 5 and left real evidence objections open on the other 2. Prices: Flash $1.50 / $7.50 and Pro $2 / $12 per million tokens in / out (billing catalogue, 15 Oct) |
 | Guardrails | Review budget ≤ 5 sites, ≤ 3 in parallel, ≤ 3 critic rounds, a token cap per run, the budget alert |
-| Gemini 429s | Retries with backoff in the client; the semaphore keeps load steady |
+| Gemini 429s | Retries with backoff on every model call (`app/agents/__init__.py`, built 15 Oct after a 429 failed a site); the semaphore keeps load steady |
 | Search finds nothing | Agents must say "no evidence found"; the critic checks it |
 | A site's review fails | Event `error`, site review status `failed`, "Retry" on Pipeline |
 | Cold starts | `--min-instances 1` during judging and the finale |
@@ -993,26 +1034,31 @@ siting/
 ├── docs/                 architecture, decisions, screens, stack-primer, plan-to-oct4, build-plan, ...
 ├── regions/maharashtra/  region pack (§8.1): + parcels.geojson, parcel_facts.json, layers/, assumptions.yaml; − candidates.csv
 ├── onboarding/
-│   ├── run.py            stage runner (built: stages 0, A, 2)
+│   ├── run.py            stage runner (built: stages 0, A, 2, 4, 5, 6, 8, 9)
 │   ├── approve.py        sign a checkpoint; approvals.py keeps regions/<name>/approvals.yaml
-│   ├── stages/           s00_define, cp_recipe, s02_boundary; then s01_scout … s08_parcels, s09a_surfaces, s09b_parcel_facts, s10_layers … s13_publish
-│   ├── adapters/         osm_extract, ee_export, wdpa, file, document_table, geocode, fetch
-│   └── agents/           scout.py, document_collector.py, tools.py (web_search, fetch_page, propose_*), query_plan.py
+│   ├── stages/           built: s00_define, cp_recipe, s02_boundary, s04_protected (+ zones), s06_grid, s08_parcels, s09_facts; planned: s01_scout, s07_documents, s10_layers … s13_publish
+│   ├── adapters/         built: osm_extract, earth_engine
+│   ├── geo.py            projections, GeoJSON in and out
+│   ├── pull.py           draft pack files → regions/<name>/ for review
+│   ├── fetch_sources.py  fetch approved documents, record hash and size in sources.yaml
+│   ├── corpus.py         approved documents → private bucket → Vertex AI Search
+│   └── agents/           planned: scout.py, document_collector.py, tools.py, query_plan.py
 ├── app/
 │   ├── main.py           FastAPI app, routes under /api
-│   ├── auth.py           Firebase ID token check
+│   ├── auth.py           Firebase ID token check (or the local user with SITING_LOCAL_ADMIN=1)
+│   ├── geocode.py        Google Geocoding, key from Secret Manager
 │   ├── models.py         Brief, SiteRecord, RunEvent, pack contract
-│   ├── regions.py        loads published packs; spatial index
-│   ├── api/              onboarding.py (built); brief.py, runs.py, regions.py, decisions.py
-│   ├── screening/        CODE ONLY, no model calls: funnel.py, rules.py, pareto.py, demand.py, ee_client.py
-│   ├── agents/           water.py, policy.py, community.py, adjudicator.py, critic.py, check.py (citation_check), pipeline.py
-│   │   └── tools/        geo.py, search.py, live.py (news_since_pack), consult.py
-│   ├── runs/             orchestrator.py (start, background review, events, usage)
-│   └── store.py          run records: RunStore, a local file store now, Firestore later (D30)
+│   ├── regions.py        loads packs (published only, unless drafts are allowed); spatial index
+│   ├── api/              built: onboarding.py, runs.py, brief.py; planned: regions.py, decisions.py
+│   ├── screening/        CODE ONLY, no model calls: funnel.py, rules.py, pareto.py, ee_client.py
+│   ├── agents/           pipeline.py (agents, instructions, the code check), schemas.py; __init__.py (models, retries)
+│   │   └── tools/        site.py (site_facts, water_*, power, precedents_near), search.py, live.py (news_since_pack); planned: consult.py
+│   ├── runs/             service.py (create, screen), review.py (background review, events, usage), brief.py, store.py (Firestore / memory)
+│   └── store.py          onboarding run records: a local file store now, Firestore later (D30)
 ├── geo_mcp/server.py     MCP server over app/agents/tools/geo.py
 ├── web/                  React + Vite app; web/dist is what Hosting serves
 ├── eval/                 cases.jsonl, faults.jsonl, run_eval.py
-├── tests/                known answers, funnel, API
+├── tests/                known answers, pack stages, funnel, brief, runs API, the code check
 ├── firebase.json, firestore.rules, Dockerfile, requirements*.txt
 ```
 

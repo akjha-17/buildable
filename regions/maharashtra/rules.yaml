@@ -1,0 +1,119 @@
+# Stage-1 rules, flags and stage-2 measures for Maharashtra.
+#
+# Drafted 15 Oct 2026 from CLAUDE.md §3 and decisions D37, D40, D41 (stage 11 is a
+# person's job; a person reviews this file at checkpoint B). Every rule names the
+# parcel fact it reads (app/screening/rules.py turns parcel_facts.json into these
+# names) and the source it rests on. Thresholds live here, never in the pack's
+# facts, so they can change without rebuilding the pack (D2).
+
+rules:                          # stage 1: any failure excludes the site
+  - id: R1
+    question: allowed
+    label: Inside a protected area
+    fact: protected_area_share  # share of the parcel inside a park, sanctuary or international designation
+    excludes_if: { above: 0 }
+    source: >-
+      Wildlife (Protection) Act 1972 (national parks and sanctuaries, from OpenStreetMap);
+      WDPA international designations in recipe.yaml. Shapes are screening grade: verify any
+      hit with the forest department.
+  - id: R2
+    question: allowed
+    label: Inside a notified eco-sensitive zone
+    fact: zone_share
+    excludes_if: { above: 0 }
+    source: >-
+      Our conservative screening choice, not the law: notified zones regulate construction
+      rather than ban it, so development here would need approval from the zone's monitoring
+      committee. Zone shapes from OpenStreetMap, not checked against the gazette (D37).
+  - id: R3
+    question: allowed
+    label: Mangroves within 50 m
+    fact: mangrove_within_50m
+    excludes_if: { is: true }
+    source: >-
+      Bombay High Court, 2018: all mangroves are forest, with a 50 m no-construction buffer.
+      Satellite mangrove mapping (ESA WorldCover) is only moderately accurate: excluded, verify
+      on the ground.
+  - id: R4
+    question: safe
+    label: Flooded twice or more in the satellite record
+    fact: flood_events
+    excludes_if: { at_least: 2 }
+    source: >-
+      Global Flood Database, 2000-2018 (permanent water excluded). Decided 15 Oct (open question
+      #12): only repeated flooding is a hard rule, because one mapped event can be a misread pixel
+      at a creek's edge. 22 of 1,393 parcels were flooded twice or more; a single flood is compared
+      in stage 2 instead.
+  - id: R5
+    question: power
+    label: Grid farther than your maximum
+    fact: grid_km
+    excludes_if: { above: brief.max_grid_distance_km }
+    only_if_brief_sets: max_grid_distance_km
+    source: Your brief. Applies only when you set a maximum distance to the grid.
+
+flags:                          # shown and passed to the agents; never exclude
+  - id: forest_land
+    question: allowed
+    label: On recorded forest land
+    fact: forest_land_share
+    when: { above: 0 }
+    for: policy
+    source: WDPA Reserve and Protected Forests (D40). Building here needs forest clearance.
+  - id: tree_cover
+    question: allowed
+    label: Substantial tree cover
+    fact: tree_share
+    when: { at_least: 0.25 }    # proposed 15 Oct: confirm
+    for: policy
+    source: ESA WorldCover tree class. May need forest clearance and Forest Rights Act consent.
+  - id: eco_sensitive_area
+    question: allowed
+    label: Inside an eco-sensitive area
+    fact: eco_sensitive_areas
+    when: { not_empty: true }
+    for: policy
+    source: >-
+      WDPA eco-sensitive areas (D41): Dahanu, Matheran and Mahabaleshwar-Panchgani are notified;
+      the Western Ghats area is a draft, and its village list decides.
+  - id: near_protected_area
+    question: allowed
+    label: Within 10 km of a protected area
+    fact: protected_area_km
+    when: { at_most: 10 }
+    for: policy
+    source: Older national guidance used 10 km where no zone is notified (CLAUDE.md §3).
+
+measures:                       # stage 2: compared, never added up
+  - id: water_2050
+    question: water
+    label: Water stress in 2050
+    fact: water_2050
+    better: lower
+    tolerance: 0.02             # differences smaller than this are ties
+  - id: water_today
+    question: water
+    label: Water stress today
+    fact: water_today
+    better: lower
+    tolerance: 0.02
+  - id: grid_km
+    question: power
+    label: Distance to a 220 kV+ substation
+    fact: grid_km
+    better: lower
+    tolerance: 0.5
+  - id: substations_10km
+    question: power
+    label: 220 kV+ substations within 10 km
+    fact: substations_10km
+    better: higher
+    tolerance: 0
+  - id: flood_events
+    question: safe
+    label: Mapped floods, 2000-2018
+    fact: flood_events
+    better: lower
+    tolerance: 0
+
+default_priorities: [water_2050, grid_km, water_today, substations_10km]

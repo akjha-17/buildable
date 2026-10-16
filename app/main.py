@@ -1,7 +1,7 @@
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import onboarding
+from app.api import brief, onboarding, runs
 from app.regions import DEFAULT_REGION, load_region
 from app.screening.ee_client import point_check
 
@@ -53,4 +53,6 @@ def screen_point(
 
 
 api.include_router(onboarding.router)
+api.include_router(runs.router)
+api.include_router(brief.router)
 app.include_router(api)

@@ -6,7 +6,9 @@
 > [decisions.md](decisions.md); the wiring is in [architecture.md](architecture.md)
 > §5–§7. New terms: [stack-primer.md](stack-primer.md).
 > **Written:** 2026-10-07. **Updated 2026-10-13:** stage 5 has no human check of
-> zone shapes for the hackathon (D37).
+> zone shapes for the hackathon (D37). **Updated 2026-10-16:** the run-time agents
+> are built (§4.9 shows the limits as built; what differs from this design is
+> listed at the top of architecture §5). The build-time agents (§3) are not built yet.
 
 **Contents**
 1. [What counts as an agent](#1-what-counts-as-an-agent)
@@ -491,12 +493,14 @@ and recording its hash. Results are passages with `reviewed: false`.
 
 | Item | Limit |
 |---|---|
-| Searches per specialist | 6 |
-| Live checks per agent | 2 |
-| Consults | 2 per round, 4 per site |
-| Critic rounds | 3 |
-| Tokens | Cap per site in config; set it from the first traces |
-| Sites at once | 3 (D11) |
+| Searches per specialist | 6 (built: the tool says "budget reached" past it) |
+| Live checks per agent | 2 (built) |
+| Consults | 2 per round, 4 per site (not built yet) |
+| Critic rounds | 3 (built); at most 3 objections a round, material problems only |
+| Thinking effort | Specialists and formatters `low`, adjudicator `medium`, critic default (built) |
+| Retries | A busy (429) or failing (5xx) model call is retried about 2, 4, 8, 16, 32 s apart (built) |
+| Tokens | No cap yet. Measured: see architecture §13 |
+| Sites at once | 3 (D11, built) |
 
 ---
 

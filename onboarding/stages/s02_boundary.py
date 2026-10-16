@@ -14,6 +14,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from onboarding import geo
 from onboarding.adapters import osm_extract
 from onboarding.stages.base import StageContext, StageResult
 
@@ -113,7 +114,7 @@ def run(ctx: StageContext) -> StageResult:
                 "area_km2": area_km2,
                 "vertices": _vertices(outline),
                 "bbox": {"south": south, "west": west, "north": north, "east": east},
-                "crs_m": _utm_epsg(outline.centroid.x, outline.centroid.y),
+                "crs_m": geo.utm_epsg(outline.centroid.x, outline.centroid.y),
             },
             "districts": {"count": len(districts), "names": [d.label for d in districts]},
             "extract_covers_region": zone,
@@ -243,12 +244,6 @@ def _area_km2(geometry: Any) -> float:
 def _vertices(geometry: Any) -> int:
     polygons = getattr(geometry, "geoms", [geometry])
     return sum(len(p.exterior.coords) + sum(len(r.coords) for r in p.interiors) for p in polygons)
-
-
-def _utm_epsg(lon: float, lat: float) -> str:
-    """The UTM zone around the region's centre: a metric grid for distances and buffers."""
-    zone = int((lon + 180) // 6) + 1
-    return f"EPSG:{(32600 if lat >= 0 else 32700) + zone}"
 
 
 def _day(timestamp: str | None) -> str:

@@ -151,6 +151,62 @@ class BoundarySource(BaseModel):
     expected_districts: int | None = None
 
 
+def _tags(values: list[str]) -> list[tuple[str, str]]:
+    """["landuse=industrial"] -> [("landuse", "industrial")], the form the OpenStreetMap reader takes."""
+    pairs = []
+    for value in values:
+        key, sep, tag_value = value.partition("=")
+        if not sep or not key or not tag_value:
+            raise ValueError(f"'{value}' is not a key=value tag")
+        pairs.append((key.strip(), tag_value.strip()))
+    return pairs
+
+
+class ProtectedAreasSource(BaseModel):
+    """Stages 4 and 5: parks, sanctuaries and zones from the snapshot; international designations from WDPA."""
+
+    osm_tags: list[str] = ["boundary=protected_area", "boundary=national_park", "leisure=nature_reserve"]
+    wdpa_designations: list[str] = []  # WDPA DESIG_ENG values that count as protected areas (rule R1)
+    margin_km: float = 25  # also keep areas just across the border, for distances
+
+    @property
+    def tags(self) -> list[tuple[str, str]]:
+        return _tags(self.osm_tags)
+
+
+class SubstationsSource(BaseModel):
+    """Stage 6: existing substations from the snapshot."""
+
+    min_voltage_kv: float = 220
+    margin_km: float = 25  # a parcel near the border may be fed from the next state
+
+
+class ParcelsSource(BaseModel):
+    """Stage 8: industrial land from the snapshot."""
+
+    osm_tags: list[str] = ["landuse=industrial"]
+    min_area_ha: float = 5  # smaller merged plots are slivers, not data-centre sites
+
+    @property
+    def tags(self) -> list[tuple[str, str]]:
+        return _tags(self.osm_tags)
+
+
+class EarthEngineSource(BaseModel):
+    """Stage 9a: the Earth Engine datasets read for every parcel."""
+
+    water_baseline: str = "WRI/Aqueduct_Water_Risk/V4/baseline_annual"
+    water_future: str = "WRI/Aqueduct_Water_Risk/V4/future_annual"
+    water_2050_column: str = "bau50_ws_x_r"  # business as usual, 2050, water stress, raw ratio
+    floods: str = "GLOBAL_FLOOD_DB/MODIS_EVENTS/V1"
+    land_cover: str = "ESA/WorldCover/v200"
+    mangrove_class: int = 95
+    tree_class: int = 10
+    mangrove_buffer_m: float = 50  # rule R3
+    wdpa: str = "WCMC/WDPA/current/polygons"
+    chunk: int = 200  # parcels per request
+
+
 class Recipe(BaseModel):
     """regions/<name>/recipe.yaml: which source each stage uses.
 
@@ -162,6 +218,17 @@ class Recipe(BaseModel):
 
     osm: OsmSource
     boundary: BoundarySource
+    protected_areas: ProtectedAreasSource | None = None
+    substations: SubstationsSource | None = None
+    parcels: ParcelsSource | None = None
+    earth_engine: EarthEngineSource | None = None
+
+    def section(self, name: str):
+        """A typed section a stage needs, or a clear error saying the recipe lacks it."""
+        value = getattr(self, name)
+        if value is None:
+            raise ValueError(f"The recipe has no `{name}` section, which this stage reads")
+        return value
 
 
 class Approval(BaseModel):
@@ -170,3 +237,176 @@ class Approval(BaseModel):
     by: str
     on: datetime
     sha256: str  # of the file as approved; an edit after approval voids it
+
+
+# ---- The siting run -------------------------------------------------------------
+
+
+class Anchor(BaseModel):
+    name: str  # from the model
+    lat: float | None = None  # set by code (geocoding), never by the model
+    lon: float | None = None
+
+
+Cooling = Literal["evaporative", "hybrid", "closed_loop", "compare"]
+
+
+class Brief(BaseModel):
+    """What the user needs (CLAUDE.md §7). Anything ambiguous stays None and becomes a question."""
+
+    region: str | None = None  # set by code: the published pack containing the pin
+    anchor: Anchor | None = None
+    max_distance_km: float | None = Field(None, gt=0, le=500)
+    capacity_mw: float | None = Field(None, gt=0)
+    online_year: int | None = None
+    min_area_ha: float | None = Field(None, ge=0)
+    cooling: Cooling | None = None
+    water_source: Literal["municipal", "recycled", "compare"] | None = None
+    no_potable_water_for_cooling: bool | None = None
+    max_grid_distance_km: float | None = Field(None, gt=0)  # rule R5, only if the user states it
+    priorities: list[str] | None = None  # stage-2 order; None = the region's default
+    horizon_year: int = 2050
+    heat_threshold_c: float = 29.4
+    review_budget: int = Field(5, ge=1, le=10)
+    clarify: list[str] = Field(default_factory=list)
+
+    def missing(self) -> list[str]:
+        """Required fields still unset, in the order the user would be asked."""
+        required = {
+            "anchor": self.anchor and self.anchor.lat is not None,
+            "max_distance_km": self.max_distance_km,
+            "capacity_mw": self.capacity_mw,
+            "online_year": self.online_year,
+            "min_area_ha": self.min_area_ha,
+            "cooling": self.cooling,
+        }
+        return [name for name, value in required.items() if value in (None, False)]
+
+
+Condition = dict[str, Any]  # {"above": 0}, {"at_least": 1}, {"is": true}, {"not_empty": true}
+
+
+class RuleSpec(BaseModel):
+    """One entry of rules.yaml's `rules`: a hard exclusion (stage 1)."""
+
+    id: str
+    question: str
+    label: str
+    fact: str
+    excludes_if: Condition
+    source: str
+    only_if_brief_sets: str | None = None
+
+
+class FlagSpec(BaseModel):
+    id: str
+    question: str
+    label: str
+    fact: str
+    when: Condition
+    source: str
+    for_agent: str | None = Field(None, alias="for")
+
+
+class MeasureSpec(BaseModel):
+    id: str
+    question: str
+    label: str
+    fact: str
+    better: Literal["lower", "higher"]
+    tolerance: float = 0
+
+
+class RulesFile(BaseModel):
+    """regions/<name>/rules.yaml."""
+
+    rules: list[RuleSpec]
+    flags: list[FlagSpec] = Field(default_factory=list)
+    measures: list[MeasureSpec]
+    default_priorities: list[str]
+
+
+FunnelState = Literal["excluded", "dropped", "tradeoff", "shortlist"]
+
+
+class Check(BaseModel):
+    rule: str
+    label: str
+    passed: bool
+    value: Any = None
+    unit: str | None = None
+    threshold: Any = None
+
+
+class Flag(BaseModel):
+    id: str
+    label: str
+    value: Any = None
+    detail: list[str] = Field(default_factory=list)
+    source: str
+
+
+class SiteRecord(BaseModel):
+    """A candidate in a run: the site record (CLAUDE.md §7) plus the run's own fields.
+
+    Deterministic fields are written only by the funnel. The agents' fields
+    (water_supply onwards) stay empty until the review writes them.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    id: str  # "S-07": short, for people
+    parcel_id: str
+    name: str
+    lat: float
+    lon: float
+    source: str  # the parcel's OpenStreetMap URL
+    area_ha: float
+    district: str | None = None
+    estate: str | None = None
+    distance_km: float  # from the brief's anchor
+    funnel_state: FunnelState
+    rank: int | None = None  # within the trade-off set
+    exclusions: dict[str, Any]
+    water: dict[str, Any]
+    hazards: dict[str, Any]
+    power: dict[str, Any]
+    flags: list[Flag] = Field(default_factory=list)
+    facts: dict[str, Any] = Field(default_factory=dict)
+    resilience: dict[str, Any] = Field(default_factory=dict)
+    water_supply: list[dict] = Field(default_factory=list)
+    policy: list[dict] = Field(default_factory=list)
+    concerns: list[dict] = Field(default_factory=list)
+    commitments: list[dict] = Field(default_factory=list)
+    conflicts: list[dict] = Field(default_factory=list)
+    verdict: Literal["advance", "conditional", "do_not_advance"] | None = None
+    verdict_reasons: list[str] = Field(default_factory=list)
+    confidence: Literal["low", "medium", "high"] | None = None
+    open_questions: list[str] = Field(default_factory=list)
+    review: dict[str, Any] = Field(default_factory=dict)  # status, critic rounds
+    provenance: dict[str, Any] = Field(default_factory=dict)
+
+
+RunState = Literal["draft", "screening", "screened", "reviewing", "awaiting_decision", "done", "no_candidates", "failed"]
+
+
+class SitingRun(BaseModel):
+    """runs/{runId}: one brief and what became of it. Its sites and events are sub-collections."""
+
+    id: str
+    owner: str  # the signed-in user's uid; "local" on a developer's machine
+    owner_name: str | None = None
+    region: str
+    region_version: int | None = None
+    status: RunState = "draft"
+    brief: Brief
+    brief_messages: list[dict] = Field(default_factory=list)  # the Brief screen's conversation
+    field_sources: dict[str, str] = Field(default_factory=dict)  # user | answered | default | fixed, per field
+    stages: list[StageRecord] = Field(default_factory=list)  # Brief · Find candidates · Rules · Measurements · AI review · Your decision
+    funnel: dict[str, Any] = Field(default_factory=dict)
+    review_progress: dict[str, int] = Field(default_factory=dict)
+    usage: dict[str, float] = Field(default_factory=dict)  # model calls, tokens, estimated cost
+    options: dict[str, Any] = Field(default_factory=lambda: {"live_check": True})
+    is_sample: bool = False
+    created_at: datetime = Field(default_factory=now)
+    updated_at: datetime = Field(default_factory=now)

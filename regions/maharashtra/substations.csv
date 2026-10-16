@@ -1,0 +1,395 @@
+id,name,voltage_kv,voltages_kv,operator,lat,lon,located_by,in_region,source_url
+w1020113401,Mapusa Sub Station,400,400;220,,15.64042,73.819241,centre of the mapped area,False,https://www.openstreetmap.org/way/1020113401
+w1150668603,Panvel TSS,220,220,,18.986163,73.124872,centre of the mapped area,True,https://www.openstreetmap.org/way/1150668603
+w1192565046,Aques,220,220;110,KPTCL,16.106144,74.529002,centre of the mapped area,False,https://www.openstreetmap.org/way/1192565046
+w1217706172,Wayphale,220,220,,17.200056,74.73678,centre of the mapped area,True,https://www.openstreetmap.org/way/1217706172
+w1300682937,Kanagala,220,220;110,KPTCL,16.349277,74.429545,centre of the mapped area,False,https://www.openstreetmap.org/way/1300682937
+w1301722588,Nimbarga,220,220;110,KPTCL,17.358726,76.609963,centre of the mapped area,False,https://www.openstreetmap.org/way/1301722588
+w1302818828,ONGC Panvel,220,220,,18.979286,73.131114,centre of the mapped area,True,https://www.openstreetmap.org/way/1302818828
+w1305536684,Chinchli Traction,220,220,SWR,16.563894,74.852658,centre of the mapped area,False,https://www.openstreetmap.org/way/1305536684
+w1305580230,Kakamari Ravi Urja,220,220,,16.836548,75.314925,centre of the mapped area,False,https://www.openstreetmap.org/way/1305580230
+w1370423286,Gudgaon,220,220,,21.655681,77.712329,centre of the mapped area,False,https://www.openstreetmap.org/way/1370423286
+w1374667200,Sarangapur,220,220,,18.695199,78.038952,centre of the mapped area,False,https://www.openstreetmap.org/way/1374667200
+w1374672642,Kalambani TSS,220,220,,17.768811,73.420062,centre of the mapped area,True,https://www.openstreetmap.org/way/1374672642
+w138292653,Belgaum,220,220;110,KPTCL,15.90563,74.529817,centre of the mapped area,False,https://www.openstreetmap.org/way/138292653
+w140460706,Dhule,400,400;220;132,,20.932893,74.813601,centre of the mapped area,True,https://www.openstreetmap.org/way/140460706
+w140465705,Amalner II,220,220,,21.037737,75.088972,centre of the mapped area,True,https://www.openstreetmap.org/way/140465705
+w140469199,Chalisgaon,220,220;132,,20.445687,74.980682,centre of the mapped area,True,https://www.openstreetmap.org/way/140469199
+w140527501,Chitegaon,220,220,,19.724918,75.283288,centre of the mapped area,True,https://www.openstreetmap.org/way/140527501
+w140527511,Aurangabad IV,400,400;220,,19.850719,75.201438,centre of the mapped area,True,https://www.openstreetmap.org/way/140527511
+w140527556,Savangi,220,220;132,,19.952065,75.340102,centre of the mapped area,True,https://www.openstreetmap.org/way/140527556
+w140527585,220kV Padegaon Sub-Station,220,220;132,MSETCL,19.891749,75.287963,centre of the mapped area,True,https://www.openstreetmap.org/way/140527585
+w140578644,Jalna II,220,220;132,,19.858326,75.844126,centre of the mapped area,True,https://www.openstreetmap.org/way/140578644
+w140588056,220/132/33 kV Pusad,220,220;132;33,,19.895878,77.551932,centre of the mapped area,True,https://www.openstreetmap.org/way/140588056
+w141414179,Ukai Hydro,220,220;66,,21.247787,73.5866,centre of the mapped area,False,https://www.openstreetmap.org/way/141414179
+w141414180,Ukai Thermal,400,400;220,,21.211031,73.554064,centre of the mapped area,False,https://www.openstreetmap.org/way/141414180
+w1451714463,Varkute solar,220,220,,17.559555,74.811305,centre of the mapped area,True,https://www.openstreetmap.org/way/1451714463
+w1461639044,33/11 KV Junnar Substation,3300011,3300011,,19.205543,73.867161,centre of the mapped area,True,https://www.openstreetmap.org/way/1461639044
+w146235146,Vapi,400,400;220,,20.386198,73.0227,centre of the mapped area,False,https://www.openstreetmap.org/way/146235146
+w146252188,Vapi,220,220,,20.386257,72.91406,centre of the mapped area,False,https://www.openstreetmap.org/way/146252188
+w1462662082,Kawant,220,220;132;66,,22.092505,74.044705,centre of the mapped area,False,https://www.openstreetmap.org/way/1462662082
+w1467277883,Vadi Bhesrot,220,220;66,,21.254687,73.553538,centre of the mapped area,False,https://www.openstreetmap.org/way/1467277883
+w1467277892,Ukai,220,220;66,,21.237911,73.585294,centre of the mapped area,False,https://www.openstreetmap.org/way/1467277892
+w1467465356,Virpur,220,220;66,,21.120512,73.454721,centre of the mapped area,False,https://www.openstreetmap.org/way/1467465356
+w1467558633,Loni Deokar,220,220,,18.181822,74.913492,centre of the mapped area,True,https://www.openstreetmap.org/way/1467558633
+w1467587616,Malkapur,220,220,,20.928023,76.200922,centre of the mapped area,True,https://www.openstreetmap.org/way/1467587616
+w1467597162,CPRI Shilapur,220,220,,20.025895,73.895518,centre of the mapped area,True,https://www.openstreetmap.org/way/1467597162
+w1467597181,Bambhori,220,220,,21.029354,75.442,centre of the mapped area,True,https://www.openstreetmap.org/way/1467597181
+w1467608814,Karanja,220,220,,21.120128,78.502073,centre of the mapped area,True,https://www.openstreetmap.org/way/1467608814
+w1467671353,Karjat,400,400,,18.448853,74.745057,centre of the mapped area,True,https://www.openstreetmap.org/way/1467671353
+w1468982350,TP Surya Rohilagad,220,220,,19.671039,75.633511,centre of the mapped area,True,https://www.openstreetmap.org/way/1468982350
+w1469075747,Shirsai TSS,220,220,,18.305377,74.572323,centre of the mapped area,True,https://www.openstreetmap.org/way/1469075747
+w1469075748,Shirsuphal,220,220,,18.320014,74.56917,centre of the mapped area,True,https://www.openstreetmap.org/way/1469075748
+w1469246545,Wada,220,220,,19.638747,73.129411,centre of the mapped area,True,https://www.openstreetmap.org/way/1469246545
+w1469502327,Anjangaon,220,220,,21.11031,77.314999,centre of the mapped area,True,https://www.openstreetmap.org/way/1469502327
+w147256192,220/132/22 kV Lonand,220,220;132;22,MSETCL,18.045765,74.196708,centre of the mapped area,True,https://www.openstreetmap.org/way/147256192
+w1480658872,KallamPS,400,400,,18.623665,75.871879,centre of the mapped area,True,https://www.openstreetmap.org/way/1480658872
+w1480683557,Ratnagiri CCPP,400,400,,17.559095,73.168059,centre of the mapped area,True,https://www.openstreetmap.org/way/1480683557
+w1481017152,Navi Mumbai,400,400;220,,19.017782,73.12185,centre of the mapped area,True,https://www.openstreetmap.org/way/1481017152
+w1481032675,Manjarsumbha,220,220,,18.825719,75.74732,centre of the mapped area,True,https://www.openstreetmap.org/way/1481032675
+w1481049950,Jalkot,220,220,,18.590921,77.209559,centre of the mapped area,True,https://www.openstreetmap.org/way/1481049950
+w1481693820,Palava,220,220,,19.163121,73.091887,centre of the mapped area,True,https://www.openstreetmap.org/way/1481693820
+w1481968531,Ghatgar HPP,220,220,,19.533257,73.649339,centre of the mapped area,True,https://www.openstreetmap.org/way/1481968531
+w1481996626,Bhandup,220,220,,19.158703,72.939206,centre of the mapped area,True,https://www.openstreetmap.org/way/1481996626
+w1481998555,Chembur,220,220,,19.046767,72.910226,centre of the mapped area,True,https://www.openstreetmap.org/way/1481998555
+w1482006689,Kekatnimbhora,220,220,,20.802831,75.700168,centre of the mapped area,True,https://www.openstreetmap.org/way/1482006689
+w1482008146,Shendra GIS,220,220,,19.875039,75.52651,centre of the mapped area,True,https://www.openstreetmap.org/way/1482008146
+w1482013918,Kushanoor,220,220,,18.927078,77.501958,centre of the mapped area,True,https://www.openstreetmap.org/way/1482013918
+w1482271322,Nanded city,220,220,,18.464041,73.798847,centre of the mapped area,True,https://www.openstreetmap.org/way/1482271322
+w1482272023,Kondhawa,220,220,,18.42675,73.897454,centre of the mapped area,True,https://www.openstreetmap.org/way/1482272023
+w1482285645,Ajinkyatara Sugar,220,220,,17.626848,74.021584,centre of the mapped area,True,https://www.openstreetmap.org/way/1482285645
+w1482300753,Paras TPS,220,220,,20.712968,76.796066,centre of the mapped area,True,https://www.openstreetmap.org/way/1482300753
+w1482599413,Hiwarwadi,220,220,,17.492996,74.618036,centre of the mapped area,True,https://www.openstreetmap.org/way/1482599413
+w1482603425,Narangwadi,220,220,,17.987213,76.58447,centre of the mapped area,True,https://www.openstreetmap.org/way/1482603425
+w1482788447,Infosys,220,220,,18.597076,73.717503,centre of the mapped area,True,https://www.openstreetmap.org/way/1482788447
+w1482828859,Pawane,220,220,,19.082128,73.024857,centre of the mapped area,True,https://www.openstreetmap.org/way/1482828859
+w1482876473,Inox Wada,220,220,,19.600399,73.084383,centre of the mapped area,True,https://www.openstreetmap.org/way/1482876473
+w1483108381,Karanjade,220,220,,18.978624,73.105434,centre of the mapped area,True,https://www.openstreetmap.org/way/1483108381
+w1483115784,Viroda,220,220,,21.132131,75.839156,centre of the mapped area,True,https://www.openstreetmap.org/way/1483115784
+w1483119980,Shivajinagar,220,220,,21.079947,74.34709,centre of the mapped area,True,https://www.openstreetmap.org/way/1483119980
+w1483122505,Wadkhal,220,220,,18.68467,73.049756,centre of the mapped area,True,https://www.openstreetmap.org/way/1483122505
+w1483334992,Lonand TSS,220,220,,18.042843,74.191223,centre of the mapped area,True,https://www.openstreetmap.org/way/1483334992
+w1483336975,ISMT,220,220,,18.268454,74.198472,centre of the mapped area,True,https://www.openstreetmap.org/way/1483336975
+w1483427104,Amrapur,220,220,,19.270836,75.184402,centre of the mapped area,True,https://www.openstreetmap.org/way/1483427104
+w1483754479,Sayane,220,220,,20.56086,74.594952,centre of the mapped area,True,https://www.openstreetmap.org/way/1483754479
+w1483800219,Nagbhid,220,220,,20.598621,79.703154,centre of the mapped area,True,https://www.openstreetmap.org/way/1483800219
+w1483806685,Georai,220,220,,19.279752,75.697083,centre of the mapped area,True,https://www.openstreetmap.org/way/1483806685
+w151758964,Kharbao TSS,220,220,,19.301189,72.979674,centre of the mapped area,True,https://www.openstreetmap.org/way/151758964
+w152184031,Kharghar Substation,400,400;220,,19.039266,73.061745,centre of the mapped area,True,https://www.openstreetmap.org/way/152184031
+w152327622,Reliance Ghodbunder Substation,220,220,,19.287805,72.885427,centre of the mapped area,True,https://www.openstreetmap.org/way/152327622
+w1527511237,,220,220,MSEB,18.51581,73.905556,centre of the mapped area,True,https://www.openstreetmap.org/way/1527511237
+w1533093115,Jindal Power Limited,220,220,,21.154684,74.854474,centre of the mapped area,True,https://www.openstreetmap.org/way/1533093115
+w1561251844,Bidar,765,765;400,PGCIL,18.30718,77.295404,centre of the mapped area,False,https://www.openstreetmap.org/way/1561251844
+w1561334972,Santhpur,220,220,KPTCL,18.144351,77.407272,centre of the mapped area,False,https://www.openstreetmap.org/way/1561334972
+w177566575,Aarey,500,500,,19.130852,72.881352,centre of the mapped area,True,https://www.openstreetmap.org/way/177566575
+w191322420,Sardar Sarovar,400,400,,21.834263,73.748394,centre of the mapped area,False,https://www.openstreetmap.org/way/191322420
+w194398671,Pandhurna,220,220;132,,21.588463,78.545985,centre of the mapped area,False,https://www.openstreetmap.org/way/194398671
+w201845279,220/66/11 kV Wardha-I s/s,220,220;66;11,,20.728658,78.6068,centre of the mapped area,True,https://www.openstreetmap.org/way/201845279
+w201845280,Wardha PG 765 KV,765,765;400;220,,20.670184,78.493308,centre of the mapped area,True,https://www.openstreetmap.org/way/201845280
+w201845290,220/132/33/11  kV Kalmeshwar S/S,220,220;132;33;11,,21.232754,78.894079,centre of the mapped area,True,https://www.openstreetmap.org/way/201845290
+w201845294,400/220 kV Koradi S/S,400,400;220,MSETCL,21.24749,79.094646,centre of the mapped area,True,https://www.openstreetmap.org/way/201845294
+w201845318,220/132/33 kV Bhuagon (Wardha II) S/stn,220,220;132;33,,20.706289,78.627864,centre of the mapped area,True,https://www.openstreetmap.org/way/201845318
+w201845349,UGML,220,220,,20.706149,78.624093,centre of the mapped area,True,https://www.openstreetmap.org/way/201845349
+w201845353,,220,220,,20.731052,78.608058,centre of the mapped area,True,https://www.openstreetmap.org/way/201845353
+w201845382,220 kV Khaperkheda S/S,220,220,,21.283056,79.113215,centre of the mapped area,True,https://www.openstreetmap.org/way/201845382
+w201845409,132/33 kV Uppalwadi s/s,220,220;132;33,,21.202087,79.121969,centre of the mapped area,True,https://www.openstreetmap.org/way/201845409
+w201845416,,220,220,,20.699265,78.635542,centre of the mapped area,True,https://www.openstreetmap.org/way/201845416
+w201845436,400/220 kV Khaparkheda RS,400,400;220,,21.272802,79.122854,centre of the mapped area,True,https://www.openstreetmap.org/way/201845436
+w201955684,220/132/33/11 kV Kanhan S/S,220,220;132;33;11,,21.224744,79.245968,centre of the mapped area,True,https://www.openstreetmap.org/way/201955684
+w201955700,,220,220,,20.928384,78.936143,centre of the mapped area,True,https://www.openstreetmap.org/way/201955700
+w201955708,220/132/33 kV Butibori S/S,220,220;132;33,MSETCL,20.932087,78.947788,centre of the mapped area,True,https://www.openstreetmap.org/way/201955708
+w201955712,220/33 kV Umred S/S,220,220;33,,20.832538,79.364142,centre of the mapped area,True,https://www.openstreetmap.org/way/201955712
+w201955715,Bhandara TSS,220,220,,21.238417,79.651912,centre of the mapped area,True,https://www.openstreetmap.org/way/201955715
+w201955720,220 kV Purti S/S,220,220,,20.80566,79.054302,centre of the mapped area,True,https://www.openstreetmap.org/way/201955720
+w201955727,,220,220,,20.935942,78.948952,centre of the mapped area,True,https://www.openstreetmap.org/way/201955727
+w201955732,Mouda TPP,400,400;132,,21.18142,79.391935,centre of the mapped area,True,https://www.openstreetmap.org/way/201955732
+w201955745,Kaulewada,220,220;132;33,,21.440874,79.887985,centre of the mapped area,True,https://www.openstreetmap.org/way/201955745
+w201955753,Sunflag,220,220,,21.235286,79.633041,centre of the mapped area,True,https://www.openstreetmap.org/way/201955753
+w202180494,Bhadravati B2B HVDC,400,400,,20.091117,79.143179,centre of the mapped area,True,https://www.openstreetmap.org/way/202180494
+w202180546,400 kV S/S Warora s/s,400,400;220,,20.191002,78.97245,centre of the mapped area,True,https://www.openstreetmap.org/way/202180546
+w202180568,Hinganghat Traction Sub Station',220,220,,20.533061,78.839312,centre of the mapped area,True,https://www.openstreetmap.org/way/202180568
+w202180569,Sai WPCL,220,220,,20.271053,78.98089,centre of the mapped area,True,https://www.openstreetmap.org/way/202180569
+w202180572,Chandrapur TSS,220,220,,19.987513,79.274801,centre of the mapped area,True,https://www.openstreetmap.org/way/202180572
+w202180594,220/132/33 kV Hinganghat S/S,220,220;132;33,,20.537137,78.797999,centre of the mapped area,True,https://www.openstreetmap.org/way/202180594
+w202180611,220/66/33 kV Sicom s/s,220,220;66;33,,19.962162,79.337756,centre of the mapped area,True,https://www.openstreetmap.org/way/202180611
+w202180615,,220,220,,20.006402,79.18558,centre of the mapped area,True,https://www.openstreetmap.org/way/202180615
+w206835629,Sinhagad Road Substation (Parvati),220,220,MSEDCL,18.490909,73.835677,centre of the mapped area,True,https://www.openstreetmap.org/way/206835629
+w211435475,Nerul Substation,220,220,,19.02782,73.025846,centre of the mapped area,True,https://www.openstreetmap.org/way/211435475
+w215586296,Serum,220,220,,18.516198,73.960355,centre of the mapped area,True,https://www.openstreetmap.org/way/215586296
+w215586305,220 KV Magarpatta ss,220,220,,18.52315,73.937551,centre of the mapped area,True,https://www.openstreetmap.org/way/215586305
+w220802573,220/132/33/11 kV Babhaleshwar,220,220;132;33;11,MSETCL,19.602144,74.508216,centre of the mapped area,True,https://www.openstreetmap.org/way/220802573
+w220802574,"Babhleshwar I ""MSETCL"" 400 KV Sub-Station",400,400;220,MahaTransco,19.61999,74.491626,centre of the mapped area,True,https://www.openstreetmap.org/way/220802574
+w220802585,Manmad,220,220,,20.269745,74.456555,centre of the mapped area,True,https://www.openstreetmap.org/way/220802585
+w220802643,Shendra,220,220,,19.868589,75.476409,centre of the mapped area,True,https://www.openstreetmap.org/way/220802643
+w220802646,Sonewadi,220,220,,19.04932,74.700605,centre of the mapped area,True,https://www.openstreetmap.org/way/220802646
+w220816406,220 KV Alephata Substation,220,220;132,MSETCL,19.180266,74.109987,centre of the mapped area,True,https://www.openstreetmap.org/way/220816406
+w220828327,Sanpada Substation,220,220,,19.052504,73.010512,centre of the mapped area,True,https://www.openstreetmap.org/way/220828327
+w220894041,Satana,220,220,,20.577403,74.201099,centre of the mapped area,True,https://www.openstreetmap.org/way/220894041
+w220894067,Pimpalgaon,220,220,,20.202389,74.088145,centre of the mapped area,True,https://www.openstreetmap.org/way/220894067
+w220894081,Malegaon,220,220,,20.552786,74.484468,centre of the mapped area,True,https://www.openstreetmap.org/way/220894081
+w221054236,Bhusawal,400,400;220,,21.046363,75.850778,centre of the mapped area,True,https://www.openstreetmap.org/way/221054236
+w221135443,400/220  kV Akola,400,400;220,,20.750597,77.027517,centre of the mapped area,True,https://www.openstreetmap.org/way/221135443
+w221135447,220/132/33  kV Chikhali,220,220;132;33,,20.352264,76.241555,centre of the mapped area,True,https://www.openstreetmap.org/way/221135447
+w221135520,Nandgaonpeth,400,400,,21.083576,77.901637,centre of the mapped area,True,https://www.openstreetmap.org/way/221135520
+w221135524,Badnera TSS,220,220,,20.851304,77.747549,centre of the mapped area,True,https://www.openstreetmap.org/way/221135524
+w221135530,Dhamangaon,220,220;33,,20.808336,78.151569,centre of the mapped area,True,https://www.openstreetmap.org/way/221135530
+w221135543,Dhamangaon TSS,220,220,,20.78369,78.149242,centre of the mapped area,True,https://www.openstreetmap.org/way/221135543
+w221135561,220/132/11 kV Amravati,220,220;132;11,MSETCL,20.953252,77.773637,centre of the mapped area,True,https://www.openstreetmap.org/way/221135561
+w221135570,220/132/33 kV Balapur SS,220,220;132;33,,20.674881,76.806589,centre of the mapped area,True,https://www.openstreetmap.org/way/221135570
+w221176481,220 KV URSE ss,220,220,,18.720061,73.641122,centre of the mapped area,True,https://www.openstreetmap.org/way/221176481
+w221192241,Talegaon PG 400/220 KV ss,400,400;220,,18.795235,73.697364,centre of the mapped area,True,https://www.openstreetmap.org/way/221192241
+w221264655,Hingoli,220,220;132,,19.692402,77.103025,centre of the mapped area,True,https://www.openstreetmap.org/way/221264655
+w221264656,Kurunda,220,220;132,,19.40843,77.21712,centre of the mapped area,True,https://www.openstreetmap.org/way/221264656
+w221264657,Nanded,220,220;132,,19.096674,77.32209,centre of the mapped area,True,https://www.openstreetmap.org/way/221264657
+w221264663,220/132/33/11 kV Bhandara (Warthi) s/s,220,220;132;33;11,,21.230054,79.640753,centre of the mapped area,True,https://www.openstreetmap.org/way/221264663
+w221264728,220/132/11 kV Ambazari S/S,220,220;132;11,,21.142725,78.968193,centre of the mapped area,True,https://www.openstreetmap.org/way/221264728
+w221410731,Girawali 400 KV ss,400,400;220;132,,18.747916,76.458217,centre of the mapped area,True,https://www.openstreetmap.org/way/221410731
+w221410746,UltraTech Cements,220,220,,18.862135,76.546529,centre of the mapped area,True,https://www.openstreetmap.org/way/221410746
+w221410757,,220,220,,18.907035,76.540061,centre of the mapped area,True,https://www.openstreetmap.org/way/221410757
+w221410758,Parbhani II,220,220;132,,19.267228,76.806845,centre of the mapped area,True,https://www.openstreetmap.org/way/221410758
+w221511650,Harangul,220,220,,18.387803,76.500584,centre of the mapped area,True,https://www.openstreetmap.org/way/221511650
+w221511655,PG Parli,400,400;220,,18.740584,76.428384,centre of the mapped area,True,https://www.openstreetmap.org/way/221511655
+w221543021,Jeur,220,220,,18.262508,75.151593,centre of the mapped area,True,https://www.openstreetmap.org/way/221543021
+w221543037,Paranda,220,220;132,,18.287042,75.454842,centre of the mapped area,True,https://www.openstreetmap.org/way/221543037
+w221543082,Karkambh 220 SS,220,220,,17.861542,75.313772,centre of the mapped area,True,https://www.openstreetmap.org/way/221543082
+w221543096,Tembhurni,220,220,,18.034468,75.223856,centre of the mapped area,True,https://www.openstreetmap.org/way/221543096
+w221543111,Barshi,220,220,,18.250581,75.701544,centre of the mapped area,True,https://www.openstreetmap.org/way/221543111
+w221640118,Kurkumb,220,220,,18.409992,74.50177,centre of the mapped area,True,https://www.openstreetmap.org/way/221640118
+w221640138,Baramati Agro EHV cons,220,220,,18.2751,74.674413,centre of the mapped area,True,https://www.openstreetmap.org/way/221640138
+w221640145,Belwandi,220,220,,18.684624,74.626425,centre of the mapped area,True,https://www.openstreetmap.org/way/221640145
+w221640150,Bilt,220,220,,18.241547,74.750706,centre of the mapped area,True,https://www.openstreetmap.org/way/221640150
+w221640151,Bhigwan,220,220,,18.304885,74.758679,centre of the mapped area,True,https://www.openstreetmap.org/way/221640151
+w221640154,Baramati II,220,220,,18.180902,74.602761,centre of the mapped area,True,https://www.openstreetmap.org/way/221640154
+w221914590,Bhosari,220,220,,18.631452,73.832051,centre of the mapped area,True,https://www.openstreetmap.org/way/221914590
+w221914592,Chinchwad,220,220;132,,18.637643,73.773624,centre of the mapped area,True,https://www.openstreetmap.org/way/221914592
+w221914594,Lonikand S/S,400,400;220;132,,18.634723,74.0379,centre of the mapped area,True,https://www.openstreetmap.org/way/221914594
+w221914595,Ranjangaon,220,220,,18.789853,74.285119,centre of the mapped area,True,https://www.openstreetmap.org/way/221914595
+w221914601,220 KV Theur,220,220;132,,18.517417,74.046982,centre of the mapped area,True,https://www.openstreetmap.org/way/221914601
+w221914609,220 KV Phursungi ss,220,220,,18.475032,73.955576,centre of the mapped area,True,https://www.openstreetmap.org/way/221914609
+w221914643,Khadki,220,220,,18.57706,73.853983,centre of the mapped area,True,https://www.openstreetmap.org/way/221914643
+w221914645,FIAT,220,220,,18.788698,74.280994,centre of the mapped area,True,https://www.openstreetmap.org/way/221914645
+w221914662,220 KV Telco EHV Cons,220,220,,18.656584,73.812498,centre of the mapped area,True,https://www.openstreetmap.org/way/221914662
+w221914672,Flagship,220,220,,18.576056,73.743573,centre of the mapped area,True,https://www.openstreetmap.org/way/221914672
+w221914686,400 KV Chakan MSETCL,400,400;220,,18.739533,73.841379,centre of the mapped area,True,https://www.openstreetmap.org/way/221914686
+w221970299,MSETCL Talegaon 220 KV ss,220,220,,18.778807,73.687702,centre of the mapped area,True,https://www.openstreetmap.org/way/221970299
+w221970307,GM,220,220,,18.788775,73.684651,centre of the mapped area,True,https://www.openstreetmap.org/way/221970307
+w222002853,Tambati,220,220,,18.795411,73.271857,centre of the mapped area,True,https://www.openstreetmap.org/way/222002853
+w222181939,Dombivali,220,220,,19.183937,73.091576,centre of the mapped area,True,https://www.openstreetmap.org/way/222181939
+w222182046,Ambarnath,220,220,,19.18252,73.201314,centre of the mapped area,True,https://www.openstreetmap.org/way/222182046
+w222182100,Jambhul,220,220,,19.19985,73.229073,centre of the mapped area,True,https://www.openstreetmap.org/way/222182100
+w222205415,Padghe HVDC Converter Station,500,500;400,MSETCL,19.358285,73.189331,centre of the mapped area,True,https://www.openstreetmap.org/way/222205415
+w222205476,Bhiwandi Kamba,220,220,,19.315504,73.03225,centre of the mapped area,True,https://www.openstreetmap.org/way/222205476
+w222205477,Themgarh,220,220,,19.270631,73.077776,centre of the mapped area,True,https://www.openstreetmap.org/way/222205477
+w222205492,Kolshet,220,220,,19.246432,72.97492,centre of the mapped area,True,https://www.openstreetmap.org/way/222205492
+w222233783,Mahape,220,220,,19.112424,73.020169,centre of the mapped area,True,https://www.openstreetmap.org/way/222233783
+w222233786,TPC kalyan 220/100 KV ss,220,220;100,,19.222309,73.119333,centre of the mapped area,True,https://www.openstreetmap.org/way/222233786
+w222687692,220/132/33 kV Raymond SS,220,220;132;33,MSETCL,19.822787,73.663018,centre of the mapped area,True,https://www.openstreetmap.org/way/222687692
+w222687713,Vashala,220,220,,19.60232,73.502346,centre of the mapped area,True,https://www.openstreetmap.org/way/222687713
+w222709329,Khadoli,220,220,,20.159192,73.029959,centre of the mapped area,False,https://www.openstreetmap.org/way/222709329
+w222709373,Boisar (PG),400,400;220,,19.793798,72.784767,centre of the mapped area,True,https://www.openstreetmap.org/way/222709373
+w225498449,Shahada,220,220;132,,21.536354,74.46,centre of the mapped area,True,https://www.openstreetmap.org/way/225498449
+w225498465,Valve,220,220,,21.203986,74.231093,centre of the mapped area,True,https://www.openstreetmap.org/way/225498465
+w225498476,Gangapur,220,220,,21.287054,74.281511,centre of the mapped area,True,https://www.openstreetmap.org/way/225498476
+w225498478,Jamde,220,220,,21.206869,74.349756,centre of the mapped area,True,https://www.openstreetmap.org/way/225498478
+w225498483,Dondaicha,220,220,,21.329941,74.544171,centre of the mapped area,True,https://www.openstreetmap.org/way/225498483
+w235294218,220  kV Abhijeet S/S,220,220,,21.03764,79.008025,centre of the mapped area,True,https://www.openstreetmap.org/way/235294218
+w237621726,Bhosari 2,220,220,,18.643856,73.843922,centre of the mapped area,True,https://www.openstreetmap.org/way/237621726
+w242749519,Gangaram Sub Station,220,220,,18.588086,80.350503,centre of the mapped area,False,https://www.openstreetmap.org/way/242749519
+w242827229,220 KV Ghugus/Matardevi ss,220,220,,19.962332,79.123023,centre of the mapped area,True,https://www.openstreetmap.org/way/242827229
+w242827231,220/132/33 kV Gadchiroli s/s,220,220;132;33,,20.168018,79.957601,centre of the mapped area,True,https://www.openstreetmap.org/way/242827231
+w242827254,Virur TSS,220,220,,19.63638,79.429001,centre of the mapped area,True,https://www.openstreetmap.org/way/242827254
+w242827261,220 KV Lloyd,220,220,,19.934996,79.1177,centre of the mapped area,True,https://www.openstreetmap.org/way/242827261
+w242827263,GEPL,220,220,,19.931433,79.133555,centre of the mapped area,True,https://www.openstreetmap.org/way/242827263
+w242827280,220/33 kV Ballarshah s/s,220,220;33,,19.875635,79.341874,centre of the mapped area,True,https://www.openstreetmap.org/way/242827280
+w242827287,220/33 kV C'pur MIDC s/s,220,220;33,,19.984027,79.230182,centre of the mapped area,True,https://www.openstreetmap.org/way/242827287
+w242827295,220/132/33 kV Virur s/s,220,220;132;33,,19.644211,79.422319,centre of the mapped area,True,https://www.openstreetmap.org/way/242827295
+w244365812,220/66/33kV Gadchandur,220,220;66;33,,19.737232,79.158034,centre of the mapped area,True,https://www.openstreetmap.org/way/244365812
+w244365852,Banaswada,220,220;132,,18.406662,77.843325,centre of the mapped area,False,https://www.openstreetmap.org/way/244365852
+w246262226,220 kV Butibori TSS S/S,220,220,Maharashtra state Electricity Transmation C. Ltd.,20.951226,79.011139,centre of the mapped area,True,https://www.openstreetmap.org/way/246262226
+w248570681,220/132/33 kV Yavatmal,220,220;132;33,,20.385844,78.153865,centre of the mapped area,True,https://www.openstreetmap.org/way/248570681
+w250565706,Indi,220,220;110,KPTCL,17.172559,75.928837,centre of the mapped area,False,https://www.openstreetmap.org/way/250565706
+w250771488,Athani,220,220;110,KPTCL,16.709189,75.070158,centre of the mapped area,False,https://www.openstreetmap.org/way/250771488
+w250771489,Bijapur,220,220;110,KPTCL,16.811954,75.779841,centre of the mapped area,False,https://www.openstreetmap.org/way/250771489
+w250771498,Kudachi,220,220;110,KPTCL,16.60227,74.861638,centre of the mapped area,False,https://www.openstreetmap.org/way/250771498
+w250821974,Chikkodi,220,220;110,KPTCL,16.444728,74.599554,centre of the mapped area,False,https://www.openstreetmap.org/way/250821974
+w250868987,Kanbargi,220,220,KPTCL,15.887794,74.552349,centre of the mapped area,False,https://www.openstreetmap.org/way/250868987
+w250869048,Dharanatti,220,220,Windmill co-gen,15.966927,74.631976,centre of the mapped area,False,https://www.openstreetmap.org/way/250869048
+w265221932,220kV NIGADE (WIND)  Sub Station,220,220;33,MSETCL,17.20846,73.893494,centre of the mapped area,True,https://www.openstreetmap.org/way/265221932
+w287314685,220kV DASGAON (PALSHI) Wind,220,220,MSETCL,17.295404,73.903148,centre of the mapped area,True,https://www.openstreetmap.org/way/287314685
+w287323522,220/110/33 kV Ogalewadi,220,220;110;33,MSETCL,17.31782,74.208542,centre of the mapped area,True,https://www.openstreetmap.org/way/287323522
+w287323532,Tembhu LIS,220,220,,17.278815,74.236928,centre of the mapped area,True,https://www.openstreetmap.org/way/287323532
+w287325940,220/132/33 kV Kadegaon,220,220;132;33,MSETCL,17.229435,74.363633,centre of the mapped area,True,https://www.openstreetmap.org/way/287325940
+w287644884,220/110/33 kV Tilwani (Ichalkaranji II),220,220;110;33,MSETCL,16.739309,74.40562,centre of the mapped area,True,https://www.openstreetmap.org/way/287644884
+w287713442,220/110/33 kV Kini Wathar,220,220;110;33,MSETCL,16.849379,74.28681,centre of the mapped area,True,https://www.openstreetmap.org/way/287713442
+w287961171,220/33  kV Mumewadi,220,220;33,MSETCL,16.257455,74.283217,centre of the mapped area,True,https://www.openstreetmap.org/way/287961171
+w287961173,220/110/33 kV Mudshingi (KOP - II),220,220;110;33,MSETCL,16.67862,74.298882,centre of the mapped area,True,https://www.openstreetmap.org/way/287961173
+w288035739,Mahalaxmi,220,220,,15.74862,74.055769,centre of the mapped area,True,https://www.openstreetmap.org/way/288035739
+w288035743,Amona Sub Station,220,220,,15.520274,74.010919,centre of the mapped area,False,https://www.openstreetmap.org/way/288035743
+w288035744,220/33  kV Halkarni,220,220;33,MSETCL,15.907506,74.307612,centre of the mapped area,True,https://www.openstreetmap.org/way/288035744
+w288035765,Mhasal Sub Station,220,220;66,,16.747885,74.753141,centre of the mapped area,True,https://www.openstreetmap.org/way/288035765
+w288035767,220_kV_Tillari_Hydro_Dam,220,220,MSETCL,15.809699,74.158906,centre of the mapped area,True,https://www.openstreetmap.org/way/288035767
+w288035776,220/33 kV Mhaishal,220,220;33,MSETCL,16.732293,74.702106,centre of the mapped area,True,https://www.openstreetmap.org/way/288035776
+w288484625,220/132/33 kV Peth,220,220;132;33,MSETCL,17.060146,74.24672,centre of the mapped area,True,https://www.openstreetmap.org/way/288484625
+w288484633,Takari LIS,220,220,,17.141883,74.375861,centre of the mapped area,True,https://www.openstreetmap.org/way/288484633
+w288560136,Jaigad,400,400,,17.29753,73.215073,centre of the mapped area,True,https://www.openstreetmap.org/way/288560136
+w288560137,400/220 kV Karad,400,400;220,MSETCL,17.301141,74.139291,centre of the mapped area,True,https://www.openstreetmap.org/way/288560137
+w288560138,400/220/33  kV New Koyna,400,400;220;33,MSETCL,17.486146,73.593744,centre of the mapped area,True,https://www.openstreetmap.org/way/288560138
+w288560139,Pedambe,220,220;110,,17.485095,73.610481,centre of the mapped area,True,https://www.openstreetmap.org/way/288560139
+w288560140,220 kV Pophali S/s,220,220,MSETCL,17.44231,73.688989,centre of the mapped area,True,https://www.openstreetmap.org/way/288560140
+w288560141,220/33/11 kV Malharpeth,220,220;33;11,MSETCL,17.347244,74.010971,centre of the mapped area,True,https://www.openstreetmap.org/way/288560141
+w288560160,220/33  kV Nerle (Panama/ Palshi),220,220;33,MSETCL,17.344983,73.864549,centre of the mapped area,True,https://www.openstreetmap.org/way/288560160
+w288560161,Koyna IV,400,400,,17.460774,73.683566,centre of the mapped area,True,https://www.openstreetmap.org/way/288560161
+w288560176,220 kV KDPH Hydro,220,220,MSETCL,17.401893,73.749724,centre of the mapped area,True,https://www.openstreetmap.org/way/288560176
+w289807551,220/33 kV Ghatnandre,220,220;33,MSETCL,17.174307,74.886554,centre of the mapped area,True,https://www.openstreetmap.org/way/289807551
+w289807552,220/33 kV Vita,220,220;33,MSETCL,17.213946,74.538859,centre of the mapped area,True,https://www.openstreetmap.org/way/289807552
+w289807558,220kV SADAWAGHAPUR (Wind),220,220;33,MSETCL,17.439233,73.935663,centre of the mapped area,True,https://www.openstreetmap.org/way/289807558
+w293597829,Osmanabad,220,220,,18.187296,76.053341,centre of the mapped area,True,https://www.openstreetmap.org/way/293597829
+w293597830,Pandharpur,220,220,,17.655382,75.325594,centre of the mapped area,True,https://www.openstreetmap.org/way/293597830
+w293597833,Solapur II (Bale),220,220,,17.705666,75.879381,centre of the mapped area,True,https://www.openstreetmap.org/way/293597833
+w293597834,Solapur III (Lamboti),400,400,,17.777872,75.735316,centre of the mapped area,True,https://www.openstreetmap.org/way/293597834
+w293597835,765 kV South Solapur PG S/s,765,765;400;220,PGCIL,17.60965,76.052671,centre of the mapped area,True,https://www.openstreetmap.org/way/293597835
+w293597836,Toljapur,220,220,,17.954147,76.026961,centre of the mapped area,True,https://www.openstreetmap.org/way/293597836
+w293597874,South Solapur,220,220,,17.633366,76.006338,centre of the mapped area,True,https://www.openstreetmap.org/way/293597874
+w294013942,220/66/33 kV Warora s/s,220,220;66;33,,20.232551,79.017908,centre of the mapped area,True,https://www.openstreetmap.org/way/294013942
+w294090236,Beed II,220,220;132,,18.986868,75.784324,centre of the mapped area,True,https://www.openstreetmap.org/way/294090236
+w294090237,Bhenda,220,220;132,,19.469992,75.015869,centre of the mapped area,True,https://www.openstreetmap.org/way/294090237
+w294090242,Patoda,220,220,,18.807135,75.497886,centre of the mapped area,True,https://www.openstreetmap.org/way/294090242
+w294201914,,220,220,,19.789265,73.963386,centre of the mapped area,True,https://www.openstreetmap.org/way/294201914
+w294418868,Borivalli,220,220,,19.214556,72.880163,centre of the mapped area,True,https://www.openstreetmap.org/way/294418868
+w294418870,Vasai,220,220;132,,19.38676,72.832577,centre of the mapped area,True,https://www.openstreetmap.org/way/294418870
+w294542935,Color Chem,220,220,,19.216542,72.983884,centre of the mapped area,True,https://www.openstreetmap.org/way/294542935
+w294542949,Salsette,220,220,,19.155218,72.934284,centre of the mapped area,True,https://www.openstreetmap.org/way/294542949
+w294715915,220/132/33 kV Phaltan MIDC,220,220;132;33,MSETCL,18.014254,74.333362,centre of the mapped area,True,https://www.openstreetmap.org/way/294715915
+w294715924,Sona Alloy,220,220,EHV Consumer,18.058826,74.169731,centre of the mapped area,True,https://www.openstreetmap.org/way/294715924
+w294715944,220 KV SPCL_EHV co.,220,220,,18.517414,73.13802,centre of the mapped area,True,https://www.openstreetmap.org/way/294715944
+w294715960,Jejuri II,400,400;220,,18.282752,74.138405,centre of the mapped area,True,https://www.openstreetmap.org/way/294715960
+w294715961,Jejuri I,220,220,,18.264003,74.17257,centre of the mapped area,True,https://www.openstreetmap.org/way/294715961
+w294715962,220/33  kV Lote (P),220,220;33,MSETCL,17.603047,73.490175,centre of the mapped area,True,https://www.openstreetmap.org/way/294715962
+w294715963,MSL,220,220,,18.494902,73.180681,centre of the mapped area,True,https://www.openstreetmap.org/way/294715963
+w294715964,Nogothane,400,400;220,,18.503302,73.175018,centre of the mapped area,True,https://www.openstreetmap.org/way/294715964
+w294738130,Pirangut,220,220,,18.522716,73.669079,centre of the mapped area,True,https://www.openstreetmap.org/way/294738130
+w294763735,220/33kV Bothe substation,220,220,MSCB,17.795827,74.41162,centre of the mapped area,True,https://www.openstreetmap.org/way/294763735
+w294763736,Hinjawadi,220,220,,18.588149,73.706245,centre of the mapped area,True,https://www.openstreetmap.org/way/294763736
+w294763741,220/132/110  kV Satara MIDC,220,220;132;110,MSETCL,17.668522,74.043113,centre of the mapped area,True,https://www.openstreetmap.org/way/294763741
+w294763743,220/33 kV Vankusawade,220,220;33,MSETCL,17.521698,73.854732,centre of the mapped area,True,https://www.openstreetmap.org/way/294763743
+w294763748,Walchandnagar,220,220,,18.077367,74.775084,centre of the mapped area,True,https://www.openstreetmap.org/way/294763748
+w294846626,Bhira HPP,220,220,,18.454732,73.388108,centre of the mapped area,True,https://www.openstreetmap.org/way/294846626
+w294846628,Bhira Tail Race,220,220,,18.442348,73.349203,centre of the mapped area,True,https://www.openstreetmap.org/way/294846628
+w294846629,Kandalgaon,220,220;132,,18.354166,73.324,centre of the mapped area,True,https://www.openstreetmap.org/way/294846629
+w295414221,220/132/33 kV Kharepatan,220,220;132;33,MSETCL,16.5535,73.629451,centre of the mapped area,True,https://www.openstreetmap.org/way/295414221
+w295414224,Mahad,220,220,,18.105705,73.491188,centre of the mapped area,True,https://www.openstreetmap.org/way/295414224
+w295414227,220/33 kV Oni,220,220;33,MSETCL,16.727346,73.585859,centre of the mapped area,True,https://www.openstreetmap.org/way/295414227
+w295414229,220/33  kV Pawas,220,220;33,MSETCL,16.910766,73.299692,centre of the mapped area,True,https://www.openstreetmap.org/way/295414229
+w308904937,220/33 kV Wani,220,220;33,,20.04052,78.976869,centre of the mapped area,True,https://www.openstreetmap.org/way/308904937
+w308983809,GMR Warora TPP,400,400,,20.279749,78.972791,centre of the mapped area,True,https://www.openstreetmap.org/way/308983809
+w315442447,Trombay TPP,220,220,,19.000473,72.898194,centre of the mapped area,True,https://www.openstreetmap.org/way/315442447
+w315442449,Tata Power Sewri fort yard,220,220,,19.004721,72.860866,centre of the mapped area,True,https://www.openstreetmap.org/way/315442449
+w315444853,Bapgaon,220,220,,19.28103,73.142036,centre of the mapped area,True,https://www.openstreetmap.org/way/315444853
+w315447445,Dhariwal TPP,400,400,,20.012443,79.204772,centre of the mapped area,True,https://www.openstreetmap.org/way/315447445
+w315447447,400 KV Chandrapur Switching station,400,400,,19.988079,79.286154,centre of the mapped area,True,https://www.openstreetmap.org/way/315447447
+w315477155,Warora TSS,220,220,,20.239059,79.010013,centre of the mapped area,True,https://www.openstreetmap.org/way/315477155
+w315477156,400 kV Chandrapur I ss,400,400,,20.00896,79.284892,centre of the mapped area,True,https://www.openstreetmap.org/way/315477156
+w315477164,400/220 KV Koradi II ss,400,400;220,,21.235905,79.087665,centre of the mapped area,True,https://www.openstreetmap.org/way/315477164
+w315477169,Akola III_765 kv Adani ss,765,765;400,Adani Power,20.626044,77.154691,centre of the mapped area,True,https://www.openstreetmap.org/way/315477169
+w315477170,Chandrapur HVDC Converter Station,500,500;400,,20.013042,79.285162,centre of the mapped area,True,https://www.openstreetmap.org/way/315477170
+w316463122,765 KV Powergrid ss Aurangabad,765,765;400;220,,19.771777,75.486983,centre of the mapped area,True,https://www.openstreetmap.org/way/316463122
+w318050922,400/220 kV Taptitanda,400,400;220,MSETCL,19.712163,75.58838,centre of the mapped area,True,https://www.openstreetmap.org/way/318050922
+w318050929,765/400 kV Ektuni S/s,765,765;400,MSETCL,19.707694,75.626174,centre of the mapped area,True,https://www.openstreetmap.org/way/318050929
+w318090288,765 KV Dhule,765,765;400,,21.086524,74.773383,centre of the mapped area,True,https://www.openstreetmap.org/way/318090288
+w318104566,,220,220,,19.872591,74.081676,centre of the mapped area,True,https://www.openstreetmap.org/way/318104566
+w318104568,Nasik TPP,400,400,,19.872028,74.084438,centre of the mapped area,True,https://www.openstreetmap.org/way/318104568
+w328865624,Deolgaon Rangari,220,220;132,,20.052388,75.08033,centre of the mapped area,True,https://www.openstreetmap.org/way/328865624
+w329654957,Bhokardhan,220,220;132,,20.245598,75.780671,centre of the mapped area,True,https://www.openstreetmap.org/way/329654957
+w329654959,Phulambri,220,220,,20.118089,75.470471,centre of the mapped area,True,https://www.openstreetmap.org/way/329654959
+w329682135,220/132/33 kV Ghatodi,220,220;132;33,MSETCL,19.979255,77.591677,centre of the mapped area,True,https://www.openstreetmap.org/way/329682135
+w329970610,220 kV Five star MIDC (Kagal),220,220,MSETCL,16.610541,74.370419,centre of the mapped area,True,https://www.openstreetmap.org/way/329970610
+w329970620,220/110/33 kV Miraj,220,220;110;33,MSETCL,16.848001,74.639219,centre of the mapped area,True,https://www.openstreetmap.org/way/329970620
+w331315731,Dahanu TPP,220,220,,19.957142,72.747549,centre of the mapped area,True,https://www.openstreetmap.org/way/331315731
+w331315745,Bhilad,220,220,,20.270839,72.901874,centre of the mapped area,False,https://www.openstreetmap.org/way/331315745
+w331315746,Magar Vada,220,220,,20.3894,72.860207,centre of the mapped area,False,https://www.openstreetmap.org/way/331315746
+w331392262,NewKharadpada,220,220,,20.245211,72.942127,centre of the mapped area,False,https://www.openstreetmap.org/way/331392262
+w331392271,Kharadpada,220,220,,20.256127,72.940943,centre of the mapped area,False,https://www.openstreetmap.org/way/331392271
+w331427445,,220,220,,19.834175,72.657599,centre of the mapped area,True,https://www.openstreetmap.org/way/331427445
+w331427464,Tarapur,400,400;220,,19.830163,72.66357,centre of the mapped area,True,https://www.openstreetmap.org/way/331427464
+w331427466,Boisar,220,220,,19.779789,72.759028,centre of the mapped area,True,https://www.openstreetmap.org/way/331427466
+w357220409,Borivalli TATA,220,220,,19.222217,72.869177,centre of the mapped area,True,https://www.openstreetmap.org/way/357220409
+w357264792,220/132 kV GCR,220,220;132,MSETCL,19.979399,73.8911,centre of the mapped area,True,https://www.openstreetmap.org/way/357264792
+w357264795,220/132/33 kV OCR Eklahare SS,220,220;132;33,MSETCL,19.979268,73.886269,centre of the mapped area,True,https://www.openstreetmap.org/way/357264795
+w357271428,Parli GCR ( Old Parli ),220,220,,18.870405,76.523745,centre of the mapped area,True,https://www.openstreetmap.org/way/357271428
+w359554864,MSEDCL Blueridge School 22kV/433V Substation,433,433;22,,18.577725,73.741934,centre of the mapped area,True,https://www.openstreetmap.org/way/359554864
+w370468760,220/110/33 kV Nivali,220,220;110;33,MSETCL,17.057761,73.404114,centre of the mapped area,True,https://www.openstreetmap.org/way/370468760
+w370495316,Ponda Sub Station,220,220,,15.410197,74.017626,centre of the mapped area,False,https://www.openstreetmap.org/way/370495316
+w370495317,220/33  kV Sawantwadi (Insuli),220,220;33,MSETCL,15.855657,73.83736,centre of the mapped area,True,https://www.openstreetmap.org/way/370495317
+w377312960,Apta,220,220,,18.904243,73.164181,centre of the mapped area,True,https://www.openstreetmap.org/way/377312960
+w377312961,JNPT,220,220,,18.934928,72.950242,centre of the mapped area,True,https://www.openstreetmap.org/way/377312961
+w377312962,ONGC,220,220,,18.872187,72.932181,centre of the mapped area,True,https://www.openstreetmap.org/way/377312962
+w377548447,220 kV IPCL S/s,220,220,MSETCL,18.551159,73.114429,centre of the mapped area,True,https://www.openstreetmap.org/way/377548447
+w377548454,Uran Substation,220,220,,18.880771,72.970993,centre of the mapped area,True,https://www.openstreetmap.org/way/377548454
+w377680461,220/33  kV Dasturi,220,220;33,MSETCL,17.743957,73.360326,centre of the mapped area,True,https://www.openstreetmap.org/way/377680461
+w377680472,Sankh,220,220,,17.024604,75.34372,centre of the mapped area,True,https://www.openstreetmap.org/way/377680472
+w385863733,Solapur STPP,400,400,,17.555424,75.983272,centre of the mapped area,True,https://www.openstreetmap.org/way/385863733
+w408924420,Koradi III 765 kv ss,765,765;400,,21.383686,78.788915,centre of the mapped area,True,https://www.openstreetmap.org/way/408924420
+w408924427,Tiroda TPP,765,765;400;220,,21.412918,79.963484,centre of the mapped area,True,https://www.openstreetmap.org/way/408924427
+w409433618,220kV Hemrus CO Gen Factory,220,220,MSETCL,16.03113,74.457918,centre of the mapped area,True,https://www.openstreetmap.org/way/409433618
+w413351503,,220,220,,18.40151,75.796508,centre of the mapped area,True,https://www.openstreetmap.org/way/413351503
+w420141882,Versova Recieving Station,220,220,,19.144227,72.816315,centre of the mapped area,True,https://www.openstreetmap.org/way/420141882
+w421287215,220 KV Mulund Substation,220,220,,19.145642,72.963611,centre of the mapped area,True,https://www.openstreetmap.org/way/421287215
+w421302651,Mendhegiri,220,220,,16.984711,75.226259,centre of the mapped area,True,https://www.openstreetmap.org/way/421302651
+w421324039,MVKPL,220,220,,17.109788,75.749034,centre of the mapped area,False,https://www.openstreetmap.org/way/421324039
+w429459345,Kolhapur Power Grid,765,765;400,,16.632013,74.219993,centre of the mapped area,True,https://www.openstreetmap.org/way/429459345
+w436606764,Vikhroli,400,400;220,,19.094651,72.925597,centre of the mapped area,True,https://www.openstreetmap.org/way/436606764
+w436970115,220/33 kV Tadali s/s,220,220;33,,20.000293,79.187149,centre of the mapped area,True,https://www.openstreetmap.org/way/436970115
+w446053706,"Mahavitaran Sub Station, Malinagar",220,220,,17.898727,75.05121,centre of the mapped area,True,https://www.openstreetmap.org/way/446053706
+w453513742,PG_Shikrapur 765 KV _PUNE GIS,765,765;400,,18.718444,74.164923,centre of the mapped area,True,https://www.openstreetmap.org/way/453513742
+w473902678,765 KV ss Padghe (PGCIL),765,765;400,,19.40754,73.21219,centre of the mapped area,True,https://www.openstreetmap.org/way/473902678
+w473902692,Kudus 400 KV SS,400,400,,19.518312,73.129709,centre of the mapped area,True,https://www.openstreetmap.org/way/473902692
+w473902694,Bhaveghar,220,220,,19.593742,73.068956,centre of the mapped area,True,https://www.openstreetmap.org/way/473902694
+w473902700,220/132/33 KV Nandgaonpeth s/s,220,220;132;33,,21.092979,77.903955,centre of the mapped area,True,https://www.openstreetmap.org/way/473902700
+w473902704,Kalwa Substation,400,400;220;132,,19.167493,72.994729,centre of the mapped area,True,https://www.openstreetmap.org/way/473902704
+w474023005,Renjal Sub Station,220,220;132,,18.75771,77.936017,centre of the mapped area,False,https://www.openstreetmap.org/way/474023005
+w481364832,Kumbhargaon,400,400;220,,19.019335,77.408459,centre of the mapped area,True,https://www.openstreetmap.org/way/481364832
+w492787656,Kala,400,400;220,,20.123516,73.035842,centre of the mapped area,False,https://www.openstreetmap.org/way/492787656
+w492787659,Magarwada,400,400;220,,20.382176,72.859337,centre of the mapped area,False,https://www.openstreetmap.org/way/492787659
+w516717577,Pioneer CCPP,220,220,,18.407309,73.362582,centre of the mapped area,True,https://www.openstreetmap.org/way/516717577
+w516717578,POSCO,220,220,,18.384829,73.339837,centre of the mapped area,True,https://www.openstreetmap.org/way/516717578
+w516717579,MSL,220,220,,18.405187,73.353408,centre of the mapped area,True,https://www.openstreetmap.org/way/516717579
+w516717580,INOX,220,220,,18.387576,73.352194,centre of the mapped area,True,https://www.openstreetmap.org/way/516717580
+w529548674,Bhokar MSETCL ss,220,220,,19.19974,77.662587,centre of the mapped area,True,https://www.openstreetmap.org/way/529548674
+w563329296,220/132/22  kV Lonand MIDC,220,220;132;22,MSETCL,18.067031,74.175194,centre of the mapped area,True,https://www.openstreetmap.org/way/563329296
+w563341777,220/110/33 kV Jath MSEDCL,220,220;110;33,MSETCL,17.054661,75.198098,centre of the mapped area,True,https://www.openstreetmap.org/way/563341777
+w563353138,220/33 kV Hamidwada,220,220;33,MSETCL,16.426761,74.283878,centre of the mapped area,True,https://www.openstreetmap.org/way/563353138
+w563353140,220/110/33 kV Bidri (Mudaltitta),220,220;110;33,MSETCL,16.428038,74.134422,centre of the mapped area,True,https://www.openstreetmap.org/way/563353140
+w563356617,400/220 kV Talandge,400,400;220,MSETCL,16.634105,74.359315,centre of the mapped area,True,https://www.openstreetmap.org/way/563356617
+w580261363,Bhalwani,220,220,,17.708755,75.124183,centre of the mapped area,True,https://www.openstreetmap.org/way/580261363
+w589409159,Badnera,220,220,,20.860152,77.757112,centre of the mapped area,True,https://www.openstreetmap.org/way/589409159
+w591269402,400/220 kV Alkud,400,400;220,MSETCL,16.963823,74.765704,centre of the mapped area,True,https://www.openstreetmap.org/way/591269402
+w591957385,220/33 kV  Ghugus s/s,220,220;33,,19.915473,79.11675,centre of the mapped area,True,https://www.openstreetmap.org/way/591957385
+w591983196,220/132  kV Malegaon-II s/s,220,220;132,,20.235492,76.995979,centre of the mapped area,True,https://www.openstreetmap.org/way/591983196
+w603990156,Rly Traction Substation - Seawoods,220,220,,19.01585,73.025775,centre of the mapped area,True,https://www.openstreetmap.org/way/603990156
+w608156559,400 kV Purti S/S,400,400,,20.809298,79.052494,centre of the mapped area,True,https://www.openstreetmap.org/way/608156559
+w608461884,New Parli,765,765;400,PGCIL,18.607623,76.357447,centre of the mapped area,True,https://www.openstreetmap.org/way/608461884
+w608461890,Nimblak TSS,220,220,,19.119745,74.689247,centre of the mapped area,True,https://www.openstreetmap.org/way/608461890
+w608461901,Jeur Khandke,220,220,,19.118042,74.929994,centre of the mapped area,True,https://www.openstreetmap.org/way/608461901
+w610039853,,220,220,,20.936661,78.934166,centre of the mapped area,True,https://www.openstreetmap.org/way/610039853
+w623113424,Vairag 220/33 KV ss,220,220;33,,18.051386,75.777542,centre of the mapped area,True,https://www.openstreetmap.org/way/623113424
+w643865736,Murud,220,220,MSEDCL,18.400914,76.227968,centre of the mapped area,True,https://www.openstreetmap.org/way/643865736
+w661216616,,220,220,,18.913138,76.550701,centre of the mapped area,True,https://www.openstreetmap.org/way/661216616
+w661778935,Padghe,400,400;220;100,MSETCL,19.363071,73.187522,centre of the mapped area,True,https://www.openstreetmap.org/way/661778935
+w663520477,VileBhagad,220,220,,18.398882,73.347935,centre of the mapped area,True,https://www.openstreetmap.org/way/663520477
+w666907710,UltraTech,220,220,,19.789519,79.148739,centre of the mapped area,True,https://www.openstreetmap.org/way/666907710
+w666907720,Chandrapur II,400,400;220,,20.00393,79.277877,centre of the mapped area,True,https://www.openstreetmap.org/way/666907720
+w666907721,220 kV Chandrapur I ss,220,220,,20.004663,79.284456,centre of the mapped area,True,https://www.openstreetmap.org/way/666907721
+w667122694,Nalasopara,220,220,,19.439872,72.870135,centre of the mapped area,True,https://www.openstreetmap.org/way/667122694
+w698045825,Sendhwa,220,220;132,,21.662707,75.114322,centre of the mapped area,False,https://www.openstreetmap.org/way/698045825
+w704304097,,220,220,,20.238474,73.032387,centre of the mapped area,False,https://www.openstreetmap.org/way/704304097
+w704305038,,220,220,,20.229889,73.032121,centre of the mapped area,False,https://www.openstreetmap.org/way/704305038
+w747799974,VSSK,220,220,,17.738082,75.324696,centre of the mapped area,True,https://www.openstreetmap.org/way/747799974
+w780359526,Medigadda pump house substation,220,220,,18.784489,79.922383,centre of the mapped area,False,https://www.openstreetmap.org/way/780359526
+w789711162,Pegasis,220,220,,18.579791,73.679144,centre of the mapped area,True,https://www.openstreetmap.org/way/789711162
+w801304780,Bhusawal,400,400;220;132,,21.019569,75.809874,centre of the mapped area,True,https://www.openstreetmap.org/way/801304780
+w806751692,Vaghivali,220,220,,19.007402,73.058908,centre of the mapped area,True,https://www.openstreetmap.org/way/806751692
+w840600239,Warora,765,765;400,,20.403283,78.863516,centre of the mapped area,True,https://www.openstreetmap.org/way/840600239
+w840938593,Partur,220,220;132,,19.60928,76.24379,centre of the mapped area,True,https://www.openstreetmap.org/way/840938593
+w840938594,Nagewadi,220,220;132,,19.879461,75.8354,centre of the mapped area,True,https://www.openstreetmap.org/way/840938594
+w903641733,Kirnapur,400,400;220,MPPTCL,21.62042,80.34922,centre of the mapped area,False,https://www.openstreetmap.org/way/903641733
+w910138006,Vitthal Rao Shinde,220,220,,18.048947,75.257676,centre of the mapped area,True,https://www.openstreetmap.org/way/910138006

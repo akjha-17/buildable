@@ -210,6 +210,77 @@ def admin_areas(path: Path, levels: set[int]) -> Iterator[AdminArea]:
         )
 
 
+@dataclass(frozen=True)
+class OsmFeature:
+    osm_type: str  # "node", "way" or "relation"
+    osm_id: int
+    tags: dict[str, str]
+    geometry: Any  # shapely point or (multi)polygon, longitude/latitude
+
+    @property
+    def ref(self) -> str:
+        """The short form used in pack files: n123, w123, r123."""
+        return f"{self.osm_type[0]}{self.osm_id}"
+
+    @property
+    def source_url(self) -> str:
+        return f"https://www.openstreetmap.org/{self.osm_type}/{self.osm_id}"
+
+
+def tagged_extract(snapshot: Snapshot, osm_dir: Path, name: str, tags: list[tuple[str, str]], nodes: bool = False) -> Path:
+    """A small file holding only the objects with any of these tags, made from the snapshot once.
+
+    The copy reads the whole snapshot (about 100 s for India), so it is kept next
+    to the snapshot and reused while the snapshot and the tags stay the same.
+    """
+    import osmium
+
+    out = osm_dir / f"{name}.osm.pbf"
+    meta = osm_dir / f"{name}.json"
+    wanted = {"snapshot": snapshot.sha256, "tags": [list(t) for t in tags], "nodes": nodes}
+    if out.exists() and meta.exists() and json.loads(meta.read_text(encoding="utf-8")) == wanted:
+        return out
+
+    source = _osm_path(osm_dir / snapshot.file)
+    entities = osmium.osm.ALL if nodes else osmium.osm.WAY | osmium.osm.RELATION
+    objects = osmium.FileProcessor(source, entities).with_filter(osmium.filter.TagFilter(*tags))
+    with osmium.BackReferenceWriter(_osm_path(out), ref_src=source, overwrite=True) as writer:
+        for obj in objects:
+            writer.add(obj)
+    meta.write_text(json.dumps(wanted), encoding="utf-8")
+    return out
+
+
+def tagged_features(path: Path, tags: list[tuple[str, str]], keep: list[str], points: bool = False) -> Iterator[OsmFeature]:
+    """Areas (closed ways and multipolygons) with these tags, and with `points`, tagged nodes too.
+
+    Open lines are skipped: none of the things we read (parks, substations,
+    industrial land) is a line.
+    """
+    import osmium
+    from shapely.geometry import shape
+
+    processor = (
+        osmium.FileProcessor(_osm_path(path))
+        .with_areas(osmium.filter.TagFilter(*tags))
+        .with_filter(osmium.filter.TagFilter(*tags))
+        .with_filter(osmium.filter.GeoInterfaceFilter(tags=keep))
+    )
+    for obj in processor:
+        if obj.is_area():
+            osm_type, osm_id = ("way" if obj.from_way() else "relation"), obj.orig_id()
+        elif points and obj.is_node():
+            osm_type, osm_id = "node", obj.id
+        else:
+            continue
+        feature = getattr(obj, "__geo_interface__", None)
+        if feature is None:  # a broken ring: no geometry can be built
+            continue
+        geometry = shape(feature["geometry"])
+        if not geometry.is_empty:
+            yield OsmFeature(osm_type, osm_id, dict(feature["properties"]), geometry)
+
+
 def zone_outline_url(extract_url: str) -> str | None:
     """Geofabrik publishes each extract's outline next to it as a .poly file."""
     suffix = "-latest.osm.pbf"

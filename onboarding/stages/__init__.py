@@ -5,7 +5,7 @@ reads. A stage with no `run` is in the plan but not built yet, and a build says
 so instead of pretending.
 """
 
-from onboarding.stages import cp_recipe, s00_define, s02_boundary
+from onboarding.stages import cp_recipe, s00_define, s02_boundary, s04_protected, s06_grid, s08_parcels, s09_facts
 from onboarding.stages.base import Stage
 
 STAGES: list[Stage] = [
@@ -43,16 +43,22 @@ STAGES: list[Stage] = [
         "s04", "4", "Protected areas", "code",
         "National parks and sanctuaries from the snapshot, plus international designations, each with "
         "its source. A site inside one is ruled out.",
+        run=s04_protected.run,
+        fingerprint=s04_protected.fingerprint,
     ),
     Stage(
         "s05", "5", "Eco-sensitive zones", "code",
         "Eco-sensitive zone shapes from the snapshot, used as mapped: not checked against the "
         "gazette notices. A site inside one is ruled out at screening.",
+        run=s04_protected.run_zones,
+        fingerprint=s04_protected.zones_fingerprint,
     ),
     Stage(
         "s06", "6", "Grid", "code",
         "Existing 220 and 400 kV substations from the snapshot, and planned ones from the "
-        "transmission plan.",
+        "transmission plan (not read yet).",
+        run=s06_grid.run,
+        fingerprint=s06_grid.fingerprint,
     ),
     Stage(
         "s07", "7", "Documents", "agent",
@@ -63,16 +69,22 @@ STAGES: list[Stage] = [
         "s08", "8", "Parcels", "code",
         "Every industrial parcel in the region from the snapshot: touching plots merged, slivers "
         "dropped, named company projects removed.",
+        run=s08_parcels.run,
+        fingerprint=s08_parcels.fingerprint,
     ),
     Stage(
-        "s09a", "9a", "Parcel facts: surfaces", "code",
-        "Earth Engine computes about six region-wide surfaces in batch, each measured on a pilot "
-        "district first and held to a compute budget.",
+        "s09a", "9a", "Parcel facts: Earth Engine", "code",
+        "Earth Engine answers, a batch of parcels at a time, what only it holds: water-stress basins, "
+        "flood history, mangroves and tree cover, recorded forest land. Answers are cached.",
+        run=s09_facts.run_surfaces,
+        fingerprint=s09_facts.surfaces_fingerprint,
     ),
     Stage(
         "s09b", "9b", "Parcel facts: joins", "code",
-        "Code reads each parcel's raw values off those surfaces: overlaps, distances, flood count, "
-        "water stress, heat. No thresholds are applied here.",
+        "Code joins each parcel to everything else: protected areas, zones, substations and water "
+        "basins, with distances in metres. No thresholds are applied here.",
+        run=s09_facts.run_joins,
+        fingerprint=s09_facts.joins_fingerprint,
     ),
     Stage(
         "s10", "10", "Map layers", "code",

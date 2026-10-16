@@ -3,7 +3,7 @@
 > Every command that has been run to set this project up, in order, with why.
 > If the Google Cloud project, the credits or a laptop disappears, this file plus
 > the repo is enough to rebuild. Keep it current: any new setup command goes here.
-> **Last updated:** 2026-10-11 · **Current project:** `aibuilder2026`
+> **Last updated:** 2026-10-16 · **Current project:** `aibuilder2026`
 
 Commands are PowerShell on Windows unless marked. `<PROJECT>` is the Cloud
 project ID and `<NUMBER>` its project number (`gcloud projects describe <PROJECT>
@@ -24,6 +24,9 @@ project ID and `<NUMBER>` its project number (`gcloud projects describe <PROJECT
 | Earth Engine registration | Cloud console, project settings | Re-register (§2) |
 | IAM grants | Project IAM policy | §3 and §4 |
 | Budget alert | Billing account | §1 |
+| Siting runs (run, sites, events) | Firestore `(default)`, asia-south1 | Not rebuilt: runs are history; a new run makes new ones (§3) |
+| Geocoding key | Secret Manager `geocoding-key` | A new restricted key (§3) |
+| Region documents | Bucket `<PROJECT>-region-packs` (private); Vertex AI Search data store `maharashtra-docs`, search app `maharashtra-search` | `sources.yaml` URLs, via §6c |
 
 Nothing important lives only in the cloud. Everything in the cloud is either
 rebuilt by a command from this repo or re-created by a console step below.
@@ -91,6 +94,15 @@ python -c "import ee; ee.Initialize(project='<PROJECT>'); print(ee.Number(1).get
 
 ```powershell
 gcloud services enable aiplatform.googleapis.com run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com firestore.googleapis.com storage.googleapis.com secretmanager.googleapis.com discoveryengine.googleapis.com earthengine.googleapis.com maps-backend.googleapis.com
+
+# Firestore: one database, created 15 Oct 2026. The location can never be changed.
+gcloud firestore databases create --location=asia-south1 --type=firestore-native --project <PROJECT>
+
+# Geocoding (15 Oct 2026): a server key that can call only the Geocoding API, kept in Secret Manager.
+# The key string is piped straight into the secret, so it never appears on screen or in a file.
+gcloud services enable geocoding-backend.googleapis.com apikeys.googleapis.com --project <PROJECT>
+gcloud services api-keys create --project <PROJECT> --display-name="Geocoding (server, siting-api)" --api-target=service=geocoding-backend.googleapis.com
+gcloud services api-keys get-key-string <KEY_RESOURCE_NAME> --format="value(keyString)" | gcloud secrets create geocoding-key --project <PROJECT> --replication-policy=automatic --data-file=-
 
 # Teammate as Owner (they may need to accept an emailed invitation)
 gcloud projects add-iam-policy-binding <PROJECT> --member="user:kaus.bann@gmail.com" --role="roles/owner"
@@ -185,7 +197,14 @@ python -m onboarding.run maharashtra --resume
 ```
 - First build: downloads the all-India OpenStreetMap extract (1.7 GB, about
   6 minutes) into `.build/maharashtra/osm/`; later builds reuse it until
-  `--refresh-osm`. Stage 2 then takes about 2 minutes.
+  `--refresh-osm`. Stage 2 then takes about 2 minutes, stages 4 to 9b about 3 more
+  (the first time each copies its features out of the snapshot, about 40 s each).
+- Stages 4 and 9a call Earth Engine as you (Application Default Credentials,
+  §1). Their answers are cached in `.build/maharashtra/cache/ee/`.
+- When the build looks right: `python -m onboarding.pull maharashtra` copies the
+  draft pack files into `regions/maharashtra/`; review with `git diff`, then
+  commit. Editing `recipe.yaml` voids its approval: approve it again before a
+  full build.
 - Draft pack files land in `.build/maharashtra/draft/`, run records in `.runs/`.
   Both are ignored by git and safe to delete; deleting `.build` means the next
   build downloads the extract again.
@@ -195,6 +214,57 @@ python -m onboarding.run maharashtra --resume
   Hosting yet**: the `/api/**` rewrite in `firebase.json` needs the API
   redeployed first, and the Build screen must be behind Google sign-in before it
   is public (D34, D36).
+
+---
+
+## 6c. The region's documents in Vertex AI Search (15 Oct 2026)
+
+```powershell
+python -m onboarding.fetch_sources maharashtra   # fetch every listed document; hash, size and date go into sources.yaml
+python -m onboarding.corpus maharashtra          # approved ones -> private bucket -> data store, schema, search app, import
+```
+- Only entries with `approved: true` in `sources.yaml` are loaded. The files stay
+  in `.build/<region>/documents/` and in `gs://<PROJECT>-region-packs/<region>/raw/`
+  (private, public access prevented): they are not ours to republish.
+- `corpus` creates, if missing: the bucket (asia-south1), the data store
+  `<region>-docs` (layout parser, passages of about 500 tokens), its metadata
+  schema (corpus, district, status, ... filterable) and the search app
+  `<region>-search` on the **Enterprise** edition, which is what returns passages.
+  Safe to run again: the import replaces the corpus with exactly the approved documents.
+- The import takes a few minutes after the command returns; until then searches
+  return nothing.
+- Cost: storage of a few MB is inside the free 10 GiB; the first 10,000 queries a
+  month are free, then $4 per 1,000.
+
+## 6d. A siting run on this machine (no front end yet)
+
+```powershell
+$env:SITING_LOCAL_ADMIN="1"; $env:SITING_ALLOW_DRAFT_PACKS="1"   # local user; read the draft pack
+uvicorn app.main:app --port 8080
+# in another window: one brief turn, then start the run (review in the background)
+curl.exe -s -X POST localhost:8080/api/brief/turn -H "Content-Type: application/json" -d '{\"message\": \"200 MW within 80 km of Navi Mumbai, online 2029, 40 ha, hybrid cooling\"}'
+curl.exe -s -X POST "localhost:8080/api/runs/<RUN_ID>/start"
+curl.exe -s "localhost:8080/api/runs/<RUN_ID>?after=0"     # stages, funnel, events so far
+```
+- Models are called on Vertex AI as you (ADC, §1): no API key. The geocoding key
+  is read from Secret Manager (§3).
+- Runs are written to Firestore; `$env:SITING_STORE="memory"` keeps them in memory
+  instead (tests do this).
+- A review of 5 sites takes about 13 minutes and costs about $3.20 (measured
+  16 Oct; see architecture §13).
+
+**Play with the agents in ADK's own UI** (a sandbox: nothing is written back):
+```powershell
+adk web adk_agents     # open http://localhost:8000, pick "siting", type e.g. "20261015-e6e013 S-64"
+```
+The message names a run and one of its shortlisted sites; the site, brief and pack
+load from Firestore as in a real review, then ADK's trace shows every agent, tool
+call, state change and model call. Each message is a full review: a few minutes,
+about $0.65. Its sessions are kept in `adk_agents/siting/.adk/` (ignored by git).
+If `adk web` fails with `cannot import name '_ExtendedAttributes'`, the
+OpenTelemetry packages drifted apart (packages installed one at a time): run
+`pip install -r requirements.txt "opentelemetry-api<=1.42.1"`, which is the set a
+fresh install picks for ADK 2.12.
 
 ---
 

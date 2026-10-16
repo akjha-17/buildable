@@ -11,3 +11,6 @@ node_modules/
 .runs/
 web/dist/
 AiBuilderSetup.xlsx
+
+# ADK playground sessions (adk web adk_agents)
+.adk/

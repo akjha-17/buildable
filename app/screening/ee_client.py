@@ -48,7 +48,21 @@ def _national_layer(region: str) -> ee.FeatureCollection:
         return ee.FeatureCollection(json.loads(path.read_text(encoding="utf-8")))
 
 
-def _international_layer(area: ee.Geometry) -> ee.FeatureCollection:
+@lru_cache
+def _international_designations(region: str) -> tuple[str, ...]:
+    """The WDPA designations the region's recipe counts as protected areas (rule R1).
+
+    Public WDPA now also holds India's recorded forest land (Reserve and
+    Protected Forests, about 46,000 polygons in Maharashtra alone). That is not a
+    protected area under rule R1, so only the recipe's designations are used.
+    """
+    import yaml
+
+    recipe = yaml.safe_load((load_region(region)["dir"] / "recipe.yaml").read_text(encoding="utf-8")) or {}
+    return tuple((recipe.get("protected_areas") or {}).get("wdpa_designations") or [])
+
+
+def _international_layer(area: ee.Geometry, region: str) -> ee.FeatureCollection:
     """Ramsar, World Heritage and Biosphere polygons from WDPA, in the national layer's shape.
 
     filterBounds comes first: mapping over all 200k+ WDPA areas worldwide before
@@ -57,6 +71,7 @@ def _international_layer(area: ee.Geometry) -> ee.FeatureCollection:
     return (
         ee.FeatureCollection("WCMC/WDPA/current/polygons")
         .filterBounds(area)
+        .filter(ee.Filter.inList("DESIG_ENG", list(_international_designations(region))))
         .filter(ee.Filter.inList("STATUS", REAL_STATUSES))
         .map(
             lambda f: ee.Feature(
@@ -69,7 +84,7 @@ def _international_layer(area: ee.Geometry) -> ee.FeatureCollection:
 
 def _protected_area(point: ee.Geometry, region: str) -> dict:
     search_area = point.buffer(NEARBY_RADIUS_M)
-    nearby = _national_layer(region).filterBounds(search_area).merge(_international_layer(search_area))
+    nearby = _national_layer(region).filterBounds(search_area).merge(_international_layer(search_area, region))
     # WDPA also records some areas only as points: no boundary, so they can flag
     # "protected area nearby" but can never decide "inside".
     points = ee.FeatureCollection("WCMC/WDPA/current/points").filterBounds(search_area)

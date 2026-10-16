@@ -21,3 +21,33 @@ boundary:
   # Known answers, compared with what the snapshot gives. A mismatch is reported, not fatal.
   expected_area_km2: 307713    # the state's official area
   expected_districts: 36       # since Palghar district was formed in 2014
+
+protected_areas:               # stages 4 and 5
+  osm_tags: [boundary=protected_area, boundary=national_park, leisure=nature_reserve]
+  # WDPA designations that count as protected areas for rule R1. Public WDPA omits
+  # India's national parks and sanctuaries; those come from OpenStreetMap above.
+  wdpa_designations:
+    - World Heritage Site (natural or mixed)
+    - Ramsar Site, Wetland of International Importance
+    - UNESCO-MAB Biosphere Reserve
+  margin_km: 25                # also keep areas just across the border, for distances
+
+substations:                   # stage 6
+  min_voltage_kv: 220
+  margin_km: 25                # a parcel near the border may be fed from the next state
+
+parcels:                       # stage 8
+  osm_tags: [landuse=industrial]
+  min_area_ha: 5               # smaller merged plots are slivers
+
+earth_engine:                  # stage 9a: one row per dataset on the Build screen
+  water_baseline: WRI/Aqueduct_Water_Risk/V4/baseline_annual
+  water_future: WRI/Aqueduct_Water_Risk/V4/future_annual
+  water_2050_column: bau50_ws_x_r   # business as usual, 2050, water stress, raw ratio
+  floods: GLOBAL_FLOOD_DB/MODIS_EVENTS/V1
+  land_cover: ESA/WorldCover/v200
+  mangrove_class: 95
+  tree_class: 10
+  mangrove_buffer_m: 50        # rule R3
+  wdpa: WCMC/WDPA/current/polygons
+  chunk: 200                   # parcels per request

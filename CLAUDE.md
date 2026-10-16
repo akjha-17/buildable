@@ -2,10 +2,17 @@
 
 > Working context file for humans and coding agents. Keep it current; it is the
 > single source of truth for what we are building and why.
-> **Last updated:** 2026-10-15 · **Status:** building, onboarding first. Working
-> locally: the stage runner, checkpoint A, stage 2 (OpenStreetMap snapshot, outline,
-> districts) and a Build screen that shows a region build live (D30–D33). Architecture:
-> `docs/architecture.md`; decisions D1–D39 in `docs/decisions.md`; the pack's data
+> **Last updated:** 2026-10-16 · **Status:** building. Working
+> locally: the stage runner, checkpoint A, stages 2, 4, 5, 6, 8, 9a and 9b, and a Build
+> screen that shows a region build live (D30–D33). **Maharashtra's pack data is built:**
+> 1,393 industrial parcels, each with its facts, in `regions/maharashtra/` (draft). **The siting run's
+> code half works:** rules, trade-off set and shortlist (`app/screening/`), runs in Firestore
+> (`app/runs/`, database in asia-south1), the runs API. **The AI half works through the
+> API:** the brief conversation (`/api/brief/turn`), the 20 approved documents in
+> Vertex AI Search, and the five run-time agents reviewing the shortlist with the
+> critic and the live check (architecture §5). Next: the run-time screens, then
+> deploy. Architecture:
+> `docs/architecture.md`; decisions D1–D41 in `docs/decisions.md`; the pack's data
 > path in `docs/pack-build.md`; every agent in `docs/agents.md`
 >
 > **Hackathon scope (13 Oct, D34–D39).** Six decisions hold for the demo only and
@@ -170,7 +177,7 @@ indefensible one. Treat them as invariants.
 
 | Question | Hard rule (stage 1: excludes) | Measured (stage 2: compares) | For the agents (stage 3) |
 |---|---|---|---|
-| 1. **Is it allowed here?** | Inside a protected area (designated, not proposed); inside a *notified* eco-sensitive zone (a conservative screening choice, see below); within 50 m of mangroves | — | Flags: tree cover (forest clearance, Forest Rights Act consent); near a protected area without a notified zone; draft Western Ghats ESA villages; Dahanu or Matheran eco-sensitive areas. Policy prohibitions (stage 1 only once codified in `rules.yaml`) |
+| 1. **Is it allowed here?** | Inside a protected area (designated, not proposed); inside a *notified* eco-sensitive zone (a conservative screening choice, see below); within 50 m of mangroves | — | Flags: recorded forest land (WDPA Reserve or Protected Forest, decided 15 Oct) and tree cover (forest clearance, Forest Rights Act consent); near a protected area without a notified zone; draft Western Ghats ESA villages; Dahanu or Matheran eco-sensitive areas. Policy prohibitions (stage 1 only once codified in `rules.yaml`) |
 | 2. **Will it stay safe?** | Flooding past the threshold (see below) | Flood count, if not a hard rule; cyclone exposure (optional) | — |
 | 3. **Will there be water, now and in 2050?** | — | Water stress today and 2050; 2050 heat measure (days above the threshold, or degree-days if days saturate; decided after counting) | Water agent: documented supply vs demand |
 | 4. **Can it get power, reliably and cleanly?** | Grid farther than the brief's maximum (only if the brief sets one) | Distance to nearest 220/400 kV substation; substations within 10 km ("two independent feeds possible", never "proven": they may share an upstream line); planned substation nearby by the go-live year | Policy agent: how renewable power can be bought; backup-power commitments |
@@ -214,7 +221,7 @@ specific to each protected area, not a uniform 1 km.
 - **Other area notifications become flags, not new scenario controls:** the
   draft Western Ghats Ecologically Sensitive Area (still a draft; villages
   disputed), and the older Dahanu and Matheran eco-sensitive areas (verify),
-  where candidates fall inside them.
+  where candidates fall inside them. Their shapes come from public WDPA (D41).
 
 ### Explicitly out of scope (say so on a slide)
 
@@ -438,11 +445,11 @@ The model explains the maths; it never does the maths.
 
 | Source | Use | Notes |
 |---|---|---|
-| `WCMC/WDPA/current/polygons` (Earth Engine) | Protected-area exclusions: **international designations only** (Ramsar, World Heritage, Biosphere) | 200k+ areas worldwide, monthly updates. **VERIFIED 2026-09-21:** India restricts ~900 national protected areas from the public WDPA release, and Earth Engine carries the public one. For India it holds 54 Ramsar + 8 World Heritage + 1 Biosphere polygons (and 27 points), no national parks or sanctuaries. Won't fix itself. Status filter must include `Inscribed` (World Heritage) as well as `Designated` and `Established` |
+| `WCMC/WDPA/current/polygons` (Earth Engine) | Protected-area exclusions: **international designations only** (Ramsar, World Heritage, Biosphere) | 200k+ areas worldwide, monthly updates. **VERIFIED 2026-09-21:** India restricts ~900 national protected areas from the public WDPA release, and Earth Engine carries the public one. For India it holds 54 Ramsar + 8 World Heritage + 1 Biosphere polygons (and 27 points), no national parks or sanctuaries. Won't fix itself. Status filter must include `Inscribed` (World Heritage) as well as `Designated` and `Established`. **Changed, VERIFIED 2026-10-15:** public WDPA now also holds India's recorded forest land, about 46,000 Reserve and Protected Forest polygons touching Maharashtra, plus eco-sensitive areas (draft Western Ghats, Dahanu, Matheran, Mahabaleshwar-Panchgani, Sawantwadi-Dodamarg) and Biodiversity Heritage Sites. It has no Ramsar polygon in Maharashtra any more and still no national parks or sanctuaries. Rule R1 therefore uses only the recipe's `wdpa_designations` (in Maharashtra: the Western Ghats World Heritage site); forest land and the other designations are recorded per parcel as raw facts (open questions #38, #39) |
 | `WCMC/WDPA/current/points` (Earth Engine) | Flag only: "protected area nearby, boundary unknown" | A point can't decide "inside" |
-| OpenStreetMap national parks and sanctuaries | **Protected-area exclusions for India** | Extracted by `scripts/build_protected_areas.py` into `regions/<region>/protected_areas.geojson` (88 features for Maharashtra, data as of 2026-09-21), each with OSM ID, URL and retrieval date. Deterministic tag rule decides what counts (national park, IUCN class 1/2/4, or named sanctuary/national park/tiger reserve); zoos, catchments, corridors, reserved forests and unnamed shapes are ignored. Volunteer-mapped: screening grade, "verify with the forest department" on every hit. Uploaded to Earth Engine as a table asset (`scripts/upload_protected_areas.py`); until the asset exists the API sends the GeoJSON with each request (~20 s per lookup). Licence ODbL: credit "© OpenStreetMap contributors"; the extracted file stays ODbL. Use the main Overpass server: the kumi mirror returned older data. **From 7 Oct** onboarding stage 4 rebuilds it from the OpenStreetMap extract with the same tag rule (D22); Overpass only for small checks |
+| OpenStreetMap national parks and sanctuaries | **Protected-area exclusions for India** | Extracted by `scripts/build_protected_areas.py` into `regions/<region>/protected_areas.geojson` (88 features for Maharashtra, data as of 2026-09-21), each with OSM ID, URL and retrieval date. Deterministic tag rule decides what counts (national park, IUCN class 1/2/4, or named sanctuary/national park/tiger reserve); zoos, catchments, corridors, reserved forests and unnamed shapes are ignored. Volunteer-mapped: screening grade, "verify with the forest department" on every hit. Uploaded to Earth Engine as a table asset (`scripts/upload_protected_areas.py`); until the asset exists the API sends the GeoJSON with each request (~20 s per lookup). Licence ODbL: credit "© OpenStreetMap contributors"; the extracted file stays ODbL. Use the main Overpass server: the kumi mirror returned older data. **From 7 Oct** onboarding stage 4 rebuilds it from the OpenStreetMap extract with the same tag rule (D22); Overpass only for small checks. **Built 15 Oct:** 74 parks and sanctuaries within 25 km of the outline, 58 inside it. Parity with 21 Sep: every area in range kept; the 20 "gone" were parks in neighbouring states that the old rectangle query swept in |
 | OpenStreetMap eco-sensitive zones | **Eco-sensitive zone exclusion (rule R2), used as mapped** (hackathon, D37) | 9 shapes for Maharashtra today in `regions/maharashtra/esz/osm_esz_unverified.geojson`, from the 21 Sep script; stage 5 will rebuild them from the snapshot. Several are tagged "(Proposed)" although the zone is final (e.g. Sanjay Gandhi, final Dec 2016), so they may follow the draft. Not checked against the gazette notices, and the app says so. Screening against them is not built yet |
-| `WRI/Aqueduct_Water_Risk/V4/baseline_annual` | Water stress today | Basin scale — screening only |
+| `WRI/Aqueduct_Water_Risk/V4/baseline_annual` | Water stress today | Basin scale — screening only. **VERIFIED 2026-10-15:** "No Data" polygons (value −9999) overlap real basins in places, Airoli included; stage 9b skips them and reads the real basin underneath. The 2050 dataset uses coarser basins (70 over Maharashtra against 181), so each is joined by location, not by basin id |
 | `WRI/Aqueduct_Water_Risk/V4/future_annual` | Projected stress 2030/2050/2080 | **Centrepiece.** Use 2050. **VERIFIED columns:** `bau50_ws_x_r` (raw ratio), `_s` score, `_c` category, `_l` label; `bau`/`opt`/`pes` = scenario, `30`/`50`/`80` = year, `ws` = water stress. Baseline uses `bws_raw` / `bws_label`. Category labels are formatted differently between the two datasets, so compare raw values, never label strings |
 | Ramsar wetlands | Wetland exclusions | In WDPA for India: 75 features (54 polygons + 21 points), including Thane Creek, Nandur Madhameshwar and Lonar in Maharashtra. **UNVERIFIED:** completeness against India's full Ramsar list. Point-only sites need RSIS boundaries to decide "inside" |
 | `GLOBAL_FLOOD_DB/MODIS_EVENTS/V1` (Earth Engine) | Flood history: hard-rule threshold decided after counting (§3) | 913 mapped flood events, 2000–2018, 250 m, from optical satellite imagery. Can over-exclude creek-side land, but monsoon cloud can also hide floods, and it misses short urban flash floods. Test against known flood-prone sites. **Check whether the July 2005 Mumbai event is in it** before saying so anywhere |
@@ -453,7 +460,7 @@ The model explains the maths; it never does the maths.
 | `ESA/WorldCover/v200` (Earth Engine) | Mangroves (class 95): hard rule with 50 m buffer. Tree cover (class 10): forest flag | 10 m, 2021. Mangrove class only moderately accurate: "excluded, verify on the ground". The Maharashtra Mangrove Cell's mapping may be more authoritative (**UNVERIFIED**, open question #18) |
 | Eco-sensitive zone notifications (gazette) | **Not used for shapes** (hackathon, D37). May be collected as policy documents for the policy agent to cite | The official boundaries, published as maps and annexures, not map files. Not traced, and not used to check the OpenStreetMap shapes |
 | MSETCL "Final Cluster data" PDF | **Do not use for grid distance** | It lists indicative capacity for *generators to inject power* at ~60 renewable-energy substations (2022), with no guarantee of connection. It is not a list of all 220/400 kV substations and says nothing about load. Never show its capacity column |
-| OpenStreetMap `power=substation` (with `voltage` tags) | Distance to nearest 220/400 kV substation; count within 10 km | Primary source, from the onboarding run's OpenStreetMap extract (D22). Spot-check completeness around MMR against the STU plan's appendices. Mark gaps and approximate locations |
+| OpenStreetMap `power=substation` (with `voltage` tags) | Distance to nearest 220/400 kV substation; count within 10 km | Primary source, from the onboarding run's OpenStreetMap extract (D22). Spot-check completeness around MMR against the STU plan's appendices. Mark gaps and approximate locations. **Built 15 Oct:** 348 substations of 220 kV and above inside the outline (66 at 400 kV+), 46 more within 25 km across the border. 953 substations in Maharashtra have no voltage tag and are not counted: a known gap |
 | Geofabrik OpenStreetMap extract | Every OpenStreetMap-derived layer: boundary, districts, protected areas, substations, parcels | `asia/india-latest.osm.pbf`, 1.71 GB, rebuilt daily. **VERIFIED 2026-10-11:** the western-zone extract (~220 MB) is not enough, because it lacks 1 of the 1,007 border lines of Maharashtra's boundary relation, so the outline can't close. From the all-India file stage 2 gets a closed outline (308,170 km² against the official 307,713) and 36 districts. Read with pyosmium (D32). Snapshot date and hash recorded in the pack. ODbL |
 | Maharashtra STU transmission plan 2024–34 | Planned substations and lines by year: "grid ready by go-live?"; its appendices list existing substations by zone, to cross-check OpenStreetMap | Extract once to CSV; geocode where only a town is given and mark it approximate. Also goes to the policy store as a document |
 | `WRI/GPPD/power_plants` (Earth Engine) | Nearby power plants by fuel: shown, not scored | Frozen at v1.3 (2021). Say so |
@@ -715,7 +722,7 @@ Full detail in the playbook (see §11). What actually constrains design:
 | 9 | Will Maharashtra publish its data-centre SOP before 18 Oct? | A | watch |
 | 10 | Can CGWA block-level groundwater categories be obtained with boundaries? | B | open |
 | 11 | Competitor names from the reviews (e.g. "Civarea") — verify before citing any | A | open |
-| 12 | Flood rule: "any mapped flood" or "≥ 2 events"? Decide after counting flood events for all parcels (build plan step 3) | B | open — week 2 |
+| 12 | ~~Flood rule: "any mapped flood" or "≥ 2 events"?~~ **Closed 2026-10-15 (team decision):** two or more mapped floods is rule R4; the flood count is a stage-2 measure. 39 of 1,393 parcels were flooded at least once, 22 twice or more | B | closed |
 | 13 | Second region pack, if any, and when. Candidates: Johor (JAPAC breadth; most codifiable rules; Singapore jury knows it), Visakhapatnam (Google relevance; cyclone and connectivity come alive; never analyse Google's own Tarluvada campus), NSW Australia (water story). **Now a run of the onboarding job**, not a separate build; Johor first if time allows after the Maharashtra re-run | AB | later |
 | 14 | Does photorealistic 3D coverage exist at our Maharashtra sites? | B | open |
 | 15 | ~~What does MSETCL's "capacity" column measure?~~ **Answered 2026-09-19 (external review):** indicative capacity for *generators to inject power* at ~60 RE-cluster substations (2022), with no connection guarantee. Not a substation list; not load. Use OpenStreetMap for grid distance. We couldn't open the PDF ourselves (certificate error); the filename and headers match | B | closed |
@@ -729,10 +736,10 @@ Full detail in the playbook (see §11). What actually constrains design:
 | 23 | Onboarding must-find list for Maharashtra (the recall eval), written *before* the first full run. Draft in `docs/onboarding.md` §10 | A | open |
 | 24 | ~~"Drop a pin"?~~ **Closed 2026-10-01 (D1, D5):** yes. The pin sets the search circle anywhere inside a published pack; outside every pack the app offers a region request and a global quick look | AB | closed |
 | 25 | Which documents may be committed to the public repo? Default: none; URLs and hashes only, raw files in private Cloud Storage. Check any exceptions (e.g. clearly public-domain government orders) | A | open |
-| 26 | How many industrial parcels does Maharashtra have after merging and the area floor? Sizes the pack and the layers | B | open — stage 8 |
+| 26 | ~~How many industrial parcels does Maharashtra have after merging and the area floor?~~ **Closed 2026-10-15:** 1,393 parcels of 5 ha or more, merged from 3,214 mapped shapes; median 18 ha, 390 of 40 ha or more, 175 of 100 ha or more. Thane, Pune and Raigad have the most | B | closed |
 | 27 | Which 10–20 documents go in the first corpus for the 4 Oct run? | A | open — 1 Oct |
 | 28 | Water-use factors per cooling approach, with sources, for the `water_demand` tool (`assumptions.yaml`) | A | open — 1 Oct |
-| 29 | Firestore location: already chosen? Keep it and note it in the runbook | B | open |
+| 29 | ~~Firestore location: already chosen?~~ **Closed 2026-10-15:** the `(default)` database was created in `asia-south1` (Mumbai), native mode, next to Cloud Run. The location is permanent | B | closed |
 | 30 | ~~Does Geofabrik's western India extract cover all of Maharashtra?~~ **Closed 2026-10-11 (D32):** no; the recipe uses the all-India file | B | closed |
 | 31 | Measured Earth Engine compute per export on the pilot district, scaled to the state (fills the budget table, `docs/pack-build.md` §3.4) | B | open — stage 9a |
 | 32 | Hackathon (D34): is the per-user daily limit on region builds 1 or 2? And is there a project-wide daily cap and a limit on builds running at once? Recommended, because a per-user limit multiplies by the number of users | B | open |
@@ -741,6 +748,8 @@ Full detail in the playbook (see §11). What actually constrains design:
 | 35 | Hackathon (D35): may a siting run use a judge-built pack, or only Maharashtra's? | AB | open |
 | 36 | ~~Hackathon: is every signed-in user an admin, or is there an allowlist?~~ **Closed 2026-10-13 (D34, D39):** no allowlist and no roles in the demo; every signed-in user picks the admin view or the user view. Production uses role-based access control | AB | closed |
 | 37 | ~~Does the admin view list the region requests users have made, so an admin can start a build from one?~~ **Closed 2026-10-15:** yes (D5, D34) | AB | closed |
+| 38 | ~~Recorded forest land (WDPA Reserve and Protected Forests): exclude a parcel at screening, or flag it for the policy agent?~~ **Closed 2026-10-15 (D40):** a flag for the policy agent, never an exclusion. 189 of 1,393 parcels overlap it, including long-established estate plots (94% of a 22 ha parcel at Airoli lies in a 1927 Reserve Forest) | AB | closed |
+| 39 | ~~WDPA's eco-sensitive areas (draft Western Ghats, Dahanu, Matheran, Mahabaleshwar-Panchgani, Sawantwadi-Dodamarg): use them as the flags planned in §3?~~ **Closed 2026-10-15 (D41):** yes, flags, never exclusions; the Western Ghats one labelled a draft whose village list decides | AB | closed |
 
 ---
 
@@ -947,6 +956,22 @@ executes onboarding.
     and version on every measured fact, the live quick look. No joins moved
     into Earth Engine, no Earth Engine map tiles, no product added for show
     (D38).
+- **2026-10-15** — Phase 2: Maharashtra's pack data built by stages 4, 5, 6, 8, 9a
+  and 9b, then pulled into `regions/maharashtra/` for review. Rule R1 uses only the
+  recipe's international WDPA designations, because public WDPA now holds India's
+  forest land as well; forest land is kept as a raw fact until the rule is decided
+  (open question #38). The live point check uses the same designations, which
+  repaired the two failing known-answer tests.
+- **2026-10-15** — Recorded forest land (WDPA Reserve and Protected Forests) is a
+  flag for the policy agent, never a hard rule (D40): building on it needs forest
+  clearance, which is the policy agent's question, and the shapes include
+  long-established estate plots. Firestore's database created in `asia-south1`.
+- **2026-10-15** — Flood rule: only repeated flooding (two or more mapped events)
+  excludes a site (R4); the flood count moves to stage 2 as a measure. One mapped
+  event can be a misread pixel at a creek's edge.
+- **2026-10-15** — WDPA's area-wide eco-sensitive areas (Dahanu, Matheran,
+  Mahabaleshwar-Panchgani, the draft Western Ghats) become the flags §3 planned,
+  using WDPA's shapes (D41).
 - **2026-10-15** — The admin view lists the region requests users have made,
   and an admin can start a build from one (D5; closes open question #37). It is
   how an admin acts on a request, in the hackathon and in production alike.
