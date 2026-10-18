@@ -1,4 +1,4 @@
-"""The Build screen's API: reading a build is open, driving one is local-only."""
+"""The Build screen's API: reading a build is open on a laptop; acting needs a signed-in user (D34)."""
 
 from pathlib import Path
 
@@ -42,9 +42,12 @@ def test_plan_is_served_before_any_build_exists(client):
     http, _ = client
     plan = http.get("/api/onboarding/stages").json()
     assert [s["number"] for s in plan][:4] == ["0", "1", "A", "2"]
-    assert {s["number"]: s["built"] for s in plan}["1"] is False  # the scout is not built
+    assert all(s["built"] for s in plan)  # every stage of the plan has code, both agents included (17 Oct)
     assert http.get("/api/onboarding/runs").json() == []
-    assert http.get("/api/onboarding/config").json() == {"local_admin": False, "regions": ["demo"]}
+    config = http.get("/api/onboarding/config").json()
+    assert config["local_admin"] is False and config["regions"] == ["demo"]
+    assert config["can_act"] is False  # nobody is signed in
+    assert config["limits"]["region_builds_per_user"] == 2  # D42
 
 
 def test_run_is_read_incrementally(client):
@@ -63,11 +66,12 @@ def test_run_is_read_incrementally(client):
     assert http.get("/api/onboarding/runs/..%2F..%2Fsecrets").status_code == 404
 
 
-def test_actions_are_refused_unless_local_admin(client):
+def test_actions_need_a_signed_in_user(client):
+    """Hackathon (D34): any signed-in user may act; nobody signed in may not."""
     http, _ = client
-    assert http.post("/api/onboarding/runs", json={"region": "demo"}).status_code == 403
+    assert http.post("/api/onboarding/runs", json={"region": "demo"}).status_code == 401
     body = {"by": "Asha", "sha256": "x"}
-    assert http.post("/api/onboarding/regions/demo/approvals/recipe", json=body).status_code == 403
+    assert http.post("/api/onboarding/regions/demo/approvals/recipe", json=body).status_code == 401
 
 
 def test_approving_the_recipe_that_was_shown(client, monkeypatch: pytest.MonkeyPatch):
@@ -96,3 +100,55 @@ def test_a_second_build_of_the_same_region_is_refused(client, monkeypatch: pytes
     refused = http.post("/api/onboarding/runs", json={"region": "demo"})
     assert refused.status_code == 409 and "already running" in refused.json()["detail"]
     assert http.post("/api/onboarding/runs", json={"region": "nowhere"}).status_code == 404
+
+
+def test_stopping_a_build(client, monkeypatch: pytest.MonkeyPatch):
+    http, store = client
+    monkeypatch.setenv("SITING_LOCAL_ADMIN", "1")
+    run = seed(store)  # working right now: the job's heartbeat ends it
+    assert http.post(f"/api/onboarding/runs/{run.id}/stop").json()["status"] == "stopping"
+    assert store.get_run(run.id).stop_requested is True
+
+    # A build waiting for a person has no process to end: it is stopped at once.
+    store.update_run(run.id, status="awaiting_recipe_approval")
+    store.put_stage(run.id, StageRecord(key="s02", number="2", name="Boundary", kind="code", what="", status="waiting"))
+    assert http.post(f"/api/onboarding/runs/{run.id}/stop").json()["status"] == "stopped"
+    after = http.get(f"/api/onboarding/runs/{run.id}").json()
+    assert after["run"]["status"] == "stopped" and after["stages"][1]["status"] == "stopped"
+    assert after["events"][-1]["summary"].startswith("Build stopped by")
+    assert http.post(f"/api/onboarding/runs/{run.id}/stop").status_code == 409  # already ended
+    assert http.post("/api/onboarding/runs/nope-0000/stop").status_code == 404
+
+
+def test_editing_a_pack_file(client, monkeypatch: pytest.MonkeyPatch):
+    http, _ = client
+    url = "/api/onboarding/regions/demo/files/recipe.yaml"
+    assert http.get(url).json()["editable"] is False  # nobody is signed in
+    monkeypatch.setenv("SITING_LOCAL_ADMIN", "1")
+    shown = http.get(url).json()
+    assert shown["editable"] and "relation: 1" in shown["text"]
+
+    edited = shown["text"].replace("name: Demo", "name: Demo region")
+    saved = http.put(url, json={"text": edited, "sha256": shown["sha256"]})
+    assert saved.status_code == 200 and saved.json()["sha256"] != shown["sha256"]
+    # Saving over a version the person did not see is refused, and so is a file the build could not read.
+    assert http.put(url, json={"text": edited, "sha256": shown["sha256"]}).status_code == 409
+    assert http.put(url, json={"text": "osm: [unclosed", "sha256": saved.json()["sha256"]}).status_code == 422
+    assert http.put(url, json={"text": "- a list", "sha256": saved.json()["sha256"]}).status_code == 422
+    assert http.get("/api/onboarding/regions/demo/files/region.yaml").status_code == 404  # not an editable file
+
+
+def test_reading_a_file_a_build_wrote(client, tmp_path: Path):
+    from app.models import OutputFile
+
+    http, store = client
+    run = seed(store)
+    regions = tmp_path / "regions"
+    (regions / "demo" / "notes.md").write_text("# What the collector found", encoding="utf-8")
+    store.put_stage(run.id, StageRecord(key="s02", number="2", name="Boundary", kind="code", what="", status="done",
+                                        outputs=[OutputFile(path="notes.md", sha256="0" * 64, bytes=25)]))
+    url = f"/api/onboarding/runs/{run.id}/outputs"
+    shown = http.get(url, params={"path": "notes.md"}).json()
+    assert shown["found"] and shown["text"].startswith("# What")
+    assert http.get(url, params={"path": "recipe.yaml"}).status_code == 404  # not written by this build
+    assert http.get(url, params={"path": "../secrets.txt"}).status_code == 404

@@ -17,8 +17,8 @@ answer or a slide. Rehearse the ones marked ★ until they are boring.
 **★ What does it actually do?**
 It tells you where a data centre can be built, and what you'd have to promise
 to build it there. Every candidate site gets five questions. Is it allowed here?
-Will it stay safe? Will there be water, now and in 2050? Can it get power? Will
-the neighbours accept it? Rules and satellite data answer what can be measured.
+Will it stay safe? Will there be water, now and in 2050? Can it get power? What
+would it mean for the community around it? Rules and satellite data answer what can be measured.
 AI specialists read the policy and local evidence, an AI auditor checks their
 work, and a person signs off. Each site gets a verdict — advance, conditional or
 do not advance — with its promises and open questions.
@@ -192,8 +192,8 @@ so.
 
 **How did you decide what to check?**
 Five questions every site must answer: is it allowed here, will it stay safe,
-will there be water now and in 2050, can it get power, and will the neighbours
-accept it. Each check answers one of them, or it isn't in the product. We
+will there be water now and in 2050, can it get power, and what would it mean
+for the community around it. Each check answers one of them, or it isn't in the product. We
 deliberately left out air quality and airport zones to keep it clear.
 
 **Why doesn't the map show one overall "good vs bad" colour?**
@@ -236,8 +236,10 @@ model explains the maths; it never does the maths.
 **Why 2050?**
 A data centre operates for 25–40 years. A site that's comfortable today and
 severely stressed by 2050 is a stranded asset. We use one future throughout:
-Aqueduct's business-as-usual scenario (SSP3-7.0) for water, and the same
-scenario (ssp370) for heat. The pessimistic projection is a stress test.
+Aqueduct's business-as-usual scenario (SSP3-7.0) for water. For heat, Earth
+Engine's CMIP6 data has no ssp370, so we use ssp245, which by 2050 warms almost
+exactly as much (IPCC AR6: 2.0 °C against 2.1 °C); ssp585 is kept as the
+pessimistic alternative. Heat is shown, never used to rank or exclude a site.
 
 ---
 
@@ -255,7 +257,7 @@ memory, deployment — and a natural next step.
 
 **Why an MCP server for the geospatial tools?**
 It draws a hard boundary: agents can only *ask* the geo server, which is
-deterministic. And any MCP client can use it — we can show Claude Code or another
+deterministic. And any MCP client can use it — we can show a coding agent or another
 agent calling the same tools. It's independently deployable and testable.
 
 **Why Vertex AI Search rather than your own vector database?**

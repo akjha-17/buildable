@@ -1,6 +1,6 @@
 # Build plan — step by step
 
-> How to build Siting Under Constraint, in the order that de-risks it fastest.
+> How to build Buildable (siting under constraints), in the order that de-risks it fastest.
 > Each step names what to build, which Google tool it uses, what to learn first
 > (see [concepts.md](concepts.md)), and how you know it is done.
 > Dates line up with the sprint board phases.
@@ -61,7 +61,7 @@ lifecycle really differs (the onboarding job is).
 
 ```
 siting/
-├── CLAUDE.md                  # project context (copy from AiBuilder)
+├── project.md                  # project context (copy from AiBuilder)
 ├── docs/                      # this folder
 ├── DESIGN.md                  # design tokens + rules for the coding agent's UI work
 ├── regions/                   # region packs, WRITTEN BY ONBOARDING, read by the app
@@ -117,7 +117,7 @@ siting/
 
 **The rule the layout enforces:** nothing under `screening/` imports a model
 client. If you ever find yourself calling Gemini from `screening/`, stop — that
-is the invariant in CLAUDE.md §2.3 breaking.
+is the invariant in project.md §2.3 breaking.
 
 **The second rule: no region is hard-coded.** Maharashtra is our only full pack,
 but the engine loads it from `regions/maharashtra/` like any other. Rule
@@ -225,7 +225,7 @@ parcel in the pack, not a 25–40 hand-picked list, and the candidate-finder age
 is dropped.
 
 **Build**
-- `models.py`: pydantic models for `Brief`, `SiteRecord` (CLAUDE.md §7),
+- `models.py`: pydantic models for `Brief`, `SiteRecord` (project.md §7),
   `RunEvent` (with `kind` and `level`), `Parcel`. This is the contract; both
   halves code against it.
 - **Parcels through onboarding stage 8**, code only (`onboarding/stages/s08_parcels.py`):
@@ -273,7 +273,7 @@ land cover only over parcel footprints), each measured on a pilot district and
 checked against the recipe's compute budget, cached by content hash. Stage 9b
 joins every parcel to those files locally with shapely and rasterio. The
 per-point sketches below still show *what* each check computes; the export
-versions are in [pack-build.md](pack-build.md) §3, with Claude Code prompts P2
+versions are in [pack-build.md](pack-build.md) §3, with coding-agent prompts P2
 and P3.
 
 **Build** the per-parcel computation: for each parcel, compute:
@@ -307,7 +307,7 @@ and P3.
 8. Optional, if time allows: cyclone tracks nearby, and the seismic zone
    (shown only, not a filter).
 
-The five questions in CLAUDE.md §3 decide where each check goes. If a new check
+The five questions in project.md §3 decide where each check goes. If a new check
 doesn't answer one of them, it doesn't go in.
 
 ```python
@@ -390,7 +390,7 @@ look at the distribution before writing the stage-1 rule:
   make **repeated flooding** (`flood_events >= 2`) the hard rule and move the
   count into stage 2 as a measured factor.
 
-Record the decision and the counts in CLAUDE.md §10. Also add two or three sites
+Record the decision and the counts in project.md §10. Also add two or three sites
 you *know* flood to the test set. The data can err both ways: 250 m maps can
 over-exclude low-lying land, while optical imagery under monsoon cloud can miss
 floods entirely, as can short urban flash floods. Check whether the July 2005
@@ -440,6 +440,9 @@ def heat_days(pt, scenario, start, end, n_years, threshold_c=29.4, models=MODELS
 # 2050:   scenario "ssp370",     2045-01-01 → 2055-01-01, n_years 10
 ```
 
+**Superseded 17 Oct (D46):** Earth Engine's CMIP6 copy has no ssp370; heat uses
+ssp245, the nearer match by 2050, and is shown, not compared (D45).
+
 **Use ssp370, not ssp245.** Aqueduct's business-as-usual projection is
 SSP3-RCP7.0, and the water and heat numbers must describe the same future. If
 anyone asks, the answer is one scenario throughout.
@@ -449,7 +452,7 @@ anyone asks, the answer is one scenario throughout.
 everywhere, today and in 2050, and tell sites apart hardly at all. Look at the
 spread first. If it saturates, switch to **degree-days**: the sum of how far each
 day's maximum exceeds the threshold. That still measures "how much extra cooling
-water" and does separate sites. Record the choice in CLAUDE.md §10 (open question
+water" and does separate sites. Record the choice in project.md §10 (open question
 #19).
 
 Use several climate models and report the median; one model is noisy. Resolution
@@ -541,7 +544,7 @@ hand-checked against a map agree.
 
 **Build**
 - Google Maps JavaScript API **vector** map (needs a Map ID) with deck.gl on top
-  through `GoogleMapsOverlay` in interleaved mode, so deck.gl layers sit
+  through `GoogleMapsOverlay` (overlaid: deck.gl draws in its own canvas over the map (interleaved mode blanked the map in testing, 17 Oct); the plan below said interleaved), so deck.gl layers sit
   correctly among buildings and labels.
 - **Opening view:** the JAPAC region with 2050 water stress, then a camera flight
   into the region pack's default view (`region.yaml`). The global layers make
@@ -551,8 +554,9 @@ hand-checked against a map agree.
 - Water stress and heat days as 3D columns: aggregate each measure onto a hexagon
   grid (for example H3) and draw with `H3HexagonLayer` or `ColumnLayer`,
   extruded by value. Switching Today → 2050 animates the column heights through
-  deck.gl transitions. **This is the signature visual**; keep everything else
-  calm.
+  deck.gl transitions. **This is the signature visual on the map**; beside it only
+  the camera flight, the ticking counts, the auditor's correction and the
+  Equilibrium scene (landing page, and a small hall on Pipeline) move (D48).
 - Aqueduct basins can also be shown flat as GeoJSON (`GeoJsonLayer`) coloured by
   score.
 
@@ -585,7 +589,7 @@ overlay.setMap(map);
   (excluded, dropped, trade-off, shortlist with verdict colour). A funnel filter
   dims markers on the map and hides rows in the list.
 - No combined "suitability" colour, because it would need weights. No community
-  layer (CLAUDE.md §2.1).
+  layer (project.md §2.1).
 
 Earth Engine can serve tiles directly:
 ```python
@@ -615,7 +619,7 @@ on page load; never hard-code it.
 
 **Build** `/brief`: natural-language request in, validated `Brief` out, using
 Gemini's structured output with a response schema. The schema is defined in
-CLAUDE.md §7 ("The brief"). This is a single model call with no tools, so
+project.md §7 ("The brief"). This is a single model call with no tools, so
 structured output is safe here.
 
 ```python
@@ -858,7 +862,7 @@ Class names have changed across ADK releases (`MCPToolset`,
 **Learn first:** [MCP](concepts.md#6-mcp-model-context-protocol).
 
 **Done when:** the agent's trace shows MCP tool calls to the deployed server,
-and the geo server can be called from another client (for example, Claude Code
+and the geo server can be called from another client (for example, a coding agent
 or the MCP inspector). That second client is your proof the boundary is real.
 
 **Pitfall:** protect the server. A public MCP endpoint that runs Earth Engine
@@ -876,7 +880,7 @@ return claims as structured objects: `{claim, document, clause, url}` and
 Rules written into their instructions:
 - Every claim needs a retrieved passage. No passage, no claim.
 - The community agent reports *concerns to address*. It never scores or predicts
-  opposition (CLAUDE.md §2.1).
+  opposition (project.md §2.1).
 - Flag conflicting evidence instead of choosing a side. (Thane: 10 KLD, 125 KLD
   and 12 MLD for the same facility, from three official-looking sources.)
 
@@ -931,7 +935,7 @@ the basic loop runs): passage and number registries plus `citation_check`
 (D26); gaps to `open_questions` and `region_gaps`; `news_since_pack` for policy
 and community, labelled unreviewed (D28); consults from the adjudicator (D25).
 
-Critic checklist (from CLAUDE.md §4): citation for every claim; no missed
+Critic checklist (from project.md §4): citation for every claim; no missed
 hard exclusion; 2050 projection actually used; each commitment answers a found
 concern; conflicting evidence flagged, not resolved silently; every
 `water_supply` source marked `documented` has a URL, and the verdict says so
@@ -1019,7 +1023,7 @@ from every stage; that's how you know where a failed run stopped.
 **UI craft, within budget.** Before building screens, install the Impeccable
 skill and write `DESIGN.md` (reuse the blueprint's palette and fonts). Build with
 it, then run Emil Kowalski's design-engineering skill to review animations. Use
-one design skill for the system and one for motion, not three. If coverage
+one design skill for the system and one for motion. If coverage
 exists at a site (open question #14), a photorealistic 3D fly-over
 (`Map3DElement`) makes a strong dossier header; if not, skip it.
 

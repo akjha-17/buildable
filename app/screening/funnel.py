@@ -59,10 +59,11 @@ def run_funnel(brief: Brief, pack: Pack) -> FunnelResult:
     candidates.sort(key=lambda c: (c[1], c[0]["id"]))
 
     # 2. Every rule, for every candidate.
+    scenario = pack.assumptions.get("heat_scenario") or rules.DEFAULT_HEAT_SCENARIO
     evaluated = []
     for n, (parcel, distance) in enumerate(candidates, start=1):
         facts = pack.facts[parcel["id"]]
-        named = rules.values(facts)
+        named = rules.values(facts, brief.heat_threshold_c, scenario)
         checks = [c for c in (rules.check(r, named, brief) for r in pack.rules.rules) if c]
         evaluated.append({
             "site_id": f"S-{n:02d}",
@@ -74,23 +75,28 @@ def run_funnel(brief: Brief, pack: Pack) -> FunnelResult:
             "passed": all(c.passed is not False for c in checks),
             "flags": rules.flags(pack.rules.flags, named, facts, brief),
             "metrics": {m.id: named.get(m.fact) for m in pack.rules.measures},
+            "heat": rules.heat_at(facts, brief.heat_threshold_c, scenario),
         })
 
-    # 3. Measurements: the trade-off set is everyone no other survivor beats on every measure.
+    # 3. Measurements: the front is everyone no other survivor beats on every measure.
     survivors = {e["site_id"]: e for e in evaluated if e["passed"]}
     beaten = pareto.dominated_by({k: e["metrics"] for k, e in survivors.items()}, pack.rules.measures)
-    tradeoff = [k for k, by in beaten.items() if not by]
+    front = [k for k, by in beaten.items() if not by]
 
-    # 4. Rank by the brief's priorities; the top N go to the AI review.
+    # 4. Rank the front by the brief's priorities. The trade-off set is its top N (the review budget), and every site in
+    #    it gets the AI review (team's request, 18 Oct): none is left "not reviewed". The rest of the front is kept as
+    #    ranked lower, with its rank.
     ranked = pareto.rank(
-        tradeoff,
-        {k: survivors[k]["metrics"] for k in tradeoff},
+        front,
+        {k: survivors[k]["metrics"] for k in front},
         pack.rules.measures,
         order,
         tie_break=lambda k: (-survivors[k]["parcel"]["properties"]["area_ha"], k),
     )
     rank_of = {k: i + 1 for i, k in enumerate(ranked)}
-    shortlist = set(ranked[: brief.review_budget])
+    tradeoff = ranked[: brief.review_budget]
+    shortlist = set(tradeoff)
+    outranked = set(ranked[brief.review_budget:])
 
     computed_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     sites = []
@@ -98,11 +104,11 @@ def run_funnel(brief: Brief, pack: Pack) -> FunnelResult:
         k = e["site_id"]
         if not e["passed"]:
             state = "excluded"
-        elif beaten.get(k):
+        elif beaten.get(k) or k in outranked:
             state = "dropped"
         else:
-            state = "shortlist" if k in shortlist else "tradeoff"
-        sites.append(_record(e, state, rank_of.get(k), beaten.get(k, []), brief, pack, computed_at))
+            state = "shortlist"
+        sites.append(_record(e, state, rank_of.get(k), beaten.get(k, []), brief, pack, computed_at, outranked=k in outranked))
 
     excluded_by = {r.id: 0 for r in pack.rules.rules}
     for e in evaluated:
@@ -114,6 +120,7 @@ def run_funnel(brief: Brief, pack: Pack) -> FunnelResult:
         "passed_rules": len(survivors),
         "excluded": len(sites) - len(survivors),
         "dropped": sum(1 for s in sites if s.funnel_state == "dropped"),
+        "outranked": len(outranked),
         "tradeoff": len(tradeoff),
         "shortlist": len(shortlist),
     }
@@ -127,24 +134,38 @@ def run_funnel(brief: Brief, pack: Pack) -> FunnelResult:
     return FunnelResult(sites, counts, excluded_by, order, params)
 
 
-def _name(props: dict) -> str:
+def _water_cooling_days(facts: dict, pack: Pack, scenario: str) -> dict:
+    """Days a year above the cooling plant's switch-over temperature: when evaporative and hybrid plants use water."""
+    switch = (pack.assumptions.get("cooling_switch_over_c") or {}).get("value")
+    if switch is None:
+        return {}
+    at = rules.heat_at(facts, switch, scenario)
+    return {
+        "cooling_switch_over_c": at.get("threshold_c"),
+        "water_cooling_days_now": at.get("days_now"),
+        "water_cooling_days_2050": at.get("days_2050"),
+    }
+
+
+def _name(props: dict, region_label: str) -> str:
     # OpenStreetMap often names a plot after the company on it; a candidate is the land, not the company.
     estate = props.get("estate")
     if estate and ESTATE_WORDS.search(estate):
         return estate
-    return f"Industrial land, {props.get('district') or 'Maharashtra'}"
+    return f"Industrial land, {props.get('district') or region_label}"
 
 
-def _record(e: dict, state: str, rank: int | None, dominated: list[str], brief: Brief, pack: Pack, computed_at: str) -> SiteRecord:
+def _record(e: dict, state: str, rank: int | None, dominated: list[str], brief: Brief, pack: Pack, computed_at: str,
+            outranked: bool = False) -> SiteRecord:
     props = e["parcel"]["properties"]
-    facts, named = e["facts"], e["named"]
+    facts, named, heat = e["facts"], e["named"], e["heat"]
     protected = facts["protected_areas"]
     grid = facts["grid"]
     water = facts["water"]
     return SiteRecord(
         id=e["site_id"],
         parcel_id=e["parcel"]["id"],
-        name=_name(props),
+        name=_name(props, pack.config.get("label", pack.name)),
         mapped_as=props.get("estate"),
         lat=props["lat"],
         lon=props["lon"],
@@ -176,10 +197,18 @@ def _record(e: dict, state: str, rank: int | None, dominated: list[str], brief: 
             "flood_history": (named["flood_events"] or 0) > 0,
             "flood_events": named["flood_events"],
             "flooded_share": facts["floods"].get("flooded_share"),
-            "heat_days_now": None,
-            "heat_days_2050": None,
-            "heat_threshold_c": brief.heat_threshold_c,
-            "heat_note": "Heat is not computed in this pack yet.",
+            "heat_days_now": heat.get("days_now"),
+            "heat_days_2050": heat.get("days_2050"),
+            "heat_days_2050_range": heat.get("days_2050_range"),
+            "heat_degree_days_now": heat.get("dd_now"),
+            "heat_degree_days_2050": heat.get("dd_2050"),
+            "heat_threshold_c": heat.get("threshold_c", brief.heat_threshold_c),
+            "heat_scenario": heat.get("scenario"),
+            **_water_cooling_days(facts, pack, pack.assumptions.get("heat_scenario") or rules.DEFAULT_HEAT_SCENARIO),
+            "heat_note": (
+                "Modelled: median of the pack's CMIP6 models; 'now' is their 1995-2014. Days a year with a daily "
+                "maximum above the threshold, and degree-days above it." if heat else "Heat is not computed in this pack."
+            ),
             "cyclone_tracks_nearby": None,
         },
         power={
@@ -188,13 +217,14 @@ def _record(e: dict, state: str, rank: int | None, dominated: list[str], brief: 
             "ehv_within_10km": named["substations_10km"],
             "ehv_400kv_within_10km": grid.get("within_10km_400kv"),
             "planned_ehv_by_online_year": None,
-            "grid_capacity": "unconfirmed — confirm with MSETCL",
+            "grid_capacity": f"unconfirmed — confirm with {pack.config.get('transmission_utility') or 'the transmission utility'}",
         },
         flags=e["flags"],
         facts={"seismic_zone": None, "cable_landing_km": None, "nearby_generation_mw": None},
         resilience={
             "metrics": e["metrics"],
             "dominated_by": dominated,
+            "outranked": outranked,  # unbeaten, but below the top N by the brief's priorities
             "scenario": {"cooling": brief.cooling, "water_source": brief.water_source},
         },
         provenance={

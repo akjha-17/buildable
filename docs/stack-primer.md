@@ -12,7 +12,7 @@
 
 | General idea | In one line | Google product | Where it is in our system | Equivalent elsewhere |
 |---|---|---|---|---|
-| Large language model | Predicts text; can return JSON and ask for tools | **Gemini** (on Vertex AI) | Every model call; Flash for most, Pro for the critic and memo | GPT, Claude |
+| Large language model | Predicts text; can return JSON and ask for tools | **Gemini** (on Vertex AI) | Every model call; Flash for most, Pro for the critic and memo | GPT and others |
 | Structured output | Make the model return JSON matching a schema | Gemini `response_schema` | Brief parsing; the `*_format` steps | JSON mode |
 | Tool (function) calling | The model asks *your code* to run a function and gets the result back | Gemini function calling | Every number the agents use | Same idea in every LLM API |
 | Agent framework | Code that runs the model ↔ tool loop and wires agents together | **ADK** (Agent Development Kit) | `app/agents/` | LangGraph, OpenAI Agents SDK, CrewAI |

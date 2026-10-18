@@ -4,7 +4,6 @@ __pycache__/
 .env
 node_modules/
 ~$*
-.claude/settings.local.json
 .firebase/
 # Onboarding job: downloads and draft packs (.build), local run records (.runs)
 .build/
@@ -14,3 +13,11 @@ AiBuilderSetup.xlsx
 
 # ADK playground sessions (adk web adk_agents)
 .adk/
+# Local copies of judge-defined region packs (app/packs.py)
+.packs/
+
+# Local configuration with keys: never committed
+.env.*
+*.local
+*.docx
+*.pdf

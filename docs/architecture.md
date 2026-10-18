@@ -2,7 +2,7 @@
 
 > What runs where, what calls what, in what order, with which credentials, and
 > why. Written so a newcomer to agents and to Google Cloud can follow it, and so
-> Claude Code can build from it without guessing.
+> A coding agent can build from it without guessing.
 > **Last updated:** 2026-10-16 (phase 4: the brief and the agents built, §5) ·
 > **Hackathon-scope decisions D34–D39 take
 > precedence where this file disagrees.** Decisions referenced as D1–D41 are in
@@ -144,7 +144,7 @@ answers none of them, it isn't in the product.
 | 2 · Will it stay safe? | R4 mapped floods at or above the threshold | Flood count; days above the cooling threshold (shown) | — | Global Flood Database, NASA GDDP-CMIP6 |
 | 3 · Water, now and in 2050? | — | Water stress today and 2050 | Water agent: does documented supply cover *this* demand through 2050? | WRI Aqueduct, water corpus, `assumptions.yaml` |
 | 4 · Can it get power? | R5 grid farther than the brief's limit | Distance to nearest 220/400 kV; count within 10 km; planned by go-live year | Policy agent: how renewable power can be bought | OSM substations, STU plan, policy corpus |
-| 5 · Will the neighbours accept it? | — | — | Community agent: documented concerns → adjudicator: promises that answer them | Community corpus (English and Marathi) |
+| 5 · What would it mean for the community around it? | — | — | Community agent: documented concerns → adjudicator: promises that answer them | Community corpus (English and Marathi) |
 
 And three kinds of work, each done by the right thing at the right time (D3):
 
@@ -255,7 +255,7 @@ Runs inside `POST /runs/{id}/start`. No model calls, no network calls.
    `STRtree`) built when the API starts. Only parcels inside a published pack.
 2. **Rules.** For every candidate, evaluate R1–R5 against its raw facts and the
    thresholds in `rules.yaml` plus the brief (R5 applies only when the brief
-   sets `max_grid_distance_km`, as CLAUDE.md §3 says). Record every result in
+   sets `max_grid_distance_km`, as project.md §3 says). Record every result in
    the site record's `exclusions.checks`: `{rule, passed, value, unit}` (D8).
    Any failure → `excluded`.
 3. **Measurements.** For survivors, build the measure vector: water today, water
@@ -296,8 +296,10 @@ Same inputs → same output, every time. This is unit-tested.
 > - **The code check** (D26) also refuses a reason that judges a site by
 >   opposition (framing rule 1), and accepts a number when the passage the same
 >   reason cites contains it. Tested without a model: `tests/test_citation_check.py`.
-> - **Not built yet:** consults (D25), `heat_days` (heat facts reach the agents
->   through `site_facts`), `region_gaps` records, the MCP geo server (§6.4).
+> - **Built since:** `heat_days` and `region_gaps` records (17 Oct).
+> - **Not done, after the front end (decided 17 Oct):** consults (D25), the four
+>   evaluations (D29), the MCP geo server (§6.4), "Ask about this run" (D18). OCR of
+>   scanned PDFs at collection time: not needed at this point.
 
 ### 5.1 The shape for one site
 
@@ -357,7 +359,7 @@ There is no agent-to-agent chat. Each agent writes its result into the session's
 | `code_objections` | citation_check | critic, adjudicator |
 | `critic_objections` | critic (`raise_objection`) | adjudicator (next round) |
 
-The lists use the site record's own field names (CLAUDE.md §7), so the
+The lists use the site record's own field names (project.md §7), so the
 orchestrator copies them straight into the record. "Promises" on screen are the
 record's `commitments`.
 
@@ -444,9 +446,9 @@ async def review_site(run_id: str, site_id: str) -> None:
 | Call | Where | Model | Output |
 |---|---|---|---|
 | Brief parsing | `/brief/turn` | Flash, structured output | `Brief` with nullable fields + `clarify[]` |
-| Lens summary | dossier | Flash | Two short paragraphs from record fields only |
-| "Why this rank?" | Compare | Flash | One paragraph explaining a sensitivity result computed by code |
-| Memo | Decide | Pro | Memo from the approved record only, plus a provenance block |
+| Lens summary | dossier, `GET /runs/{id}/sites/{sid}/lens/{developer\|regulator}` | Flash | Two short paragraphs from record fields only. **Built 17 Oct**, cached on the site |
+| "Why this rank?" | Compare, `POST /runs/{id}/whynot` | Flash | One paragraph explaining what code computed: the deciding measure, the gap, the value that would swap them. **Built 17 Oct** |
+| Memo | Decide, `POST /runs/{id}/sites/{sid}/memo` | Pro | Memo from the record only; code numbers the sources and appends the provenance block. **Built 17 Oct** |
 | Ask about this run (stretch) | drawer | Flash | Answer from the run's records with citations |
 
 ---
@@ -502,12 +504,54 @@ has. Loaded by `python -m onboarding.corpus <region>` (runbook §6c).
 agents switch from `tools=[site_facts, ...]` to an MCP toolset pointed at
 `siting-geo`, sending a Google-signed ID token. Nothing else changes. Why bother:
 a hard boundary (agents can only ask the geo server; they can't do geometry), and
-any MCP client (Claude Code, the MCP inspector) can call the same tools, which is
+any MCP client (a coding agent, the MCP inspector) can call the same tools, which is
 the live proof for judges.
 
 ---
 
 ## 7. Onboarding: how a region pack gets built
+
+> **Built 17 Oct: every stage of the plan has code, both agents included.**
+> - **Stage 0, a new region from a place name** (`onboarding/define.py`, D35):
+>   Google Geocoding finds the place, Nominatim its OpenStreetMap boundary
+>   relation and level, Geofabrik's index the smallest extract; code writes
+>   `region.yaml` (`origin: admin_view`), a draft recipe, template rules and
+>   assumptions (marked `# TEMPLATE`), an empty `sources.yaml`.
+> - **Stage 1, the scout** (`onboarding/agents/scout.py`, Gemini Pro, 16 searches,
+>   24 pages): institutions, languages, document leads, rule proposals with quoted
+>   clauses; written into the recipe before checkpoint A. Skipped when the recipe is
+>   already approved (Maharashtra's), since scouting would void the approval.
+> - **Stage 3, global coverage**: one Earth Engine request at 40 points per dataset.
+> - **Stage 7, the document collector** (`onboarding/agents/collector.py`, Gemini
+>   Flash): a code-built query plan (policy topics statewide; water and community
+>   in the three districts with the most industrial land; each language; recent
+>   run-time gaps), one short session per cell, four at a time; a source-support
+>   check per draft; named projects placed by Nominatim. Maharashtra, 17 Oct: 17
+>   cells, 49 searches, 34 drafts, 5 named projects, 20 gaps, $1.33, 10 minutes.
+> - **Stage 10, map layers** (`s10_layers.py`); **11** checks the rules;
+>   **12** validates, writes `REVIEW.md` and `build_report.json`; **checkpoint B**
+>   is where a person approves the draft documents (`approve_pack`); **13** loads
+>   the approved documents into search and publishes (a judge-built pack stays a
+>   draft, D43).
+> - **Tested end to end on Johor, Malaysia (17 Oct, the judge's path on a laptop):**
+>   defined from "Johor, Malaysia" (relation 2939653, Geofabrik's Malaysia-Singapore-
+>   Brunei extract); the scout found 9 institutions and Malay and English ($0.40);
+>   stage 2 found the 10 districts by itself; the collector saved 37 drafts in both
+>   languages ($1.31); 263 parcels, 5 layers over 804 hexagons; 35 documents in
+>   Johor's own search index; the pack stayed a draft labelled with its (test)
+>   approver. A siting run near Johor Bahru then cited Malaysia's data-centre
+>   guidelines and Johor's own water documents. OpenStreetMap draws Johor's
+>   boundary out to sea (33,310 km² against about 19,200 km² of land), which the
+>   coverage check reports honestly.
+> - **On a laptop**, a judge-defined region's pack folder (`.packs/<region>`) gets
+>   each stage's outputs as they are written (`LocalMirror`); Maharashtra's draft
+>   files reach git only through `onboarding.pull` and a person's diff.
+> - **In the cloud** (`onboarding/cloud.py`): a judge-defined region's pack and
+>   caches live in `gs://<project>-region-packs/<region>/{pack,work}/`; the job pulls
+>   them before a build and pushes changed files after every stage. Run records in
+>   Firestore when `SITING_RUN_STORE=firestore`. The runner ends its process directly
+>   after a build, because the Google client libraries can crash the interpreter on
+>   shutdown (exit 139), which a job would count as a failure.
 
 ### 7.1 Stages
 
@@ -623,6 +667,16 @@ version at start-up.
 
 ### 8.2 Firestore collections
 
+> **As built, 17 Oct.** `runs/{id}` with `sites/` and `events/` (siting runs);
+> `onboarding_runs/{id}` with `stages/` and `events/` (region builds, when
+> `SITING_RUN_STORE=firestore`); and four small collections beside them
+> (`app/docs_store.py`): `region_requests/{id}` (D5), `region_gaps/{id}` (a
+> review's "no evidence found", searched by the next build), `usage/{uid}:{day}`
+> and `usage/_all:{day}` (the daily limits, counted in a transaction, D42),
+> `config/sample_run` (D21), and `quick_look_cache/{h3}`. Every query is a single
+> equality or range on one field, so no composite index is needed. Browsers never
+> read Firestore directly: everything goes through the API.
+
 ```mermaid
 erDiagram
   RUN ||--o{ SITE : contains
@@ -701,7 +755,7 @@ objections, code-check failures, consults, live items, failures, stage results,
 the `water_demand` call) or `detail` (other tool calls, drafts, gaps) (D17).
 Mapping table: [agents.md](agents.md) §4.8.
 
-**A site** is the site record from CLAUDE.md §7, unchanged, plus a few run
+**A site** is the site record from project.md §7, unchanged, plus a few run
 fields. Abridged, for a shortlisted site after review:
 
 ```jsonc
@@ -712,11 +766,11 @@ fields. Abridged, for a shortlisted site after review:
   "rank": 1,
   "review": {"status": "done", "critic_rounds": 2, "objections_fixed": 1},
 
-  // the site record (CLAUDE.md §7); `source` is the parcel's OSM URL
+  // the site record (project.md §7); `source` is the parcel's OSM URL
   "id": "S-07", "name": "Plateau industrial estate", "lat": 0.0, "lon": 0.0,
   "exclusions": {"passed": true, "checks": [{"rule": "R3", "passed": true, "value": 1900, "unit": "m"}]},
   "water": {"baseline_stress": 0.34, "projected_2050": 0.58, "basin": "…"},
-  "hazards": {"flood_events": 0, "heat_days_now": 239, "heat_days_2050": 285, "heat_threshold_c": 29.4},
+  "hazards": {"flood_events": 0, "heat_days_now": 188, "heat_days_2050": 214, "heat_threshold_c": 32},
   "power": {"nearest_ehv_km": 4.0, "ehv_within_10km": 2, "planned_ehv_by_online_year": true},
   "resilience": {"metrics": {}, "dominated_by": []},
   "water_supply": [], "policy": [], "concerns": [], "commitments": [], "conflicts": [],
@@ -727,7 +781,7 @@ fields. Abridged, for a shortlisted site after review:
 ```
 
 Deterministic fields are written only by the funnel; agents' fields only by the
-orchestrator after review (CLAUDE.md §7 rules).
+orchestrator after review (project.md §7 rules).
 
 ### 8.3 Security rules
 
@@ -763,33 +817,43 @@ the sample run requires `Authorization: Bearer <Firebase ID token>`, verified wi
 | Method and path | Body / query | Returns | Notes |
 |---|---|---|---|
 | `GET /health` | — | `{ok}` | |
-| `GET /regions` | — | `[{name, label, version, bbox, camera}]` | Published packs only |
-| `GET /regions/{r}/boundary` | — | GeoJSON | |
-| `GET /regions/{r}/layers/{layer}` | — | `[{h3, value}]` | Cached, gzip |
-| `GET /regions/{r}/build` | — | `build_report.json` | The "How this region was built" drawer (D24) |
-| `GET /regions/{r}/preview` | `lat, lon, max_distance_km, min_area_ha` | `{count, covered_fraction}` | Instant |
+| `GET /regions` | — | `[{name, label, status, status_label, version, origin, bbox, camera, built, parcels, layers, siting_ready}]` | **Built 17 Oct.** Every pack: published ones, and drafts labelled as drafts (a judge-built pack is a draft, D44) |
+| `GET /regions/{r}` | — | The same, with data provenance and the layer resolution | **Built 17 Oct** |
+| `GET /regions/{r}/boundary` | — | GeoJSON, simplified to about 100 m | **Built 17 Oct** |
+| `GET /regions/{r}/outlines` | — | Protected areas and zones, simplified, for the Workspace map | **Built 17 Oct.** Zone shapes labelled "from OpenStreetMap, not checked against the gazette" (D37) |
+| `GET /regions/{r}/layers` | — | The layer catalogue stage 10 wrote: ids, labels, columns, periods, units, sources, caveats, heat thresholds and defaults | **Built 17 Oct.** The map builds its layer switcher from this |
+| `GET /regions/{r}/layers/{layer}` | `threshold` (heat only) | `{columns, rows: [[h3, v, ...]]}` (+ `points` for grid) | **Built 17 Oct.** `water`, `heat`, `floods`, `ruled_out`, `grid`; H3 resolution 6; cache header, gzip |
+| `GET /layers/japac` | — | `{resolution: 3, columns: [h3, today, y2050], rows}` | **Built 17 Oct.** The opening view: Aqueduct water stress across JAPAC (`global/japac_water.json`) |
+| `GET /regions/{r}/build` | — | `build_report.json` | **Built 17 Oct** (stage 12, updated by 13). The "How this region was built" drawer (D24) |
+| `GET /regions/{r}/preview` | `lat, lon, max_distance_km, min_area_ha` | `{candidates, parcels_in_circle, area_ha, pin_inside_pack, share_outside_pack}` | **Built 17 Oct.** About 40 ms once the pack is loaded |
 | `POST /runs` | `{brief, region?}` | The draft run | **Built 15 Oct.** A brief given directly (the map pin or a form); refuses a place outside the pack. `/brief/turn` will create runs the same way |
 | `GET /runs/{id}` | `after` (last event number) | `{run, events}` with only the new events | **Built 15 Oct.** The run document carries the stage strip (`stages`) and the funnel counts |
 | `GET /runs/{id}/sites`, `GET /runs/{id}/sites/{sid}` | — | Site records | **Built 15 Oct.** Every candidate, whatever its fate in the funnel |
 | `POST /brief/turn` | `{run_id?, message}` | `{run_id, brief, field_sources, assistant_message, clarify[], missing[], ready, pin, region}` | **Built 15 Oct.** Creates the draft run on the first turn; one Flash call per turn (2–10 s), then code geocodes and checks the pack |
 | `POST /runs/{id}/start` | `{options?: {live_check}}` | `202 {status}` | **Built 15 Oct.** Funnel, then the background review (`?review=false` stops at `screened`); the run ends `awaiting_decision`. The `options` body isn't read yet: the live check is always on (D28) |
 | `POST /runs/{id}/sites/{sid}/review` | — | `202` | **Built 15 Oct.** Retry, or "review this site too" |
-| `POST /runs/{id}/sites/{sid}/decision` | `{decision, reason?}` | `{ok}` | Reason required when it differs from the AI verdict |
-| `POST /runs/{id}/sites/{sid}/memo` | — | `{html}` | Approved sites only |
-| `POST /runs/{id}/whynot` | `{a, b}` | `{metric, gap, swap_at, explanation}` | Code computes, Gemini explains |
-| `POST /region-requests` | `{lat, lon, label}` | `{id}` | D5 |
-| `GET /region-requests` | — | Requests users have made, newest first, with any build started from each | The admin view's list (D5); planned |
+| `POST /runs/{id}/sites/{sid}/decision` | `{decision, reason?}` | The decision record | **Built 17 Oct.** Kept beside the AI verdict (D14); `422` without a reason when they differ; the run becomes `decided` when every reviewed site is |
+| `GET /runs/{id}/parcels` | — | GeoJSON of the run's candidate parcels: id, fate, rank, verdict, decision | **Built 17 Oct.** The Workspace map's parcels |
+| `GET /runs/sample` | — | `{run_id, brief, status}` | **Built 17 Oct.** Public (D21); chosen with `python -m app.runs.sample <run_id>` |
+| `GET /usage` | — | Today's use against the limits (D42) | **Built 17 Oct** |
+| `POST /runs/{id}/sites/{sid}/memo` | — | `{markdown, sources, model, at}` | **Built 17 Oct.** Advance and Conditional decisions only; one Gemini Pro call over the record; code numbers the sources and appends the provenance; kept on the site |
+| `POST /runs/{id}/whynot` | `{a, b}` | `{kind, higher, lower, steps, deciding_measure, gap, swap_at, explanation}` | **Built 17 Oct.** Code walks the brief's priorities with the ranking's tolerances; one Flash call explains; dropped and excluded sites explained too |
+| `POST /region-requests` | `{place, lat?, lon?, note?}` | The request | **Built 17 Oct.** Code geocodes the place (D5) |
+| `GET /region-requests` | — | Requests users have made, newest first, with any build started from each | **Built 17 Oct.** The admin view's list (D5) |
 | `GET /screen/point` | `lat, lon, region` | Live facts for a point | Existing endpoint, kept for development and the known-answer tests; the region's bbox guard stays. Not called by the app inside a pack (D27) |
-| `GET /screen/point?scope=global` | `lat, lon` | Global layers only (WDPA, Aqueduct, floods, heat) | The quick look (D5); sign-in required, 20 per user per day, a project-wide daily cap, cached per H3 cell (D27) |
+| `GET /quick-look` | `lat, lon` | Water today and 2050, floods within 1 km, land cover, WDPA areas within 10 km | **Built 17 Oct** (planned as `/screen/point?scope=global`). The quick look (D5, D27): sign-in, 20 per user per day, cached per H3 cell of resolution 7. No heat: a point's climate-model count takes too long |
 | `POST /runs/{id}/ask` | `{question}` | `{answer, citations}` | Stretch (D18) |
 | `GET /onboarding/stages` | — | The plan: every stage, its kind, whether it is built | Build screen (D31); open |
 | `GET /onboarding/runs` | `region?` | Builds, newest first, with `stale` | Open today. Hackathon: sign-in required; everyone in the admin view sees every build (D36) |
 | `GET /onboarding/runs/{id}` | `after` (last event number seen) | `{run, stages, events}` with only the new events | Polled once a second by the Build screen |
 | `GET /onboarding/regions/{r}/recipe` | — | `{text, sha256, approval}` | Checkpoint A |
 | `POST /onboarding/regions/{r}/approvals/recipe` | `{by, sha256}` | The approval | Today local admin only; hackathon: signed-in users in the admin view (D34). `409` if the recipe changed since it was shown (D33) |
-| `POST /onboarding/runs` | `{region, resume?, force?, refresh_osm?}`; hackathon: `{state, country}` for a new region (D35) | `202 {run_id}` | Today local admin only: starts the job as its own process. Hackathon: any signed-in user in the admin view, limited per user per day, executes the Cloud Run Job (D34). `409` if a build of the region is running |
+| `POST /onboarding/regions` | `{state, country, request_id?}` | `{region, label, country, relation, extract, bbox}` | **Built 17 Oct.** Code defines the region (D35): Google Geocoding, then Nominatim for the boundary relation, then Geofabrik's index for the extract; writes region.yaml, a draft recipe and template rules (to the bucket when deployed) |
+| `POST /onboarding/runs` | `{region, resume?, force?, refresh_osm?, request_id?}` | `202 {run_id, where, execution}` | **Built 17 Oct.** Any signed-in user (D34): 2 new builds a day each, 6 across everyone, 2 at once (D42); a queued run records who started it (D36). On a laptop a separate process; deployed, an execution of the Cloud Run Job `onboard`. `409` if a build of the region is running |
+| `GET /onboarding/regions/{r}/review` | — | `{text, sha256, approval, drafts, approved_documents}` | **Built 17 Oct.** Checkpoint B: REVIEW.md and the draft documents |
+| `POST /onboarding/regions/{r}/approvals/pack` | `{by, sha256, documents?}` | The approval | **Built 17 Oct.** Checkpoint B (D43): chosen drafts become approved sources, the rest rejected; `409` if REVIEW.md changed |
 
-The `Brief` model is CLAUDE.md §7's brief, with three fields added for the
+The `Brief` model is project.md §7's brief, with three fields added for the
 parcel-based run (marked *new*):
 
 ```python
@@ -811,7 +875,7 @@ class Brief(BaseModel):
     max_grid_distance_km: float | None = None    # stage-1 rule R5 only if the user states it
     priorities: list[str] | None = None          # stage-2 order; None = default (open question #6)
     horizon_year: int = 2050
-    heat_threshold_c: float = 29.4    # new: one of the thresholds in assumptions.yaml
+    heat_threshold_c: float = 32      # new: one of the thresholds in assumptions.yaml (D46)
     review_budget: int = 5            # new: how many sites the agents review (D7)
     clarify: list[str] = []           # questions for the user; nothing is guessed
 ```
@@ -837,7 +901,7 @@ React + Vite + TypeScript, served by Firebase Hosting (D19). Detail per screen i
 | Decide | `runs/{id}/sites`, `runs/{id}/decisions` | `/decision`, `/memo`, `/whynot` | — |
 
 Map stack: Google Maps JavaScript API vector map (needs a Map ID) with deck.gl
-`GoogleMapsOverlay` in interleaved mode; `H3HexagonLayer` (extruded for the
+`GoogleMapsOverlay`, overlaid: deck.gl draws in its own canvas over the map (interleaved mode blanked the map in testing, 17 Oct); `H3HexagonLayer` (extruded for the
 Today → 2050 animation), `GeoJsonLayer` for parcels and protected areas,
 `ScatterplotLayer` for site markers.
 
@@ -869,6 +933,15 @@ checks the Firebase ID token itself.
 ---
 
 ## 12. Deployment
+
+> **As deployed 17 Oct** (commands in the runbook §4):
+> - `siting-api` (Cloud Run, asia-south1): CPU always allocated, at least one
+>   instance, 900 s timeout (D11); its own service account; env
+>   `SITING_RUN_STORE=firestore`, `SITING_PACK_BUCKET`, `ONBOARDING_JOB=onboard`,
+>   `SITING_REQUIRE_SIGNIN=1`; the geocoding key from Secret Manager.
+> - `onboard` (Cloud Run Job, same image): command `python -m onboarding.run`, the
+>   API overrides the arguments per build; 16 GiB, 4 CPU (the OpenStreetMap extract
+>   is read from the container's in-memory disk), no retries; its own service account.
 
 ```mermaid
 flowchart LR
@@ -1030,7 +1103,7 @@ Gemini unless a regional endpoint is needed.
 
 ```
 siting/
-├── CLAUDE.md
+├── project.md
 ├── docs/                 architecture, decisions, screens, stack-primer, plan-to-oct4, build-plan, ...
 ├── regions/maharashtra/  region pack (§8.1): + parcels.geojson, parcel_facts.json, layers/, assumptions.yaml; − candidates.csv
 ├── onboarding/

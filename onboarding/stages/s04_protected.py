@@ -3,7 +3,7 @@
 Stage 4 takes national parks and sanctuaries from the snapshot (public WDPA
 omits India's national protected areas) and international designations from
 WDPA in Earth Engine. Stage 5 takes eco-sensitive zones from the same snapshot,
-used as mapped: they are not checked against the gazette notices (D37).
+used as mapped: they are not checked against the gazette notices.
 
 What counts is decided by one deterministic tag rule, the same one the 21 Sep
 Overpass script used, so the two builds can be compared.
@@ -220,7 +220,7 @@ def run_zones(ctx: StageContext) -> StageResult:
         zones,
         osm_data_until=snapshot.data_until,
         licence=geo.LICENCE,
-        caveat="From OpenStreetMap, not checked against the gazette notices (D37). Some shapes may follow a draft.",
+        caveat="From OpenStreetMap, not checked against the gazette notices. Some shapes may follow a draft.",
         built=date.today().isoformat(),
     )
     proposed = sum(1 for z in zones if "proposed" in (z["properties"]["name"] or "").lower())

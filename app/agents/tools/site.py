@@ -14,7 +14,7 @@ from typing import Any
 import yaml
 from google.adk.tools import ToolContext
 
-from app.regions import REGIONS_DIR
+from app.regions import load_region
 
 
 def _site(tool_context: ToolContext) -> dict:
@@ -86,9 +86,33 @@ def water_stress(tool_context: ToolContext) -> dict:
     })
 
 
+def heat_days(tool_context: ToolContext) -> dict:
+    """Heat at the site: days a year whose maximum is above the brief's threshold, and degree-days above it.
+
+    Modelled by CMIP6 climate models at about 27 km (median across models, with the
+    2050 range). 'now' is the models' 1995-2014, not a measurement. Hot days raise
+    evaporative and hybrid cooling's water use (see water_demand).
+    """
+    hazards = _site(tool_context)["hazards"]
+    if hazards.get("heat_days_now") is None:
+        return {"error": "This pack has no heat data", "note": hazards.get("heat_note")}
+    return _remember(tool_context, "heat_days", {
+        "threshold_c": hazards.get("heat_threshold_c"),
+        "days_now": hazards.get("heat_days_now"),
+        "days_2050": hazards.get("heat_days_2050"),
+        "days_2050_range_across_models": hazards.get("heat_days_2050_range"),
+        "degree_days_now": hazards.get("heat_degree_days_now"),
+        "degree_days_2050": hazards.get("heat_degree_days_2050"),
+        "scenario_2050": hazards.get("heat_scenario"),
+        "source": "NASA/GDDP-CMIP6 (Earth Engine); median across the pack's climate models",
+        "caveat": "Modelled climate at about 27 km; screening only.",
+    })
+
+
 @lru_cache
 def _assumptions(region: str) -> dict:
-    return yaml.safe_load((REGIONS_DIR / region / "assumptions.yaml").read_text(encoding="utf-8"))
+    # The pack's own folder: git for Maharashtra, the local copy for a judge-built pack (app/packs.py).
+    return yaml.safe_load((load_region(region)["dir"] / "assumptions.yaml").read_text(encoding="utf-8"))
 
 
 def water_demand(tool_context: ToolContext) -> dict:
@@ -129,6 +153,16 @@ def water_demand(tool_context: ToolContext) -> dict:
             )
         result["approaches"][name] = entry
         _remember(tool_context, f"water_demand.{name}", entry)
+    hazards = _site(tool_context)["hazards"]
+    hot_days = hazards.get("water_cooling_days_2050")
+    if hot_days is not None:
+        # A year in 2050: days above the cooling switch-over temperature at the hot-day rate, the rest at the
+        # typical rate. Code does the sum.
+        result["hot_days_2050"] = hot_days
+        result["hot_day_means"] = f"daily maximum above {hazards.get('cooling_switch_over_c')} °C, when the plant cools with water (assumption, unverified)"
+        for name, entry in result["approaches"].items():
+            entry["year_2050_ml"] = round(entry["typical_day_mld"] * (365 - hot_days) + entry["hot_day_mld"] * hot_days, 1)
+            _remember(tool_context, f"water_demand.{name}", entry)
     result["no_potable_water_for_cooling"] = brief.get("no_potable_water_for_cooling")
     result["water_source_in_brief"] = brief.get("water_source")
     return result
@@ -179,7 +213,9 @@ def power(tool_context: ToolContext) -> dict:
 def precedents_near(tool_context: ToolContext) -> dict:
     """Named company data-centre projects within 25 km: context only, never a finding about this site."""
     site = _site(tool_context)
-    path = REGIONS_DIR / tool_context.state["region"] / "precedents.csv"
+    folder = load_region(tool_context.state["region"])["dir"]
+    # A judge-built pack has only the collector's list (precedents are context, not approved at checkpoint B).
+    path = folder / "precedents.csv" if (folder / "precedents.csv").exists() else folder / "precedents.draft.csv"
     if not path.exists():
         return {"precedents": [], "note": "No precedents recorded for this region"}
     near = []
@@ -188,7 +224,10 @@ def precedents_near(tool_context: ToolContext) -> dict:
             km = _km(site["lat"], site["lon"], float(row["lat"]), float(row["lon"]))
             if km <= 25:
                 near.append({"name": row["name"], "km": round(km, 1), "location_precision": row["precision"], "source_url": row["source_url"]})
-    return {"precedents": sorted(near, key=lambda r: r["km"]), "note": "Context only. Never use a precedent to say opposition here is weak or strong."}
+    note = "Context only. Never use a precedent to say opposition here is weak or strong."
+    if path.name == "precedents.draft.csv":
+        note += " Found by the document collector, not reviewed."
+    return {"precedents": sorted(near, key=lambda r: r["km"]), "note": note}
 
 
 def _km(lat1, lon1, lat2, lon2) -> float:

@@ -8,6 +8,7 @@ the Brief screen shows as chips.
 """
 
 import json
+import os
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -15,7 +16,8 @@ from pydantic import BaseModel, Field
 from app.agents import MODEL_FLASH, client
 from app.models import Anchor, Brief
 
-DEFAULTS = {"horizon_year": 2050, "heat_threshold_c": 29.4, "review_budget": 5}
+# How many sites the AI reviews when the brief doesn't say: SITING_REVIEW_BUDGET (default 5).
+DEFAULTS = {"horizon_year": 2050, "heat_threshold_c": 32, "review_budget": int(os.environ.get("SITING_REVIEW_BUDGET", "5"))}
 FIELDS = ["anchor", "max_distance_km", "capacity_mw", "online_year", "min_area_ha", "cooling", "water_source",
           "no_potable_water_for_cooling", "max_grid_distance_km", "priorities", "review_budget"]
 

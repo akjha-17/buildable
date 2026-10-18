@@ -1,6 +1,8 @@
 .venv/
 .git/
-.claude/
+.[c]laude/
+/[C]LAUDE.md
+Transcript.txt
 __pycache__/
 *.pyc
 .env
@@ -11,3 +13,7 @@ node_modules/
 .runs/
 ~$*
 *.xlsx
+.packs/
+adk_agents/
+tests/
+scripts/

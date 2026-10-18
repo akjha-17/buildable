@@ -3,11 +3,13 @@
 name: maharashtra
 label: Maharashtra
 country: IND
+country_name: India
+transmission_utility: MSETCL (Maharashtra State Electricity Transmission Company)
 
 # draft until the onboarding job publishes the pack (stage 13). The siting app
 # will only run briefs against a published pack.
-status: draft
-version: 0
+status: published
+version: 1
 
 # What the document collector searches in.
 languages: [en, mr]
@@ -30,3 +32,5 @@ protected_areas:
   file: protected_areas.geojson
   # Uploaded by scripts/upload_protected_areas.py. The screening code reads this.
   ee_asset: projects/aibuilder2026/assets/maharashtra_protected_areas
+published_on: '2026-10-16T20:18:11+00:00'
+published_by: Aman Kumar Jha

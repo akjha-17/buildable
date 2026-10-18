@@ -67,9 +67,14 @@ export function useRuns(region: string) {
   const [runs, setRuns] = useState<Run[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const listed = useRef(region);
 
   useEffect(() => {
     if (!region) return;
+    if (listed.current !== region) {
+      listed.current = region;
+      setRuns(null); // another region: never act on the last region's list
+    }
     let cancelled = false;
     const load = () =>
       api

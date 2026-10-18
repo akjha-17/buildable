@@ -16,6 +16,7 @@ import replaces the corpus with exactly the approved documents.
 """
 
 import argparse
+from pathlib import Path
 import json
 import sys
 import time
@@ -115,34 +116,32 @@ def ensure_search_app(app_id: str, store_id: str, label: str) -> None:
         pass
 
 
-def main(argv: list[str] | None = None) -> int:
+def load(region: str, pack_dir: Path, documents_dir: Path, say=print) -> dict:
+    """Load a pack's approved documents into its search index. Returns what was loaded."""
     from google.cloud import discoveryengine_v1 as de
 
-    parser = argparse.ArgumentParser(prog="python -m onboarding.corpus")
-    parser.add_argument("region")
-    args = parser.parse_args(argv)
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-
-    entries = yaml.safe_load((REGIONS_DIR / args.region / "sources.yaml").read_text(encoding="utf-8"))
-    approved = [e for e in entries if e.get("approved") and e.get("file")]
-    label = yaml.safe_load((REGIONS_DIR / args.region / "region.yaml").read_text(encoding="utf-8"))["label"]
-    bucket_name, store_id, app_id = ids(args.region)
-    print(f"{len(approved)} approved documents of {len(entries)}")
+    entries = yaml.safe_load((pack_dir / "sources.yaml").read_text(encoding="utf-8")) or []
+    approved = [e for e in entries if e.get("approved") and e.get("file") and (documents_dir / e["file"]).exists()]
+    missing = [e["id"] for e in entries if e.get("approved") and e.get("file") and not (documents_dir / e["file"]).exists()]
+    label = yaml.safe_load((pack_dir / "region.yaml").read_text(encoding="utf-8"))["label"]
+    bucket_name, store_id, app_id = ids(region)
+    say(f"{len(approved)} approved documents of {len(entries)}" + (f"; {len(missing)} approved but not downloaded" if missing else ""))
+    if not approved:
+        return {"documents": 0, "missing_files": missing, "data_store": None}
 
     bucket = ensure_bucket(bucket_name)
-    folder = REPO / ".build" / args.region / "documents"
     lines = []
     for entry in approved:
-        blob = bucket.blob(f"{args.region}/raw/{entry['file']}")
-        blob.upload_from_filename(str(folder / entry["file"]), content_type=entry["mime_type"])
+        blob = bucket.blob(f"{region}/raw/{entry['file']}")
+        blob.upload_from_filename(str(documents_dir / entry["file"]), content_type=entry.get("mime_type") or "application/pdf")
         lines.append({
             "id": entry["id"],
             "structData": {field: str(entry.get(field) or "") for field in METADATA},
-            "content": {"mimeType": entry["mime_type"], "uri": f"gs://{bucket_name}/{blob.name}"},
+            "content": {"mimeType": entry.get("mime_type") or "application/pdf", "uri": f"gs://{bucket_name}/{blob.name}"},
         })
-    manifest = bucket.blob(f"{args.region}/corpus/manifest.jsonl")
+    manifest = bucket.blob(f"{region}/corpus/manifest.jsonl")
     manifest.upload_from_string("\n".join(json.dumps(line) for line in lines), content_type="application/json")
-    print(f"uploaded {len(lines)} documents and the manifest to gs://{bucket_name}/{args.region}/")
+    say(f"uploaded {len(lines)} documents and the manifest to gs://{bucket_name}/{region}/")
 
     data_store = ensure_data_store(store_id, label)
     ensure_schema(data_store)
@@ -156,13 +155,24 @@ def main(argv: list[str] | None = None) -> int:
             reconciliation_mode=de.ImportDocumentsRequest.ReconciliationMode.FULL,
         )
     )
-    print("importing (parsing and splitting into passages takes a few minutes)...")
+    say("importing (parsing and splitting into passages takes a few minutes)...")
     result = operation.result(timeout=3600)
-    errors = list(result.error_samples)
-    print(f"import finished in {time.monotonic() - started:.0f} s; errors: {len(errors)}")
-    for error in errors[:5]:
-        print("  ", error.message[:200])
-    return 1 if errors else 0
+    errors = [e.message[:200] for e in result.error_samples]
+    seconds = round(time.monotonic() - started)
+    say(f"import finished in {seconds} s; errors: {len(errors)}")
+    return {"documents": len(lines), "errors": errors, "seconds": seconds, "data_store": store_id, "search_app": app_id,
+            "missing_files": missing}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m onboarding.corpus")
+    parser.add_argument("region")
+    args = parser.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    result = load(args.region, REGIONS_DIR / args.region, REPO / ".build" / args.region / "documents")
+    for error in result.get("errors", [])[:5]:
+        print("  ", error)
+    return 1 if result.get("errors") else 0
 
 
 if __name__ == "__main__":

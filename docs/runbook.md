@@ -105,7 +105,7 @@ gcloud services api-keys create --project <PROJECT> --display-name="Geocoding (s
 gcloud services api-keys get-key-string <KEY_RESOURCE_NAME> --format="value(keyString)" | gcloud secrets create geocoding-key --project <PROJECT> --replication-policy=automatic --data-file=-
 
 # Teammate as Owner (they may need to accept an emailed invitation)
-gcloud projects add-iam-policy-binding <PROJECT> --member="user:kaus.bann@gmail.com" --role="roles/owner"
+gcloud projects add-iam-policy-binding <PROJECT> --member="user:<TEAMMATE_EMAIL>" --role="roles/owner"
 ```
 Billing access is separate: Billing → Account management → Add principal.
 
@@ -143,6 +143,48 @@ gcloud run revisions list --service siting-api --region asia-south1        # eve
 gcloud run services proxy siting-api --region asia-south1                  # test a private service at localhost:8080
 ```
 Rollback: Cloud Run console → service → Revisions → send 100 % traffic to an older one.
+
+### 4b. The API and the onboarding job, with their own identities (17 Oct 2026)
+
+Each gets its own service account because they need different rights (project.md §6):
+the API reads, signs checkpoints and starts builds; the job builds packs and loads
+search indexes.
+
+```bash
+P=aibuilder2026; R=asia-south1; BUCKET=$P-region-packs
+gcloud iam service-accounts create siting-api --project $P --display-name "siting-api (Cloud Run service)"
+gcloud iam service-accounts create onboard-job --project $P --display-name "onboard (Cloud Run Job)"
+API=serviceAccount:siting-api@$P.iam.gserviceaccount.com
+JOB=serviceAccount:onboard-job@$P.iam.gserviceaccount.com
+for role in aiplatform.user discoveryengine.viewer datastore.user earthengine.viewer serviceusage.serviceUsageConsumer; do
+  gcloud projects add-iam-policy-binding $P --member=$API --role=roles/$role --condition=None -q >/dev/null; done
+for role in aiplatform.user discoveryengine.editor datastore.user earthengine.viewer serviceusage.serviceUsageConsumer; do
+  gcloud projects add-iam-policy-binding $P --member=$JOB --role=roles/$role --condition=None -q >/dev/null; done
+gcloud secrets add-iam-policy-binding geocoding-key --project $P --member=$API --role=roles/secretmanager.secretAccessor
+gcloud storage buckets add-iam-policy-binding gs://$BUCKET --member=$API --role=roles/storage.objectAdmin
+gcloud storage buckets add-iam-policy-binding gs://$BUCKET --member=$JOB --role=roles/storage.admin
+```
+
+Deploy the API (Cloud Build builds the Dockerfile), then create the job from the
+same image:
+```bash
+gcloud run deploy siting-api --source . --project $P --region $R --service-account siting-api@$P.iam.gserviceaccount.com \
+  --no-cpu-throttling --min-instances 1 --timeout 900 --memory 2Gi --cpu 2 \
+  --set-env-vars GOOGLE_CLOUD_PROJECT=$P,SITING_RUN_STORE=firestore,SITING_PACK_BUCKET=$BUCKET,ONBOARDING_JOB=onboard,ONBOARDING_JOB_REGION=$R,SITING_REQUIRE_SIGNIN=1 \
+  --set-secrets GEOCODING_API_KEY=geocoding-key:latest
+IMAGE=$(gcloud run services describe siting-api --project $P --region $R --format='value(spec.template.spec.containers[0].image)')
+gcloud run jobs create onboard --image $IMAGE --project $P --region $R --service-account onboard-job@$P.iam.gserviceaccount.com \
+  --command python,-m,onboarding.run --args maharashtra --memory 16Gi --cpu 4 --task-timeout 6h --max-retries 0 \
+  --set-env-vars GOOGLE_CLOUD_PROJECT=$P,SITING_RUN_STORE=firestore,SITING_PACK_BUCKET=$BUCKET
+# The API starts executions with its own arguments: it needs to run the job with overrides.
+gcloud run jobs add-iam-policy-binding onboard --project $P --region $R --member=$API --role=roles/run.developer
+```
+- After each later `gcloud run deploy`, update the job to the new image:
+  `gcloud run jobs update onboard --image $IMAGE --project $P --region $R`.
+- `--min-instances 1` with CPU always allocated keeps one instance warm: about
+  $1.90 a day. The job costs only while a build runs.
+- `SITING_REQUIRE_SIGNIN=1` puts the Build screen's reads behind Google sign-in (D36);
+  the sample run stays public (D21).
 
 ---
 
@@ -210,10 +252,12 @@ python -m onboarding.run maharashtra --resume
   build downloads the extract again.
 - The front end is no longer plain files in `web/`: `npm run build` writes
   `web/dist`, which is what `firebase deploy --only hosting` now publishes. The
-  old landing page is kept at `web/public/legacy/landing.html`. **Don't deploy
-  Hosting yet**: the `/api/**` rewrite in `firebase.json` needs the API
-  redeployed first, and the Build screen must be behind Google sign-in before it
-  is public (D34, D36).
+  old landing page is kept at `web/public/legacy/landing.html` and is not
+  published (`firebase.json` ignores `legacy/**`). Deployed 17 Oct to
+  https://aibuilder2026.web.app: `cd web && npm run build`, then
+  `firebase deploy --only hosting --project aibuilder2026`. Deploy the API first
+  when its routes change: Hosting forwards `/api/**` to `siting-api`. The admin
+  view is behind Google sign-in (D47).
 
 ---
 
@@ -268,12 +312,41 @@ fresh install picks for ADK 2.12.
 
 ---
 
+## 6e. Region builds, both agents included (17 Oct 2026)
+
+```powershell
+python -m onboarding.run maharashtra                       # every stage; stops at checkpoint B for a person
+python -m onboarding.approve maharashtra pack --by "Name" --documents all     # or: --documents id1,id2 (the rest rejected)
+python -m onboarding.run maharashtra --resume              # stage 13: approved documents into search, published
+python -m onboarding.pull maharashtra                      # draft files -> regions/maharashtra/ (layers, build report)
+python -m onboarding.records copy <build id>               # its run records to Firestore, for the deployed Build screen
+
+python -m onboarding.define "Johor" "Malaysia"             # a new region from a place name, into .packs/johor (D35)
+python -m onboarding.run johor                             # define check, the scout; stops at checkpoint A
+python -m onboarding.global_layers                         # the JAPAC opening-view layer (global/japac_water.json)
+python -m app.runs.sample <run id>                         # make a finished siting run the public sample (D21)
+```
+- Read `REVIEW.md` before approving the pack: it lists every draft document the
+  collector found, with the support check's verdict, the named projects and the gaps.
+- The collector costs about $1.30 for Maharashtra (17 cells, Gemini Flash); the scout
+  a little more (Gemini Pro), and only for a region whose recipe is not approved yet.
+
+---
+
 ## 7. Verify (after every deploy and every data change)
 
 ```powershell
 python -m pytest                                                             # local code, your login
-$env:KAT_API_URL="https://<service-url>"; python -m pytest                   # the deployed API
+python scripts/smoke.py https://<service-url>                                # every public route answers; private ones refuse
+$env:KAT_API_URL="https://<service-url>"; python -m pytest                   # known answers against the deployed API
+python scripts/cloud_test.py siting                                          # signed-in paths: brief, review on Cloud Run, decision, memo
+python scripts/cloud_test.py build "Penang" "Malaysia"                       # a judge's build in the Cloud Run Job, both checkpoints
 ```
+The cloud test signs in as a test user with a Firebase custom token, so it needs, for
+the test only: `gcloud iam service-accounts add-iam-policy-binding
+firebase-adminsdk-fbsvc@<PROJECT>.iam.gserviceaccount.com --member=user:<you>
+--role=roles/iam.serviceAccountTokenCreator` (remove it afterwards). First run, 17 Oct:
+both paths passed once the image carried libexpat (pyosmium needs it in the container).
 Known-answer points live in `tests/known_answers.yaml`. Check each expected
 answer on a real map (Code Editor, Satellite view) before setting `map_checked: true`.
 
@@ -308,7 +381,7 @@ Then §6 upload (the GeoJSON is in the repo, so no OpenStreetMap query is needed
 ## 10. What the one-off exploration scripts found
 
 Run from a scratch folder, not kept in the repo; their findings are recorded in
-CLAUDE.md §5:
+project.md §5:
 - WDPA property names; India has only international designations in public WDPA.
 - Aqueduct future columns: `bau50_ws_x_r` etc.; baseline `bws_raw`.
 - OpenStreetMap tag mix in Maharashtra, used to write the rule in

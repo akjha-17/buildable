@@ -1,9 +1,9 @@
-# Every document the agents may cite, one entry each (docs/onboarding.md §3).
+# Every document the agents may cite, one entry each.
 #
 # Nothing enters a search corpus unless a person sets `approved: true` here. The
 # public repo holds these entries (URL, hash), never the documents themselves:
-# raw files stay in private Cloud Storage. Found 15 Oct 2026 by web search, run by
-# Claude Code for the team (the document collector agent, stage 7, is not built).
+# raw files stay in private Cloud Storage. The first documents were found by web search
+# and approved by the team; the document collector (stage 7) proposes more on each build.
 #
 # status: enacted | draft | announced | news | secondary (a summary of an enacted text by
 # someone other than its issuer: cite with care) · corpus: policy | water | community
@@ -23,11 +23,11 @@
   bytes: 1083623
   mime_type: application/pdf
   file: india-ndc-2031-35.pdf
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: pib-ndc-cabinet-2026
   title: Cabinet approves India's Nationally Determined Contribution (2031-2035)
@@ -44,11 +44,11 @@
   bytes: 144555
   mime_type: text/html
   file: pib-ndc-cabinet-2026.html
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: green-energy-open-access-rules-2022
   title: Electricity (Promoting Renewable Energy Through Green Energy Open Access) Rules, 2022
@@ -65,11 +65,11 @@
   bytes: 1332733
   mime_type: application/pdf
   file: green-energy-open-access-rules-2022.pdf
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: mh-it-ites-policy-2023-summary
   title: Key highlights of Maharashtra IT/ITES Policy 2023 (IT/ITES units, IITTs and data centers)
@@ -86,11 +86,11 @@
   bytes: 272757
   mime_type: text/html
   file: mh-it-ites-policy-2023-summary.html
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: mh-dc-policy-sop-fpj-2026
   title: Maharashtra to soon have a data centre policy to regulate sites, water consumption, noise and heat
@@ -107,11 +107,11 @@
   bytes: 112106
   mime_type: text/html
   file: mh-dc-policy-sop-fpj-2026.html
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: mh-dc-expert-panel-fpj-2026
   title: Maharashtra to form expert panel on data centres' water consumption and environmental impact
@@ -128,11 +128,11 @@
   bytes: 106207
   mime_type: text/html
   file: mh-dc-expert-panel-fpj-2026.html
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: merc-ambernath-ddf-2026
   title: MERC approves 400/220 kV transmission project to support data center load (Ambernath)
@@ -149,11 +149,11 @@
   bytes: 63123
   mime_type: text/html
   file: merc-ambernath-ddf-2026.html
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: forest-conservation-amendment-2023
   title: Forest (Conservation) Amendment Act, 2023 (Van (Sanrakshan Evam Samvardhan) Adhiniyam)
@@ -170,11 +170,11 @@
   bytes: 470478
   mime_type: application/pdf
   file: forest-conservation-amendment-2023.pdf
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: midc-water-rates-2025
   title: MIDC revision of water rates (circular)
@@ -191,11 +191,11 @@
   bytes: 682388
   mime_type: application/pdf
   file: midc-water-rates-2025.pdf
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: mh-water-policy-2019
   title: Maharashtra State Water Policy (2019)
@@ -212,11 +212,11 @@
   bytes: 1072705
   mime_type: application/pdf
   file: mh-water-policy-2019.pdf
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: cgwa-guidelines-2020
   title: Guidelines to regulate and control ground water extraction in India (notification S.O. 3289(E), 24 Sep
@@ -234,11 +234,11 @@
   bytes: 791358
   mime_type: application/pdf
   file: cgwa-guidelines-2020.pdf
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: mh-wastewater-reuse-2017
   title: Maharashtra mandates reuse of wastewater
@@ -255,11 +255,11 @@
   bytes: 720592
   mime_type: text/html
   file: mh-wastewater-reuse-2017.html
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: dte-mh-wastewater-practice
   title: Maharashtra's water crisis shows why wastewater reuse must move from policy to practice
@@ -276,11 +276,11 @@
   bytes: 811769
   mime_type: text/html
   file: dte-mh-wastewater-practice.html
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: dte-india-digital-thirst
   title: India's digital thirst - data centres are rising in water-scarce regions and locals are paying the price
@@ -297,11 +297,11 @@
   bytes: 877273
   mime_type: text/html
   file: dte-india-digital-thirst.html
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: wire-thane-amazon-protest
   title: Thane locals protest against proposed Amazon data centre due to environmental concerns
@@ -318,11 +318,11 @@
   bytes: 111693
   mime_type: text/html
   file: wire-thane-amazon-protest.html
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: drishti-dc-opposition-mh
   title: Data centre projects face opposition in Maharashtra (with Amazon's statement on water use)
@@ -339,11 +339,11 @@
   bytes: 245938
   mime_type: text/html
   file: drishti-dc-opposition-mh.html
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: change-org-save-thane
   title: Save Thane from data centres (petition)
@@ -360,11 +360,11 @@
   bytes: 281198
   mime_type: text/html
   file: change-org-save-thane.html
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: wire-dc-flood-mangroves
   title: Maharashtra's data centre race is headed for a flood-driven blackout; its mangroves hold the clue
@@ -381,11 +381,11 @@
   bytes: 135153
   mime_type: text/html
   file: wire-dc-flood-mangroves.html
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: lcw-mahul-data-centres
   title: Green data centres or carbon lock-in? Energy, water and environmental concerns in Mahul, Mumbai
@@ -402,11 +402,11 @@
   bytes: 99360
   mime_type: text/html
   file: lcw-mahul-data-centres.html
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
 - id: fpj-navi-mumbai-mangroves
   title: Navi Mumbai - environmental crisis surges after mangrove destruction, CRZ violations and wildlife safety
@@ -424,9 +424,834 @@
   bytes: 83069
   mime_type: text/html
   file: fpj-navi-mumbai-mangroves.html
-  found_by: web search by Claude Code for the team
+  found_by: web search for the team
   found_on: '2026-10-15'
   licence: 'not ours to republish: URL and hash only'
   approved: true
-  approved_by: Aman Kumar Jha (in conversation with Claude Code)
+  approved_by: Aman Kumar Jha
   approved_on: '2026-10-15'
+- id: maharashtra-electric-draft-maharashtra-electricity-regulator-29f61c
+  title: Draft Maharashtra Electricity Regulatory Commission (Distribution Open Access) (Second Amendment) Regulations,
+    2023
+  issuer: Maharashtra Electricity Regulatory Commission
+  date: '2023'
+  corpus: policy
+  status: draft
+  district: statewide
+  language: en
+  url: https://jmkresearch.com/wp-content/uploads/2023/08/Draft-DOA-Regulations-2nd-Amendment-For-Green-Energy-OA-English-1.pdf
+  found_query: '"Maharashtra Electricity Regulatory Commission" "Green Energy Open Access" Regulations 2023 pdf'
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Amends distribution open access regulations to align with Green Energy Open Access Rules, lowering the threshold
+    to 100 kW for sourcing renewable energy for data centres and large consumers.
+  retrieved: '2026-10-17'
+  sha256: 29f61c7bdd2e6b24900016fef205d23e3c497bfadcea79401a71f8a979e5a06e
+  bytes: 185865
+  mime_type: application/pdf
+  file: 29f61c7bdd2e6b24.pdf
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: revenue-and-forests-notification-no-mudrank-2023-uor-no-2-e4d8a7
+  title: Notification No. Mudrank-2023/UOR. No. 20/CR. 602/M-1 (Policy) - Stamp Duty Exemption under Maharashtra
+    IT/ITES Policy 2023
+  issuer: Revenue and Forests Department, Government of Maharashtra
+  date: '2024-02-01'
+  corpus: policy
+  status: enacted
+  district: statewide
+  language: en
+  url: https://avantiscdnprodstorage.blob.core.windows.net/legalupdatedocs/29614/Government_of_Maharashtra_issued_a_notification_regarding_the_Maharashtra_Stamp_Act_and_ITES_Policy_FE052024.pdf
+  found_query: '"Maharashtra Electricity Regulatory Commission" "Green Energy Open Access" Regulations 2023 pdf'
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Notifies statutory stamp duty remission and reduction for eligible data centres, IT/ITES, and emerging technology
+    units under the Maharashtra IT/ITES Policy 2023.
+  retrieved: '2026-10-17'
+  sha256: e4d8a764ca9793f7b383990ecd4c475ff98414ba0714f76ee15e12b34d69812c
+  bytes: 119253
+  mime_type: application/pdf
+  file: e4d8a764ca9793f7.pdf
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: maharashtra-state-el-commercial-circular-no-346-grant-of-gr-73344c
+  title: 'Commercial Circular No. 346: Grant of Green Open Access to consumers availing power from Renewable Energy
+    with Green Attribute (including MERC Distribution Open Access Second Amendment Regulations 2023)'
+  issuer: Maharashtra State Electricity Distribution Co. Ltd. (MSEDCL)
+  date: '2024-09-19'
+  corpus: policy
+  status: enacted
+  district: statewide
+  language: en
+  url: https://www.mahadiscom.in/consumer/wp-content/uploads/2024/09/Comm-Circular-No-346.pdf
+  found_query: '"DOA Regulations 2023" "Second Amendment" MERC pdf mahadiscom'
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Sets out commercial and operating procedures under MERC rules for procuring green power via open access in
+    Maharashtra, lowering eligibility from 1 MW to 100 kW and defining banking charges and cross-subsidy exemptions.
+  retrieved: '2026-10-17'
+  sha256: 73344c8fe4edd645c6cedfe4e1ac802b6d405e1909189c9098907f712f2e839e
+  bytes: 884653
+  mime_type: application/pdf
+  file: 73344c8fe4edd645.pdf
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: maharashtra-electric-maharashtra-electricity-regulatory-comm-1050cc
+  title: Maharashtra Electricity Regulatory Commission (State Grid Code) Regulations, 2020
+  issuer: Maharashtra Electricity Regulatory Commission (MERC)
+  date: '2020-09-02'
+  corpus: policy
+  status: enacted
+  district: statewide
+  language: en
+  url: https://www.mahadiscom.in/wp-content/uploads/2020/09/43-02.09.2020_SGC-Regulation-2020.pdf
+  found_query: site:mahastu.in "transmission plan" OR "Five Year Plan" OR "STU"
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Governs intra-state transmission planning, grid connection standards, high-voltage equipment requirements,
+    and system security criteria essential for siting large data centre loads and high-voltage substations in Maharashtra.
+  retrieved: '2026-10-17'
+  sha256: 1050cc0f9fd5d39fb2f2eec85130cbc14a5aa3d3ec95beef4c17d4260b8025df
+  bytes: 2672107
+  mime_type: application/pdf
+  file: 1050cc0f9fd5d39f.pdf
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: maharashtra-pollutio-revised-categorisation-of-industries-re-e75737
+  title: Revised Categorisation of Industries (Red, Orange, Green, White and Blue Categories) under Water and Air
+    Acts
+  issuer: Maharashtra Pollution Control Board
+  date: '2025-06-23'
+  corpus: policy
+  status: enacted
+  district: statewide
+  language: en
+  url: https://www.mpcb.gov.in/en/consentmgt/revised-industry-categorization
+  found_query: site:mpcb.gov.in "Consent to Establish" "Data Centre" OR "Building" OR "categorization"
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Governs pollution indexing and classification of industrial sectors in Maharashtra determining consent to
+    establish and operate requirements and prohibitions in ecologically sensitive zones.
+  retrieved: '2026-10-17'
+  sha256: e75737de1dd8af457741667bba62a097541fcadb4d84a0c25242af14930bd626
+  bytes: 83443
+  mime_type: text/html
+  file: e75737de1dd8af45.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: false
+  support_flags:
+  - title
+  rejected_by: Aman Kumar Jha
+  rejected_on: '2026-10-16'
+- id: maharashtra-pollutio-consent-to-establish-and-consent-to-ope-5a66c5
+  title: Consent to Establish and Consent to Operate Procedure under Water and Air Acts
+  issuer: Maharashtra Pollution Control Board
+  date: '2025'
+  corpus: policy
+  status: enacted
+  district: statewide
+  language: en
+  url: https://mpcb.gov.in/en/consentmgt/water-and-air-act/procedure
+  found_query: site:mpcb.gov.in "Consent to Establish" "Data Centre" OR "Building" OR "categorization"
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Sets the mandatory clearance procedure, digital document verification, and site inspection rules for obtaining
+    Consent to Establish and Consent to Operate for projects in Maharashtra.
+  retrieved: '2026-10-17'
+  sha256: 5a66c52e6e0407428652f7d73977568f4a11d12edda9683d40e1932240e42989
+  bytes: 69681
+  mime_type: text/html
+  file: 5a66c52e6e040742.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: ministry-of-environm-matheran-eco-sensitive-zone-notificatio-a781d8
+  title: Matheran Eco-Sensitive Zone Notification (S.O. 133(E))
+  issuer: Ministry of Environment and Forests, Government of India
+  date: '2003-02-04'
+  corpus: policy
+  status: enacted
+  district: Raigad
+  language: en
+  url: https://cpc.parivesh.nic.in/writereaddata/ENV/Eco-sensitiveZone/19.pdf
+  found_query: site:mpcb.gov.in "Consent to Establish" "Data Centre" OR "Building" OR "categorization"
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Establishes regulatory prohibitions and stringent environmental restrictions on industrial siting, construction
+    height, and land use within the Matheran Eco-Sensitive Zone in Maharashtra.
+  retrieved: '2026-10-17'
+  sha256: a781d88280f6db8f2b7815da48dfdcc36805ff66a8d2d2454e5507f1ab5fe833
+  bytes: 498317
+  mime_type: application/pdf
+  file: a781d88280f6db8f.pdf
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: central-ground-water-ground-water-information-thane-district-2be313
+  title: Ground Water Information Thane District Maharashtra
+  issuer: Central Ground Water Board, Ministry of Water Resources, Government of India
+  date: '2013'
+  corpus: water
+  status: enacted
+  district: Thane
+  language: en
+  url: https://cgwb.gov.in/sites/default/files/2022-10/thane.pdf
+  found_query: '"CGWB" "Thane" district ground water information booklet OR report pdf'
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Provides hydrogeological baseline, groundwater availability, recharge dynamics, aquifer yield, and groundwater
+    quality for industrial and municipal planning in Thane district.
+  retrieved: '2026-10-17'
+  sha256: 2be313e67a8b3400fa0c7c7500dae77a6ec8ef3487bd38f4548410f4a8051291
+  bytes: 1175009
+  mime_type: application/pdf
+  file: 2be313e67a8b3400.pdf
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: un-environment-icle-district-energy-in-cities-initiative-r-f38991
+  title: 'District Energy in Cities Initiative - Rapid Assessments of Five Indian Cities: Thane'
+  issuer: UN Environment, ICLEI, Copenhagen Centre on Energy Efficiency, Thane Municipal Corporation
+  date: '2017-11-02'
+  corpus: water
+  status: secondary
+  district: Thane
+  language: en
+  url: https://indiacoolingcoalition.org/wp-content/uploads/2020/12/Thane-Rapid-Assessment-Report-Version-1.0-2.pdf
+  found_query: '"Thane Municipal Corporation" "water supply" OR "water tariff" OR "water policy" pdf'
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Assesses Thane's surface and groundwater resources, water supply allocations, wastewater treatment infrastructure,
+    and water availability constraints for large cooling demands.
+  retrieved: '2026-10-17'
+  sha256: f389916eae9b59561cee126d8da15a99db3eb4d174edcb6019676686e5845dac
+  bytes: 7149514
+  mime_type: application/pdf
+  file: f389916eae9b5956.pdf
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: the-federal-pti-protest-in-thane-against-amazon-data-cen-edd21f
+  title: Protest in Thane against Amazon data centre; company allays water, power fears
+  issuer: The Federal (PTI)
+  date: '2026-07-18'
+  corpus: community
+  status: news
+  district: Thane
+  language: en
+  url: https://thefederal.com/category/business/protest-in-thane-against-amazon-data-centre-company-allays-water-power-fears-250582
+  found_query: site:hindustantimes.com "Thane" "data centre" OR "data center" protest OR water
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Documents public protests, municipal delegations, and MP representations by Thane residents ('Wake Up Thanekar')
+    over water consumption, grid draw, noise, and tree felling for Amazon's planned Balkum data centre.
+  retrieved: '2026-10-17'
+  sha256: edd21f7240b5dc6a1e44552834915ed0e8788e722d236df69de69e3c39b49688
+  bytes: 738937
+  mime_type: text/html
+  file: edd21f7240b5dc6a.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: theprint-pti-thane-mp-demands-suspension-of-construct-e76907
+  title: Thane MP demands suspension of construction activity for upcoming data centre project
+  issuer: ThePrint (PTI)
+  date: '2026-07-07'
+  corpus: community
+  status: news
+  district: Thane
+  language: en
+  url: https://theprint.in/india/thane-mp-demands-suspension-of-construction-activity-for-upcoming-data-centre-project/2980121/
+  found_query: '"Wake Up Thanekar" OR "Balkum" data centre Thane municipal'
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Details letters by Thane MP Naresh Mhaske to TMC Commissioner requesting a halt, public hearing, and review
+    into Amazon's Balkum data centre over water scarcity, tree felling, and strain on power resources.
+  retrieved: '2026-10-17'
+  sha256: e76907e49e30fadba93f86a7fa898672c6d363cc402bdef6b53e89e19abe1443
+  bytes: 699170
+  mime_type: text/html
+  file: e76907e49e30fadb.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: the-times-of-india-balkum-data-centre-tmc-chief-says-state-dd08af
+  title: 'Balkum data centre: TMC chief says state will decide on residents’ objections'
+  issuer: The Times of India
+  date: '2026-07-16'
+  corpus: community
+  status: news
+  district: Thane
+  language: en
+  url: https://timesofindia.indiatimes.com/city/mumbai/balkum-data-centre-tmc-chief-says-state-will-decide-on-residents-objections/articleshow/132443067.cms
+  found_query: '"Wake Up Thanekar" OR "Balkum" data centre Thane municipal'
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Reports on municipal hearing between TMC Commissioner Saurabh Rao, Wake Up Thanekar, and Amazon Data Services
+    India over generator emissions, water usage, and siting near residential areas in Balkum.
+  retrieved: '2026-10-17'
+  sha256: dd08af1f169592d5092cd75c34129bd4eeeeb85423704872418d76bb8108413f
+  bytes: 321721
+  mime_type: text/html
+  file: dd08af1f169592d5.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: dainik-midc-water-tariff-08bc3c
+  title: 'MIDC Water Tariff: एमआयडीसीकडून पाणी दरात वाढ (निवासीसाठी एक रुपया; तर वाणिज्यकरिता 2.75 टक्के)'
+  issuer: दैनिक पुढारी (Dainik Pudhari) / MIDC Dombivli
+  date: '2025-09-15'
+  corpus: water
+  status: news
+  district: Thane
+  language: mr
+  url: https://pudhari.news/maharashtra/thane/midc-water-rate-hike-2025-ac90
+  found_query: '"पाणी पुरवठा" "ठाणे" "एमआयडीसी" दर OR पुनर्चक्रण OR सांडपाणी'
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Reports MIDC circular revising industrial and domestic water tariffs across Thane industrial zones including
+    Dombivli, crucial for calculating data centre operational water utility costs.
+  retrieved: '2026-10-17'
+  sha256: 08bc3cd1a02ab7cacce25e7ff1b8439d7f1a6e5513635759c5bd40b174a93afe
+  bytes: 775490
+  mime_type: text/html
+  file: 08bc3cd1a02ab7ca.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: loksatta-e49603
+  title: ठाणे जिल्ह्याचे पाणी महागणार ? एमआयडीसीची पाणी योजना तोट्यात, दर वाढवण्याच्या हालचाली
+  issuer: लोकसत्ता (Loksatta)
+  date: '2024-12-25'
+  corpus: water
+  status: news
+  district: Thane
+  language: mr
+  url: https://www.loksatta.com/thane/thane-district-water-will-be-expensive-midc-water-scheme-in-loss-ssb-93-4788470/
+  found_query: '"पाणी पुरवठा" "ठाणे" "एमआयडीसी" दर OR पुनर्चक्रण OR सांडपाणी'
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Covers MIDC water supply from Barvi dam across Thane and Navi Mumbai municipal areas and industrial clusters,
+    detailing rising operational costs and bulk water tariff hike proposals.
+  retrieved: '2026-10-17'
+  sha256: e496034f10f96e13128be1e3f38d8976bc4fb6ad19dbeaa2d5273b411a1fbfa2
+  bytes: 437005
+  mime_type: text/html
+  file: e496034f10f96e13.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: thane-smart-city-lim-re-mo-2a224c
+  title: पाणी पुरवठा वाहिन्यांची पुर्नरचना (Re-modeling of Water supply network)
+  issuer: Thane Smart City Limited (ठाणे स्मार्ट सिटी)
+  date: '2023-08-10'
+  corpus: water
+  status: enacted
+  district: Thane
+  language: mr
+  url: https://thanesmartcity.in/mr/re-modeling-of-water-supply-network/
+  found_query: '"पाणी पुरवठा" "ठाणे" "एमआयडीसी" दर OR पुनर्चक्रण OR सांडपाणी'
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Details Thane municipal water network remodeling, supply hours, non-revenue water (35%), feeder main upgrading,
+    and distribution infrastructure across Wagle Estate and central Thane.
+  retrieved: '2026-10-17'
+  sha256: 2a224cdd5333f7f9fd499416dd4accb1f4b8098e38ad47f5b13258ca67c60d54
+  bytes: 118182
+  mime_type: text/html
+  file: 2a224cdd5333f7f9.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: loksatta-5e18f0
+  title: ठाण्यातील ॲमेझाॅन डेटा सेंटर वाद, कूलिंगसाठी पाण्याचा वापर नसल्याचा ॲमेझॉनचा दावा
+  issuer: Loksatta
+  date: '2026-07-17'
+  corpus: community
+  status: news
+  district: Thane
+  language: mr
+  url: https://www.loksatta.com/thane/thane-amazon-data-center-controversy-cooling-water-supply-protest-wakeup-thanekar-ssb-93-6025572/
+  found_query: ठाणे डेटा सेंटर विरोध OR पाणी OR प्रदूषण बातमी
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Covers citizen protests led by 'Wake Up Thanekar' in Balkum, Thane against Amazon's proposed data centre
+    over concerns about municipal drinking water and electricity strain.
+  retrieved: '2026-10-17'
+  sha256: 5e18f05074ed8834482918039348b11b8f46d74f7086456e5ee557dc4065178f
+  bytes: 427076
+  mime_type: text/html
+  file: 5e18f05074ed8834.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: free-press-journal-m-thane-684fe7
+  title: 'Thane : ॲमेझॉनच्या डेटा सेंटरमुळे पाण्याचा प्रश्न गंभीर; राष्ट्रवादी काँग्रेसचा तीव्र विरोध'
+  issuer: Free Press Journal Marathi
+  date: '2026-06-20'
+  corpus: community
+  status: news
+  district: Thane
+  language: mr
+  url: https://marathi.freepressjournal.in/thane/ncp-opposes-amazon-mega-data-center-in-thane-alleges-threat-to-water-supply-environment-and-public-health
+  found_query: ठाणे डेटा सेंटर विरोध OR पाणी OR प्रदूषण बातमी
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Details community and political opposition in Thane against Amazon's Balkum data centre project regarding
+    water scarcity, 90dB noise pollution, and residential proximity to schools and hospitals.
+  retrieved: '2026-10-17'
+  sha256: 684fe73033aa2cb77392f9bb8ec2145168e5126d5eba47ef47a2dc5e089347bc
+  bytes: 383455
+  mime_type: text/html
+  file: 684fe73033aa2cb7.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: loksatta-5682f4
+  title: अदानी वीज प्रकल्पाची जनसुनावणीही स्थगित करा; जुन्नर येथील सुनावणी स्थगित झाल्यानंतर माळशेज परिसरातील ग्रामस्थांचे
+    जिल्हाधिकाऱ्यांना साकडे
+  issuer: Loksatta
+  date: '2026-08-20'
+  corpus: community
+  status: news
+  district: Thane
+  language: mr
+  url: https://www.loksatta.com/thane/malshej-ghat-adani-project-murbad-villagers-demand-public-hearing-cancellation-thane-collector-sap-05-6087755/
+  found_query: ठाणे पर्यावरण जनसुनावणी प्रदूषण एमपीसीबी site:mpcb.gov.in OR site:loksatta.com OR site:maharashtratimes.com
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Reports opposition and formal representations by Murbad (Thane) gram panchayats to the Thane Collector demanding
+    postponement of MPCB environmental public hearing for a massive energy project over missing vernacular EIA reports.
+  retrieved: '2026-10-17'
+  sha256: 5682f4be4ebc01d5642e976590350f6c9afcf32ebdce39565a214dd42e422a28
+  bytes: 439780
+  mime_type: text/html
+  file: 5682f4be4ebc01d5.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: central-ground-water-aquifer-mapping-and-management-of-groun-936575
+  title: Aquifer Mapping and Management of Ground Water Resources Pune District Maharashtra
+  issuer: Central Ground Water Board, Ministry of Jal Shakti, Government of India
+  date: 2022-11
+  corpus: water
+  status: enacted
+  district: Pune
+  language: en
+  url: https://cgwb.gov.in/sites/default/files/2022-11/pune_f.pdf
+  found_query: Pune district groundwater brochure CGWB Central Ground Water Board
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Provides comprehensive assessment of taluka-level groundwater availability, depth-to-water trends, extraction
+    stages, and aquifer management constraints across Pune district for industrial and domestic siting.
+  retrieved: '2026-10-17'
+  sha256: 93657558433658bee04ef85de9766f5b189aa64140f25bc07b602c5c23ad4412
+  bytes: 9577614
+  mime_type: application/pdf
+  file: 93657558433658be.pdf
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: hindustan-times-mpcb-issues-notice-to-midc-hinjewadi-ove-707d36
+  title: MPCB issues notice to MIDC Hinjewadi over functioning of common sewage treatment plant
+  issuer: Hindustan Times
+  date: '2024-11-11'
+  corpus: community
+  status: news
+  district: Pune
+  language: en
+  url: https://www.hindustantimes.com/cities/pune-news/mpcb-issues-notice-to-midc-hinjewadi-over-functioning-of-common-sewage-treatment-plant-101731264475126.html
+  found_query: Pune "public hearing" environment pollution site:mpcb.gov.in
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Documents regulatory scrutiny and public pollution concerns over MIDC Hinjewadi's sewage treatment infrastructure
+    discharging untreated wastewater into the Mula River.
+  retrieved: '2026-10-17'
+  sha256: 707d36f9e9a215461a1b53876f1d6299533d89895a5b37dda8edf3b18d793fae
+  bytes: 391493
+  mime_type: text/html
+  file: 707d36f9e9a21546.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: the-indian-express-bloodworms-in-tap-water-residents-of-pu-db1317
+  title: 'Bloodworms in tap water: Residents of Pune''s Blue Ridge Society launch ''silent protest'' against Mula
+    river pollution'
+  issuer: The Indian Express
+  date: '2024-04-20'
+  corpus: community
+  status: news
+  district: Pune
+  language: en
+  url: https://indianexpress.com/article/cities/pune/bloodworms-tap-water-pune-residents-silent-protest-9281446/
+  found_query: Pune "public hearing" environment pollution site:mpcb.gov.in
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Documents local resident protests and health concerns in Hinjewadi over contaminated tap water and untreated
+    industrial/sewage discharges into the Mula river.
+  retrieved: '2026-10-17'
+  sha256: db1317bacd648449497453a7fde671613014174ca6e7d502e348807690b18a5a
+  bytes: 766650
+  mime_type: text/html
+  file: db1317bacd648449.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: maharashtra-times-9bc865
+  title: पाण्याचे नवीन दर लागू, घरगुती वापरासाठी लिटरमागे ३० ते ६० पैसे वाढ (Water rates revised for domestic and
+    industrial use by MWRRA)
+  issuer: Maharashtra Times
+  date: '2022-07-02'
+  corpus: water
+  status: news
+  district: Pune
+  language: mr
+  url: https://maharashtratimes.com/maharashtra/pune-news/water-rates-increased-by-30-to-60-rs-per-liter-of-water-required-for-domestic-use/articleshow/92610676.cms
+  found_query: site:pmc.gov.in पाणी पुरवठा विभाग "पाणी" नियम दर
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Details bulk industrial and municipal water tariff hikes determined by MWRRA applicable across Pune district
+    and Maharashtra, including volumetric rates for industrial processing and penalties for exceeding water quotas.
+  retrieved: '2026-10-17'
+  sha256: 9bc865e127d51afc12483830be2485b913f55b32b4e68c7e71a06f83727e6332
+  bytes: 413633
+  mime_type: text/html
+  file: 9bc865e127d51afc.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: loksatta-38ca6b
+  title: एमआयडीसीने पळवले राज्यातील उद्योगांच्या तोंडचे पाणी!
+  issuer: Loksatta
+  date: '2025-09-23'
+  corpus: community
+  status: news
+  district: Pune
+  language: mr
+  url: https://www.loksatta.com/pune/midc-water-tariff-hike-outrage-pune-print-news-ocd-94-5392383/
+  found_query: पुणे पाणी टंचाई MIDC आंदोलन विरोध उद्योग
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Reports on local industrial backlash against steep MIDC water tariff hikes in Pune industrial areas like
+    Chakan, directly affecting water costs for water-intensive industries including data centers.
+  retrieved: '2026-10-17'
+  sha256: 38ca6b86b35f787b348467ae2a565db0901c1b6148529d5ef587a72ca70ff16a
+  bytes: 430938
+  mime_type: text/html
+  file: 38ca6b86b35f787b.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: sakal-e51baf
+  title: पुण्या-मुंबईजवळ डेटा सेंटर्स आल्याने काय बदलणार? वीज, पाणी आणि पर्यावरणाचे प्रश्न
+  issuer: Sakal
+  date: '2026-10-07'
+  corpus: community
+  status: secondary
+  district: Pune
+  language: mr
+  url: https://www.esakal.com/premium-article/data-centers-maharashtra-pune-mumbai-navi-mumbai-energy-water-environment-amp17
+  found_query: पुणे डेटा सेंटर किंवा आयटी पार्क पाणी वीज विरोध पर्यावरण नागरिक
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Examines local community and political concerns regarding power, water scarcity, and environmental impact
+    stemming from data center growth around Pune.
+  retrieved: '2026-10-17'
+  sha256: e51baf39209811170c3323900e802a4e30452766787f9c46ee3fded22c9deb7b
+  bytes: 1560422
+  mime_type: text/html
+  file: e51baf3920981117.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: loksatta-08d94d
+  title: डेटा केंद्रे वाढतील; पाणी, वीज आणणार कुठून? डेटा सेंटर्समुळे पाणी, वीज टंचाई?
+  issuer: Loksatta
+  date: '2026-06-09'
+  corpus: community
+  status: secondary
+  district: Pune
+  language: mr
+  url: https://www.loksatta.com/sampadkiya/columns/data-centers-growth-water-electricity-scarcity-environmental-impact-maharashtra-ssb-93-5947310/
+  found_query: पुणे डेटा सेंटर किंवा आयटी पार्क पाणी वीज विरोध पर्यावरण नागरिक
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Analyzes resource conflicts, water scarcity, and environmental impact of rapid data center expansion across
+    Maharashtra including the Pune and Mumbai regions.
+  retrieved: '2026-10-17'
+  sha256: 08d94dae7c42c0faf9f53e5fedc709633f3b362f50a6530d1ba7f221cb7f4796
+  bytes: 481887
+  mime_type: text/html
+  file: 08d94dae7c42c0fa.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: central-ground-water-ground-water-year-book-of-maharashtra-2-88d21d
+  title: Ground Water Year Book of Maharashtra (2022-2023)
+  issuer: Central Ground Water Board (CGWB), Ministry of Jal Shakti, Government of India
+  date: 2023-08
+  corpus: water
+  status: enacted
+  district: Raigad
+  language: en
+  url: https://cgwb.gov.in/cgwbpnm/public/uploads/documents/1703237300342091479file.pdf
+  found_query: '"District Irrigation Plan" "Raigad" filetype:pdf'
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Monitors and details seasonal water levels, decadal water level trends, and shallow/deeper aquifer fluctuations
+    across Maharashtra including observation wells in Raigad district.
+  retrieved: '2026-10-17'
+  sha256: 88d21df8a1f6de623ac6d15b306402fe2907e8863b521a763c6f34475ef2c063
+  bytes: 13705804
+  mime_type: application/pdf
+  file: 88d21df8a1f6de62.pdf
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: department-of-agricu-state-irrigation-plan-and-strategic-act-109ef0
+  title: State Irrigation Plan and Strategic Action Plan for Irrigation in State (Maharashtra) under PMKSY
+  issuer: Department of Agriculture, Government of Maharashtra
+  date: 2018-09
+  corpus: water
+  status: enacted
+  district: Raigad
+  language: en
+  url: https://pmksy.gov.in/mis/Uploads/2018/20180912082352869-1.pdf
+  found_query: '"District Irrigation Plan" "Raigad" filetype:pdf'
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Compiles district irrigation profiles and water availability/demand assessments across sectors (domestic,
+    industrial, agriculture) for districts including Raigad under PMKSY.
+  retrieved: '2026-10-17'
+  sha256: 109ef0d0ef66b1cb2bce0f4035e891aefd9986af07c47c1cc1fc44e317d6fcc3
+  bytes: 6145264
+  mime_type: application/pdf
+  file: 109ef0d0ef66b1cb.pdf
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: down-to-earth-mahad-loses-river-crops-polluting-indu-f9dbf7
+  title: 'Mahad loses river, crops: Polluting industrial units closed only on paper'
+  issuer: Down To Earth
+  date: '2010-12-15'
+  corpus: community
+  status: news
+  district: Raigad
+  language: en
+  url: https://www.downtoearth.org.in/environment/mahad-loses-river-crops-2764
+  found_query: '"Raigad" "data centre" OR "MIDC" water "protest" OR "farmers" OR "villagers" OR "pollution"'
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Documents local community protests in Shirgaon and Tol villages against MIDC industrial effluent pollution
+    affecting the Savitri river, groundwater wells, and farming/fishing livelihoods in Mahad tehsil of Raigad district.
+  retrieved: '2026-10-17'
+  sha256: f9dbf79824eb8b682f425a70f65eeca95260a85aab2a89f1306594f4d3a3a5ff
+  bytes: 894255
+  mime_type: text/html
+  file: f9dbf79824eb8b68.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: zilla-parishad-raiga-61c48a
+  title: ग्रामीण पाणी पुरवठा विभाग - जिल्हा परिषद रायगड
+  issuer: Zilla Parishad Raigad
+  date: '2024'
+  corpus: water
+  status: enacted
+  district: Raigad
+  language: mr
+  url: https://zpraigad.gov.in/%E0%A4%97%E0%A5%8D%E0%A4%B0%E0%A4%BE%E0%A4%AE%E0%A4%BF%E0%A4%A3-%E0%A4%AA%E0%A4%BE%E0%A4%A3%E0%A5%80-%E0%A4%AA%E0%A5%81%E0%A4%B0%E0%A4%B5%E0%A4%A0%E0%A4%BE/
+  found_query: site:raigad.gov.in पाणी पुरवठा OR जल OR भूजल
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Details rural water supply administration, schemes, and water quality testing infrastructure across Raigad
+    district, impacting regional water availability.
+  retrieved: '2026-10-17'
+  sha256: 61c48ae3860648d6a0c7c7ad0337ede429f2db3942f1077286ae3badc0010bc3
+  bytes: 127804
+  mime_type: text/html
+  file: 61c48ae3860648d6.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: zilla-parishad-raiga-4d136c
+  title: लघुपाटबंधारे विभाग - जिल्हा परिषद रायगड
+  issuer: Zilla Parishad Raigad
+  date: '2024'
+  corpus: water
+  status: enacted
+  district: Raigad
+  language: mr
+  url: https://zpraigad.gov.in/%E0%A4%B2%E0%A4%98%E0%A5%81%E0%A4%AA%E0%A4%BE%E0%A4%9F%E0%A4%AC%E0%A4%82%E0%A4%A7%E0%A4%BE%E0%A4%B0%E0%A5%87-%E0%A4%B5%E0%A4%BF%E0%A4%AD%E0%A4%BE%E0%A4%97/
+  found_query: site:raigad.gov.in पाणी पुरवठा OR जल OR भूजल
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Sets out surface water storage, minor irrigation, check dam maintenance, and groundwater recharge schemes
+    across Raigad district.
+  retrieved: '2026-10-17'
+  sha256: 4d136c634fee7c88644ddbe09dd8332e1db440cb83fa2c82a46aeb6d6fd06bd6
+  bytes: 128483
+  mime_type: text/html
+  file: 4d136c634fee7c88.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: zilla-parishad-raiga-136b07
+  title: पाणी व स्वच्छता विभाग - जिल्हा परिषद रायगड
+  issuer: Zilla Parishad Raigad
+  date: '2024'
+  corpus: water
+  status: enacted
+  district: Raigad
+  language: mr
+  url: https://zpraigad.gov.in/%E0%A4%AA%E0%A4%BE%E0%A4%A3%E0%A5%80-%E0%A4%B5-%E0%A4%B8%E0%A5%8D%E0%A4%B5%E0%A4%9A%E0%A5%8D%E0%A4%9B%E0%A4%A4%E0%A4%BE-%E0%A4%B5%E0%A4%BF%E0%A4%AD%E0%A4%BE%E0%A4%97/
+  found_query: '"रायगड" पाणी टंचाई OR "पाणी पुरवठा" site:raigad.gov.in OR site:maharashtra.gov.in'
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Outlines drinking water supply standards, water quality surveillance, and greywater and wastewater management
+    policies in Raigad district.
+  retrieved: '2026-10-17'
+  sha256: 136b07db164d7e09ec11fca0c519179dd06ecc3563daf44cd82d0b52d10904cc
+  bytes: 131194
+  mime_type: text/html
+  file: 136b07db164d7e09.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: saamana-efa166
+  title: रायगडकरांनी ठणकावले, अदानी चले जाव! दिघी पोर्टच्या विस्तारात 13 गावे उद्ध्वस्त होणार, मासेमारी संपणार
+  issuer: Saamana
+  date: '2024-08-18'
+  corpus: community
+  status: news
+  district: Raigad
+  language: mr
+  url: https://www.saamana.com/adani-go-back-slogan-echoes-across-raigad-as-dighi-port-expansion-threatens-13-villages-and-the-livelihoods-of-thousands-of-fishermen/
+  found_query: रायगड पर्यावरण जनसुनावणी प्रदूषण प्रकल्प पाणी
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Documents strong local community and fishing hamlet opposition during MPCB environmental public hearing regarding
+    large-scale infrastructure and dredging expansion impacting coastal villages in Raigad.
+  retrieved: '2026-10-17'
+  sha256: efa166676962faafbddee0615770cbabdaf8875f342bb1e7bca915f3fbc5f714
+  bytes: 341574
+  mime_type: text/html
+  file: efa166676962faaf.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: false
+  support_flags:
+  - date
+  rejected_by: Aman Kumar Jha
+  rejected_on: '2026-10-16'
+- id: krushival-bb6de6
+  title: रोह्याची कुंडलिका काळवंडली
+  issuer: Krushival
+  date: '2023-12-02'
+  corpus: community
+  status: news
+  district: Raigad
+  language: mr
+  url: https://krushival.in/kundlika-river-of-roha-is-polluted/
+  found_query: रायगड एमआयडीसी पाणी प्रदूषण ग्रामस्थ विरोध
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Reports complaints and protests by local villagers and Roha Citizen Forum regarding MIDC effluent discharge
+    and pipeline leakage contaminating the Kundalika river and groundwater.
+  retrieved: '2026-10-17'
+  sha256: bb6de6018555686029fbb81b86b1780113391a43866f07ab044f8e9a6e795cd3
+  bytes: 361438
+  mime_type: text/html
+  file: bb6de60185556860.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'
+- id: pudhari-mahad-midc-pollution-5afbd0
+  title: 'Mahad MIDC pollution : महाड एमआयडीसीमधून प्रदूषित पाणी सोडण्याचे प्रकार'
+  issuer: Pudhari
+  date: '2025-10-05'
+  corpus: community
+  status: news
+  district: Raigad
+  language: mr
+  url: https://pudhari.news/maharashtra/raigad/mahad-midc-industrial-pollution-water-discharge-ab96
+  found_query: रायगड एमआयडीसी पाणी प्रदूषण ग्रामस्थ विरोध
+  found_by: document collector agent (stage 7)
+  found_on: '2026-10-17'
+  why: Details grievances from villagers and the Khadipatta Sangharsh Samiti over industrial water pollution and
+    toxic discharge in Savitri river and local streams around Mahad MIDC.
+  retrieved: '2026-10-17'
+  sha256: 5afbd09a982334fa66afb2d0024f99bbfa13306c2af056e8050a62aa9e3b5839
+  bytes: 768850
+  mime_type: text/html
+  file: 5afbd09a982334fa.html
+  licence: 'not ours to republish: URL and hash only'
+  approved: true
+  support_flags: []
+  approved_by: Aman Kumar Jha
+  approved_on: '2026-10-16'

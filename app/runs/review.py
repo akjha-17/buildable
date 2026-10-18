@@ -119,6 +119,7 @@ def initial_state(site: SiteRecord, pack: Pack, brief: dict, options: dict) -> d
         "site": site.model_dump(mode="json"),
         "region": pack.name,
         "region_label": pack.config.get("label", pack.name),
+        "country_name": pack.config.get("country_name") or pack.config.get("country"),
         "pack_built": str(pack.facts_meta.get("built", ""))[:10] or None,
         "options": options,
         "round": 0,
@@ -181,11 +182,29 @@ async def review_site(store: SitingStore, run_id: str, site: SiteRecord, pack: P
         },
     }
     await asyncio.to_thread(store.update_site, run_id, site.id, **fields)
+    await asyncio.to_thread(_record_gaps, pack.name, run_id, site, {"water": water, "policy": policy, "community": community})
     verdict = (draft.get("verdict") or "no verdict").replace("_", " ")
     note = f"critic approved in round {rounds}" if approved else f"critic did not approve after {rounds} rounds"
     await asyncio.to_thread(store.append_event, run_id, RunEvent(site_id=site.id, agent="Verdict", kind="verdict", level="headline",
                                                                  summary=f"{site.id}: {verdict} · {note}", detail={"verdict": draft}))
     return "done"
+
+
+def _record_gaps(region: str, run_id: str, site: SiteRecord, blocks: dict) -> None:
+    """Each "no evidence found" becomes a record the region's next build searches for (agents.md §3.8)."""
+    import logging
+
+    from app.docs_store import get_docs
+    from app.models import now
+
+    try:
+        docs = get_docs()
+        for corpus, block in blocks.items():
+            for gap in block.get("gaps", []) or []:
+                docs.add("region_gaps", {"region": region, "corpus": corpus, "gap": str(gap)[:500], "district": site.district,
+                                         "run_id": run_id, "site_id": site.id, "created_at": now().isoformat(), "searched": False})
+    except Exception as error:  # a gap not recorded never fails a review
+        logging.getLogger(__name__).warning("Recording gaps failed: %s", error)
 
 
 async def review_run(store: SitingStore, run_id: str, pack: Pack) -> None:

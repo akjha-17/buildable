@@ -2,15 +2,15 @@
 
 > The 4 Oct exit check: **a first full run works on the deployed URL**. Brief in,
 > funnel, AI review with the critic loop, live screens, a decision recorded.
-> This file is the critical path, who does what, and a ready prompt for Claude
-> Code per work package. **Written:** 2026-10-01 evening. **Updated 7 Oct:** the
+> This file is the critical path, who does what, and a ready prompt for the coding
+> agent per work package. **Written:** 2026-10-01 evening. **Updated 7 Oct:** the
 > WP1 and WP2 prompts are replaced by prompts P1–P3 in
 > [pack-build.md](pack-build.md) (OpenStreetMap from one extract, Earth Engine as
 > measured and capped exports, D22–D23); the agent upgrades that follow WP6 are
 > prompts A1–A6 in [agents.md](agents.md).
 
 Owners as in the build plan: **A** = agents, documents, brief, content.
-**B** = data, pack, infrastructure, map. The front end is split, and Claude Code
+**B** = data, pack, infrastructure, map. The front end is split, and the coding agent
 does most of the scaffolding.
 
 ---
@@ -22,8 +22,8 @@ does most of the scaffolding.
 2. Already working (initial commit, 22 Sep): `/health` and `/screen/point` on
    Cloud Run, the OpenStreetMap protected-area layer, known-answer tests, the
    static landing page. Everything else in this plan is new.
-3. CLAUDE.md, the build plan, onboarding.md, concepts.md and the finals Q&A
-   were updated in the same change as this file, so Claude Code reads one
+3. project.md, the build plan, onboarding.md, concepts.md and the finals Q&A
+   were updated in the same change as this file, so the coding agent reads one
    consistent story.
 
 ---
@@ -65,10 +65,10 @@ harness, onboarding as a Cloud Run Job, scout, Johor, "Ask about this run".
 
 ---
 
-## 3. Working with Claude Code
+## 3. Working with the coding agent
 
 - One work package per session. Start each session with the prompt below; it
-  points Claude Code at the docs instead of re-explaining.
+  points the coding agent at the docs instead of re-explaining.
 - Use plan mode first for anything over ~100 lines, read the plan, then let it
   build.
 - Deterministic code (funnel, rules, Pareto, demand): ask for tests first.

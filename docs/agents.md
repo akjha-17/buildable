@@ -8,7 +8,12 @@
 > **Written:** 2026-10-07. **Updated 2026-10-13:** stage 5 has no human check of
 > zone shapes for the hackathon (D37). **Updated 2026-10-16:** the run-time agents
 > are built (§4.9 shows the limits as built; what differs from this design is
-> listed at the top of architecture §5). The build-time agents (§3) are not built yet.
+> listed at the top of architecture §5). **Updated 2026-10-17:** the build-time agents (§3) are
+> built: the scout (`onboarding/agents/scout.py`, Gemini Pro, 16 searches and 24 pages) and the
+> document collector (`onboarding/agents/collector.py`, Gemini Flash, 3 searches, 5 pages and 3
+> saves per query-plan cell, four cells at a time), with the shared tools in
+> `onboarding/agents/tools.py` and the source-support check. Budgets are smaller than §3.3's,
+> to fit a demo. Maharashtra's first collector run: 17 cells, 34 drafts, $1.33.
 
 **Contents**
 1. [What counts as an agent](#1-what-counts-as-an-agent)
@@ -16,7 +21,7 @@
 3. [Build-time agents: scout and document collector](#3-build-time-agents-scout-and-document-collector)
 4. [Run-time agents: water, policy, community, adjudicator, critic](#4-run-time-agents-water-policy-community-adjudicator-critic)
 5. [Proving the agents matter](#5-proving-the-agents-matter-d29)
-6. [Prompts for Claude Code](#6-prompts-for-claude-code)
+6. [Prompts for the coding agent](#6-prompts-for-the-coding-agent)
 
 ---
 
@@ -94,7 +99,7 @@ decide anything a person hasn't approved.
 | Tool | What it does (code) | Guards |
 |---|---|---|
 | `web_search(query, language)` | One Gemini call with Grounding with Google Search; returns `[{title, url, domain}]`. The grounding links are redirects (**check**), so code follows each to the real URL before returning it | Counted against the budget; every query logged as an event |
-| `fetch_page(url)` | `httpx` GET: 20 s timeout, 15 MB cap, redirects followed (final URL kept), robots.txt respected, HTML or PDF only. Returns `{final_url, content_type, sha256, title, text, pages}`. PDF text by `pypdf`; scanned or legacy-font Marathi PDFs go to one Gemini call that transcribes the pages | Text is wrapped in an `UNTRUSTED PAGE` block; registered in the session's fetch registry |
+| `fetch_page(url)` | `httpx` GET: 20 s timeout, 15 MB cap, redirects followed (final URL kept), robots.txt respected, HTML or PDF only. Returns `{final_url, content_type, sha256, title, text, pages}`. PDF text by `pypdf`; scanned or legacy-font Marathi PDFs go to one Gemini call that transcribes the pages (**not built yet, 17 Oct**: today a scan yields no text, the collector refuses it and records a gap) | Text is wrapped in an `UNTRUSTED PAGE` block; registered in the session's fetch registry |
 | `propose_*` (per agent, below) | Structured writes: arguments are validated by a pydantic model; a bad call returns an error the agent can fix | **A URL can only be proposed if `fetch_page` fetched it in this session**; a quote is accepted only if it appears verbatim in that page's text |
 
 Why "propose" tools instead of an output schema: an agent that uses tools can't
@@ -521,7 +526,7 @@ Plus the build-time metrics in [onboarding.md](onboarding.md) §10.
 
 ---
 
-## 6. Prompts for Claude Code
+## 6. Prompts for the coding agent
 
 One per session, plan mode first, after the basic pipeline from plan-to-oct4 WP6
 runs.

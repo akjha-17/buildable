@@ -13,7 +13,7 @@ import yaml
 from app.models import Approval, now
 
 # What can be approved, and the file each one signs.
-APPROVABLE = {"recipe": "recipe.yaml"}
+APPROVABLE = {"recipe": "recipe.yaml", "pack": "REVIEW.md"}  # checkpoints A and B
 
 HEADER = "# Sign-offs by people. Written by `python -m onboarding.approve`; do not edit by hand.\n"
 
@@ -54,3 +54,39 @@ def approve(pack_dir: Path, what: str, by: str) -> Approval:
 def _load(pack_dir: Path) -> dict:
     path = pack_dir / "approvals.yaml"
     return (yaml.safe_load(path.read_text(encoding="utf-8")) or {}) if path.exists() else {}
+
+
+def approve_pack(pack_dir: Path, drafts: list[dict], document_ids: list[str] | None, by: str) -> Approval:
+    """Checkpoint B: the person's choice of draft documents goes into sources.yaml, then the review is signed.
+
+    `document_ids` None approves every draft. Drafts left out are recorded as rejected, so the next
+    build doesn't propose them again. Only approved entries ever reach search (stage 13).
+    """
+    by = " ".join(by.split())
+    if not by:
+        raise ValueError("An approval needs the approver's name")
+    ids = {d["id"] for d in drafts}
+    chosen = ids if document_ids is None else set(document_ids)
+    unknown = chosen - ids
+    if unknown:
+        raise ValueError(f"Not among the drafts: {', '.join(sorted(unknown))}")
+    path = pack_dir / "sources.yaml"
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    # Keep the file's opening comment; the entries below it are rewritten.
+    header = "\n".join(line for line in text.splitlines() if line.startswith("#")).strip()
+    entries = (yaml.safe_load(text) or []) if text.strip() else []
+    known = {e["id"] for e in entries}
+    today = now().date().isoformat()
+    for d in drafts:
+        if d["id"] in known:
+            continue
+        entry = {k: v for k, v in d.items() if k not in ("support", "cell")}
+        if d["id"] in chosen:
+            entry.update(approved=True, approved_by=by, approved_on=today)
+        else:
+            entry.update(approved=False, rejected_by=by, rejected_on=today)
+        entries.append(entry)
+    body = yaml.safe_dump(entries, sort_keys=False, allow_unicode=True, width=110)
+    header = header or "# Every document the agents may cite. Nothing enters search unless approved: true."
+    path.write_text(header + "\n\n" + body, encoding="utf-8")
+    return approve(pack_dir, "pack", by)

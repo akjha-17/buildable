@@ -39,7 +39,7 @@ Shared across screens:
   Start disabled.
 - Suggested values (for example a 10 km maximum distance to the grid) are only
   proposals: they become part of the brief, and rule R5, once the user accepts
-  them. Nothing is guessed (CLAUDE.md §7).
+  them. Nothing is guessed (project.md §7).
 - Pin outside every pack (D5) → banner "No region pack here yet" with
   **Request this region** (`POST /api/region-requests`) and **Quick look**
   (`GET /api/screen/point?scope=global`, a card of global facts for the pin;
@@ -58,6 +58,17 @@ Shared across screens:
 
 **Purpose.** Show the run happening, honestly labelled code / AI / you. The
 story's third wow moment, the critic rejecting a claim, happens here.
+
+> **Changed 18 Oct (team's request).** Under the top bar, the run's tabs (Pipeline,
+> Workspace, Decide) sit on their own row, left-aligned, and the run's brief on a row
+> below them. The stages are drawn as a CI-style pipeline: a node per step with an
+> animated line icon and a live status mark, arrows between them. AI review opens into
+> the agents ADK runs per site: water, policy and community in parallel (ParallelAgent),
+> then the adjudicator and the AI auditor in a two-way loop (LoopAgent). Every node,
+> and the loop as one, filters the activity log to what it produced. The funnel's
+> arrows are bold. The full trace is always shown, above the log, and a row filters the
+> log to that site. The log is headed "Activity", with Headlines / Everything, the
+> active filters and a newest/oldest sort. "Go to Decide" sits beside "Open the workspace".
 
 Feedback on the mockup: too much at once (D17). v1 has two layers:
 
@@ -95,6 +106,11 @@ failed site.
 **Purpose.** Screening, analysis and dossiers in one place: where every
 candidate went in the funnel, and why.
 
+> **Changed 18 Oct (team's request).** The list, the map and the dossier are three
+> columns with draggable dividers; opening a dossier pushes the map aside and centres
+> the parcel in the map's column. Every reviewed shortlisted site has a checkbox (three
+> at most); with two or more ticked, "Compare in Decide" opens Decide with them.
+
 | Region | Shows | Data |
 |---|---|---|
 | Funnel filter | All candidates · Pass rules · Trade-off set · Shortlist, with counts; AI review progress | `runs/{id}.funnel`, `review_progress` |
@@ -108,6 +124,15 @@ area; "fit to search area" button.
 ---
 
 ## 4. Dossier (popup over Workspace; also a route `/runs/{id}/sites/{sid}`)
+
+> **Changed 18 Oct (team's request).** A column of the workspace, not a popup over the
+> map. Links to the parcel on OpenStreetMap and on Google Maps (satellite, free map
+> URL). Under the main highlights, a spider graph of measured factors against the
+> trade-off set. Every section is collapsible and starts collapsed, with a one-line peek;
+> text that explains how a section's data was made sits behind an "i" button. The lens
+> section is called Summary, written as short points. Agents' words show in the third
+> person. Sources link every live web item to its page. Metadata is its own section at
+> the foot, and the previous / next buttons are docked at the bottom.
 
 Two variants from one component, chosen by site state.
 
@@ -154,6 +179,17 @@ removed (D27).
 
 ## 5. Decide (Compare and decide)
 
+> **Changed 18 Oct, again (team's request).** "Why this rank?" sits in a column the reader can
+> drag wider or narrower (at most half the window) and calls Gemini only when Explain is pressed.
+> The sites to compare are the same list as the Workspace's checkboxes, kept while moving
+> between the two screens.
+
+> **Changed 18 Oct (team's request).** The mockup's Compare page merged with the
+> table: comparing chips (remove, add), the spider graph of measured factors with one
+> line style per site, then the comparison table (the five questions, measured
+> factors, best and weakest of these), why this rank, and three-button decisions. Opens
+> with the sites sent from the workspace (`?compare=`).
+
 | Region | Shows | Data / calls |
 |---|---|---|
 | Tray | Sites in the comparison (≤ 3, removable); shortlisted sites to add (disabled while one is in review or 3 are in) | Local state |
@@ -169,6 +205,19 @@ Save as PDF (D14).
 
 ## 6. Build (the admin view: region builds; build time)
 
+> **Changed 18 Oct (team's request).** The admin view has its own tabs under the top bar,
+> like a run's: **Region packs** (`/build/packs`: a country and a state dropdown, Maharashtra,
+> India by default, then a pack's builds), **Build a new region** (`/build/new`: country and
+> state dropdowns, "Define and start the build", and every build in progress with Watch and
+> Stop) and **Region requests** (`/build/requests`: what users asked for, with "Build this
+> region" and "Reject"). A build can be stopped, and continued later. Builds are named by the
+> version they published, and the pack's own version from region.yaml shows above the stages.
+> The CODE tag reads "Deterministic". Clicking a stage filters the activity to it; every stage
+> has an "i". The stage panel is laid out like the dossier, with a "Your part" box: what needs a
+> person now, or what to check in that stage's output. Checkpoint A, stage 11 and checkpoint B
+> have a plain text editor for recipe.yaml, rules.yaml and assumptions.yaml; saving voids that
+> file's approval. No screen names the team's decision log.
+
 **Purpose.** The admin's screen: start an onboarding run, watch the job work
 through its stages, and sign its checkpoints. Not one of the four run-time
 screens: a siting user never starts a build, and nothing here publishes a pack
@@ -178,7 +227,8 @@ screens: a siting user never starts a build, and nothing here publishes a pack
 screen needs Google sign-in and is reached by picking the admin view (§7), which
 any signed-in user may do. Everyone in the admin view sees every build, running
 or finished: builds are not scoped to whoever started them. To start one, they
-enter a state and a country; each user may start 1 or 2 a day. Maharashtra's
+enter a state and a country; each user may start 2 a day, 6 a day across
+everyone, 2 running at once (D42). Maharashtra's
 finished pack is always there, so a siting run never waits on a build.
 
 | Region | Shows | Data | Calls |
@@ -202,18 +252,47 @@ Read-only (today: deployed, or `SITING_LOCAL_ADMIN` unset) → no buttons; the
 checkpoint shows the command to run instead. Hackathon: signed out → sign-in
 prompt; daily limit reached → Start disabled, with the reason.
 
-**Not yet:** a map of the outline and districts; stopping a running build;
-checkpoint B; starting a single stage; and everything under "Hackathon scope"
-above: sign-in, the state and country form, the daily limit, and the Earth
-Engine stage's row per export (D38).
+**Not yet:** a map of the outline and districts; stopping a running build; starting a
+single stage. **Built 17 Oct:** Google sign-in for the admin view (D47), the state and
+country form, the region requests list, the daily limits on screen, and checkpoint B
+with a tick per document (D43). Earth Engine's work per export is in the "How this
+region was built" drawer (D38).
 
 ---
 
-## 7. View chooser (hackathon only; shown after sign-in)
+## 7. View chooser (hackathon only)
+
+> **Changed 17 Oct (D47):** this is the landing page, shown before any sign-in. "Site a data
+> centre" opens the user view with no login (Firebase anonymous sign-in, invisible); "Build a
+> region" asks for Google sign-in, then opens the admin view.
+>
+> **Changed 17 Oct (D48):** the landing page carries the interactive Equilibrium scene, and
+> a third door, "Try the sample run". A small hall from the same scene loops on Pipeline
+> while the agents work, never tied to the run's results.
+>
+> **Changed 17 Oct (D48, team's request):** the scene's controls sit under "See what
+> happens": the IT-load slider, cooling, water, today/2050 and "Show the parts".
+>
+> **Changed 18 Oct (D48, team's request):** the slider steps from zero to full and back
+> on its own (one heartbeat, then one step) until any control is touched. The page's sky
+> spans the whole page, with a street light over each heading at night. Below the hero,
+> sections alternate sides: the data centre and the five questions; the balance;
+> siting (buttons "Sample siting run" → `/sample`, "Site a new data centre" → `/brief`);
+> region data packs (buttons "Sample region data pack build" → `/build`, Maharashtra's
+> newest build, and "Build a region data pack" → `/build?new=1`, the new-region form;
+> both behind Google sign-in). The hero's two buttons, "Siting" and "Region data packs",
+> scroll to those sections.
+>
+> **Changed 18 Oct (team's request):** the headline promotes harmony, not negotiation:
+> "Building AI's home, in harmony with ours." The top bar stays docked on every screen.
+> Under region data packs, the note on why builds sit behind an admin login is
+> highlighted in amber. The footer has columns: the project, data sources (each linked
+> to its Earth Engine catalog page or official site), the Google Cloud services it runs
+> on, and the team, each name once with its GitHub and LinkedIn links beneath.
 
 **Purpose.** Let a judge experience both the user flow and the admin flow from
 one live URL, without us assigning roles to people we don't know yet (D34, D39).
-Not built yet.
+Built 17 Oct as the landing page (D47, D48).
 
 | Region | Shows | Leads to |
 |---|---|---|

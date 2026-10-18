@@ -9,9 +9,10 @@ place. Two groups live here today:
 - the first region-pack files: region.yaml and recipe.yaml.
 
 The site record, the brief and the remaining pack files join them as they are
-built (CLAUDE.md section 7).
+built (docs/project.md section 7).
 """
 
+import os
 from datetime import datetime, timezone
 from typing import Any, Literal
 
@@ -29,10 +30,11 @@ StageKind = Literal["code", "agent", "person"]
 
 # not_built: the stage is in the plan but its code does not exist yet.
 # waiting:   a checkpoint that needs a person before the run can continue.
-StageStatus = Literal["pending", "running", "done", "skipped", "waiting", "failed", "not_built"]
+StageStatus = Literal["pending", "running", "done", "skipped", "waiting", "failed", "not_built", "stopped"]
 
 # partial: every stage that exists ran, but some are not built yet.
 RunStatus = Literal[
+    "queued",  # the API asked Cloud Run to start the job; its container is not up yet
     "running",
     "awaiting_recipe_approval",
     "awaiting_review",
@@ -40,6 +42,7 @@ RunStatus = Literal[
     "partial",
     "done",
     "failed",
+    "stopped",  # a person stopped it; it can be continued
 ]
 
 # The siting run's kinds (architecture section 8.2) plus the ones a build needs:
@@ -47,7 +50,7 @@ RunStatus = Literal[
 EventKind = Literal[
     "stage", "progress", "output", "checkpoint", "warning", "error",
     "tool_call", "draft", "consult", "code_check", "objection",
-    "live_source", "gap", "approved", "verdict",
+    "live_source", "gap", "approved", "verdict", "decision",
 ]
 
 # headline: worth showing by default. detail: only in the full trace (D17).
@@ -99,6 +102,13 @@ class OnboardingRun(BaseModel):
     args: list[str] = Field(default_factory=list)  # how the job was started
     stage_keys: list[str] = Field(default_factory=list)  # the plan, in order
     waiting_for: str | None = None  # what a person has to do, when stopped
+    started_by: str | None = None  # the signed-in user's uid: the per-user daily limit counts it (D36, D42)
+    started_by_name: str | None = None
+    where: str = "this machine"  # "this machine" or "Cloud Run Job"
+    execution: str | None = None  # the Cloud Run Job execution running it, when there is one
+    stop_requested: bool = False  # a person pressed Stop; the job's heartbeat ends it within seconds
+    stopped_by: str | None = None
+    version: int | None = None  # the pack version this build published, if it did
 
 
 # ---- Region pack files --------------------------------------------------------
@@ -124,7 +134,7 @@ class RegionConfig(BaseModel):
 
     name: str = Field(pattern="^[a-z_]+$")
     label: str
-    country: str = Field(min_length=3, max_length=3)  # ISO 3166-1 alpha-3
+    country: str = Field(min_length=2, max_length=3)  # ISO 3166-1: alpha-3 (Maharashtra), alpha-2 for a region defined from a place name
     status: Literal["draft", "published"] = "draft"
     version: int = 0
     languages: list[str] = Field(min_length=1)
@@ -145,7 +155,7 @@ class BoundarySource(BaseModel):
     relation: int  # OpenStreetMap relation id
     name: str  # cross-check: the relation must carry this name
     admin_level: int = 4
-    district_admin_level: int = 5
+    district_admin_level: int | None = 5  # None: stage 2 finds the level that splits the region
     # Known answers, checked against what the snapshot gives. Optional.
     expected_area_km2: float | None = None
     expected_districts: int | None = None
@@ -205,6 +215,23 @@ class EarthEngineSource(BaseModel):
     mangrove_buffer_m: float = 50  # rule R3
     wdpa: str = "WCMC/WDPA/current/polygons"
     chunk: int = 200  # parcels per request
+    # Heat (D10, open question #19): days above, and degree-days above, each threshold.
+    # Earth Engine's CMIP6 copy has no ssp370 (checked 17 Oct 2026); ssp245 and ssp585 are kept.
+    heat: str = "NASA/GDDP-CMIP6"
+    # Each has daily maximum temperature (tasmax) in all three periods; IITM-ESM has none in Earth Engine.
+    heat_models: list[str] = ["ACCESS-CM2", "EC-Earth3", "GFDL-ESM4", "MIROC6", "MPI-ESM1-2-HR", "MRI-ESM2-0"]
+    heat_scenarios: list[str] = ["ssp245", "ssp585"]
+    heat_thresholds_c: list[float] = [27, 29.4, 32]
+    heat_baseline_years: tuple[int, int] = (1995, 2014)  # modelled "today"
+    heat_2050_years: tuple[int, int] = (2045, 2055)
+
+
+class LayersSource(BaseModel):
+    """Stage 10: the hexagon layers drawn on the map."""
+
+    h3_resolution: int = 6  # cells of about 36 km²
+    scale_m: float = 100  # Earth Engine's pixel size for the layer questions: map grade, not rule grade
+    chunk: int = 400  # cells per request
 
 
 class Recipe(BaseModel):
@@ -222,6 +249,7 @@ class Recipe(BaseModel):
     substations: SubstationsSource | None = None
     parcels: ParcelsSource | None = None
     earth_engine: EarthEngineSource | None = None
+    layers: LayersSource = Field(default_factory=LayersSource)
 
     def section(self, name: str):
         """A typed section a stage needs, or a clear error saying the recipe lacks it."""
@@ -252,7 +280,7 @@ Cooling = Literal["evaporative", "hybrid", "closed_loop", "compare"]
 
 
 class Brief(BaseModel):
-    """What the user needs (CLAUDE.md §7). Anything ambiguous stays None and becomes a question."""
+    """What the user needs (docs/project.md §7). Anything ambiguous stays None and becomes a question."""
 
     region: str | None = None  # set by code: the published pack containing the pin
     anchor: Anchor | None = None
@@ -266,8 +294,8 @@ class Brief(BaseModel):
     max_grid_distance_km: float | None = Field(None, gt=0)  # rule R5, only if the user states it
     priorities: list[str] | None = None  # stage-2 order; None = the region's default
     horizon_year: int = 2050
-    heat_threshold_c: float = 29.4
-    review_budget: int = Field(5, ge=1, le=10)
+    heat_threshold_c: float = 32  # one of the pack's computed thresholds (27, 29.4, 32 °C); shown, never compared
+    review_budget: int = Field(int(os.environ.get("SITING_REVIEW_BUDGET", "5")), ge=1, le=int(os.environ.get("SITING_REVIEW_BUDGET_MAX", "10")))
     clarify: list[str] = Field(default_factory=list)
 
     def missing(self) -> list[str]:
@@ -347,7 +375,7 @@ class Flag(BaseModel):
 
 
 class SiteRecord(BaseModel):
-    """A candidate in a run: the site record (CLAUDE.md §7) plus the run's own fields.
+    """A candidate in a run: the site record (docs/project.md §7) plus the run's own fields.
 
     Deterministic fields are written only by the funnel. The agents' fields
     (water_supply onwards) stay empty until the review writes them.
@@ -384,10 +412,12 @@ class SiteRecord(BaseModel):
     confidence: Literal["low", "medium", "high"] | None = None
     open_questions: list[str] = Field(default_factory=list)
     review: dict[str, Any] = Field(default_factory=dict)  # status, critic rounds
+    decision: dict[str, Any] | None = None  # the person's decision, kept apart from the AI verdict (D14)
+    memo: dict[str, Any] | None = None  # for Advance and Conditional decisions
     provenance: dict[str, Any] = Field(default_factory=dict)
 
 
-RunState = Literal["draft", "screening", "screened", "reviewing", "awaiting_decision", "done", "no_candidates", "failed"]
+RunState = Literal["draft", "screening", "screened", "reviewing", "awaiting_decision", "decided", "done", "no_candidates", "failed"]
 
 
 class SitingRun(BaseModel):

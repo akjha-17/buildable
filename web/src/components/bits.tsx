@@ -1,4 +1,28 @@
-import type { StageKind, StageStatus } from "../api";
+import type { FieldSource, StageKind, StageStatus, Verdict } from "../api";
+import { FIELD_SOURCE, VERDICT } from "../words";
+
+/** A verdict is never colour alone: the words are always there (guardrails). */
+export function VerdictChip({ verdict, label }: { verdict: Verdict | null | undefined; label?: string }) {
+  if (!verdict) return <span className="verdict verdict-none">{label ?? "Not reviewed"}</span>;
+  return (
+    <span className={`verdict verdict-${verdict}`}>
+      <span className="verdict-mark" aria-hidden="true" />
+      {label ? `${label}: ` : ""}
+      {VERDICT[verdict]}
+    </span>
+  );
+}
+
+export function SourceTag({ source }: { source: FieldSource | undefined }) {
+  if (!source) return null;
+  return <span className={`src src-${source}`}>{FIELD_SOURCE[source]}</span>;
+}
+
+/** Who does a piece of work, in the same four words everywhere: BUILD, CODE, AI, YOU. */
+export function WorkTag({ kind }: { kind: "build" | StageKind }) {
+  if (kind === "build") return <span className="tag tag-build">BUILD</span>;
+  return <KindTag kind={kind} />;
+}
 
 // Who does the work. The same three labels as the run-time Pipeline screen.
 const KIND: Record<StageKind, { text: string; className: string }> = {
@@ -39,6 +63,7 @@ export const STATUS_TEXT: Record<StageStatus, string> = {
   waiting: "Waiting for you",
   failed: "Failed",
   not_built: "Not built yet",
+  stopped: "Stopped",
 };
 
 /** The status as a mark plus words: never colour alone. */

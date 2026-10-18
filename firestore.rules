@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Browsers never read or write Firestore: every screen goes through the API, which
+// checks the Google sign-in, who owns a run, and the daily limits. The API and the
+// onboarding job use their service accounts, which these rules do not apply to.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

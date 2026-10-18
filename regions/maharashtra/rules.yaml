@@ -1,10 +1,9 @@
 # Stage-1 rules, flags and stage-2 measures for Maharashtra.
 #
-# Drafted 15 Oct 2026 from CLAUDE.md §3 and decisions D37, D40, D41 (stage 11 is a
-# person's job; a person reviews this file at checkpoint B). Every rule names the
-# parcel fact it reads (app/screening/rules.py turns parcel_facts.json into these
-# names) and the source it rests on. Thresholds live here, never in the pack's
-# facts, so they can change without rebuilding the pack (D2).
+# Written by the team (stage 11 is a person's job) and reviewed at checkpoint B. Every
+# rule names the parcel fact it reads (app/screening/rules.py turns parcel_facts.json
+# into these names) and the source it rests on. Thresholds live here, never in the
+# pack's facts, so they can change without rebuilding the pack.
 
 rules:                          # stage 1: any failure excludes the site
   - id: R1
@@ -24,7 +23,7 @@ rules:                          # stage 1: any failure excludes the site
     source: >-
       Our conservative screening choice, not the law: notified zones regulate construction
       rather than ban it, so development here would need approval from the zone's monitoring
-      committee. Zone shapes from OpenStreetMap, not checked against the gazette (D37).
+      committee. Zone shapes from OpenStreetMap, not checked against the gazette.
   - id: R3
     question: allowed
     label: Mangroves within 50 m
@@ -40,9 +39,8 @@ rules:                          # stage 1: any failure excludes the site
     fact: flood_events
     excludes_if: { at_least: 2 }
     source: >-
-      Global Flood Database, 2000-2018 (permanent water excluded). Decided 15 Oct (open question
-      #12): only repeated flooding is a hard rule, because one mapped event can be a misread pixel
-      at a creek's edge. 22 of 1,393 parcels were flooded twice or more; a single flood is compared
+      Global Flood Database, 2000-2018 (permanent water excluded). Only repeated flooding is a
+      hard rule, because one mapped event can be a misread pixel at a creek's edge. 22 of 1,393 parcels were flooded twice or more; a single flood is compared
       in stage 2 instead.
   - id: R5
     question: power
@@ -59,7 +57,7 @@ flags:                          # shown and passed to the agents; never exclude
     fact: forest_land_share
     when: { above: 0 }
     for: policy
-    source: WDPA Reserve and Protected Forests (D40). Building here needs forest clearance.
+    source: WDPA Reserve and Protected Forests. Building here needs forest clearance.
   - id: tree_cover
     question: allowed
     label: Substantial tree cover
@@ -74,7 +72,7 @@ flags:                          # shown and passed to the agents; never exclude
     when: { not_empty: true }
     for: policy
     source: >-
-      WDPA eco-sensitive areas (D41): Dahanu, Matheran and Mahabaleshwar-Panchgani are notified;
+      WDPA eco-sensitive areas: Dahanu, Matheran and Mahabaleshwar-Panchgani are notified;
       the Western Ghats area is a draft, and its village list decides.
   - id: near_protected_area
     question: allowed
@@ -82,7 +80,7 @@ flags:                          # shown and passed to the agents; never exclude
     fact: protected_area_km
     when: { at_most: 10 }
     for: policy
-    source: Older national guidance used 10 km where no zone is notified (CLAUDE.md §3).
+    source: Older national guidance used 10 km where no zone is notified.
 
 measures:                       # stage 2: compared, never added up
   - id: water_2050

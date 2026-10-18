@@ -1,9 +1,10 @@
 # Region onboarding — design
 
 > How a new region becomes a **region pack** the siting app can use, and how the
-> Maharashtra pack itself gets built. Read with CLAUDE.md §4 (architecture) and §7
+> Maharashtra pack itself gets built. Read with project.md §4 (architecture) and §7
 > (contracts).
-> **Status:** designed 2026-09-22; first stages built 11 Oct (§8). **Updated 2026-10-01:** parcels
+> **Status:** designed 2026-09-22; first stages built 11 Oct (§8); **every stage built 17 Oct**, both agents,
+> checkpoint B and publish included, and a new region definable from a place name (architecture §7). **Updated 2026-10-01:** parcels
 > replace hand-picked candidates (stage 8, code), new stages for parcel facts
 > and map layers, the candidate-finder agent dropped, and what happens to a pin
 > outside every pack (decisions D1, D2, D4–D6 in [decisions.md](decisions.md)).
@@ -72,7 +73,8 @@ RUN TIME (per user session; minutes)                                       read 
 
 - The **region pack** is the contract, in the same way the site record is the
   contract between A's and B's work. Agree it first; change it deliberately.
-- The siting app **only reads published packs**. It never calls onboarding, and a
+- The siting app **only reads published packs** (hackathon exception: a judge-built
+  draft pack, labelled draft, D44). It never calls onboarding, and a
   user can never trigger onboarding from a siting session. An admin executes
   onboarding runs; in the hackathon every signed-in user may pick the admin view
   (D34, D39).
@@ -303,7 +305,7 @@ really support this entry's metadata?).
   agent fetched it in this session**, and a quote only if it appears verbatim in
   the page (checked in code).
 - **The model never produces coordinates.** Places are geocoded by code (Maps
-  Geocoding API or OpenStreetMap), with precision recorded. Same rule as CLAUDE.md
+  Geocoding API or OpenStreetMap), with precision recorded. Same rule as project.md
   §2.3.
 - Named company projects are never candidates. They go to `precedents.csv`, and
   stage 8 removes any parcel that overlaps one.

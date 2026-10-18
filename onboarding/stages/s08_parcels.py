@@ -4,7 +4,7 @@ OpenStreetMap often maps one estate as many touching plots, so touching and
 overlapping shapes are merged into one parcel. Merged parcels smaller than the
 recipe's floor are slivers and are dropped. A parcel overlapping a named
 company project (precedents.csv) is removed: named projects are context, never
-candidates (CLAUDE.md §3).
+candidates (docs/project.md §3).
 """
 
 import csv
@@ -37,6 +37,7 @@ def fingerprint(ctx: StageContext) -> dict:
         "boundary": geo.file_sha256(ctx.draft_dir / "boundary.geojson"),
         "districts": geo.file_sha256(ctx.draft_dir / "districts.geojson"),
         "precedents": geo.file_sha256(ctx.pack_dir / "precedents.csv"),
+        "precedents_found": geo.file_sha256(ctx.draft_dir / "precedents.draft.csv"),
     }
 
 
@@ -137,19 +138,24 @@ def run(ctx: StageContext) -> StageResult:
 
 
 def _remove_precedents(ctx: StageContext, parcels: list[dict], crs_m: str) -> int:
-    """Drop parcels containing a named company project from precedents.csv (lat, lon, name)."""
+    """Drop parcels containing a named company project (lat, lon, name): approved ones, and the collector's drafts.
+
+    Using the drafts too is the safe direction: it can only remove a candidate, never add one.
+    """
     from shapely.geometry import Point
 
-    path = ctx.pack_dir / "precedents.csv"
-    if not path.exists():
+    paths = [p for p in (ctx.pack_dir / "precedents.csv", ctx.draft_dir / "precedents.draft.csv") if p.exists()]
+    if not paths:
         ctx.emit(
             "warning",
-            "No precedents.csv yet (stage 7 collects it), so no parcel was removed for a named company project",
+            "No precedents yet (stage 7 collects them), so no parcel was removed for a named company project",
             level="headline",
         )
         return 0
-    with path.open(encoding="utf-8") as f:
-        points = [geo.to_metres(Point(float(r["lon"]), float(r["lat"])), crs_m) for r in csv.DictReader(f)]
+    points = []
+    for path in paths:
+        with path.open(encoding="utf-8") as f:
+            points += [geo.to_metres(Point(float(r["lon"]), float(r["lat"])), crs_m) for r in csv.DictReader(f)]
     before = len(parcels)
     parcels[:] = [p for p in parcels if not any(p["geometry_m"].buffer(50).contains(pt) for pt in points)]
     return before - len(parcels)

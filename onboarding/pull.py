@@ -23,6 +23,10 @@ PACK_FILES = [
     "parcels.geojson",
     "parcel_facts.json",
     "water_basins.geojson",
+    "heat_grid.json",
+    "layers/*.json",  # stage 10
+    "build_report.json",  # stage 12, then 13: the app's "How this region was built" drawer
+    "REVIEW.md",  # stage 12: the checklist signed at checkpoint B
 ]
 
 
@@ -38,7 +42,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"No region '{args.region}'", file=sys.stderr)
         return 2
     missing = []
-    for name in PACK_FILES:
+    names = []
+    for entry in PACK_FILES:
+        found = sorted(p.relative_to(draft).as_posix() for p in draft.glob(entry)) if "*" in entry else [entry]
+        names += found or [entry]
+    for name in names:
         source, target = draft / name, pack / name
         if not source.exists():
             missing.append(name)

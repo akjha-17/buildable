@@ -1,6 +1,8 @@
 import type { RunEvent, Stage } from "../api";
+import { STAGE_GUIDE } from "../buildGuide";
 import { duration, secondsBetween } from "../format";
 import { KindTag, StatusMark } from "./bits";
+import { Info } from "./Info";
 
 interface Props {
   stages: Stage[];
@@ -10,20 +12,24 @@ interface Props {
   onSelect: (key: string) => void;
 }
 
-/** The plan, top to bottom: every stage of a build, done or not, built or not. */
+/** The plan, top to bottom: every stage of a build. A stage filters the activity; its "i" says what it does. */
 export function StageRail({ stages, events, selected, now, onSelect }: Props) {
   return (
     <ol className="rail" aria-label="Stages">
       {stages.map((stage) => {
         const share = stage.status === "running" ? downloadShare(events, stage.key) : null;
+        const guide = STAGE_GUIDE[stage.key];
         return (
           <li key={stage.key}>
-            <button
-              type="button"
-              className={`stage stage-${stage.status}`}
-              aria-pressed={selected === stage.key}
-              onClick={() => onSelect(stage.key)}
-            >
+            {/* One button stretched over the row selects the stage; the "i" sits above it (a button can't hold a button). */}
+            <div className={`stage stage-${stage.status} ${selected === stage.key ? "stage-on" : ""}`}>
+              <button
+                type="button"
+                className="stage-hit"
+                aria-pressed={selected === stage.key}
+                aria-label={`Stage ${stage.number}, ${stage.name}: show its details and its activity`}
+                onClick={() => onSelect(stage.key)}
+              />
               <span className="stage-number">{stage.number}</span>
               <span className="stage-body">
                 <span className="stage-head">
@@ -38,10 +44,22 @@ export function StageRail({ stages, events, selected, now, onSelect }: Props) {
                 )}
               </span>
               <span className="stage-side">
-                <StatusMark status={stage.status} />
+                <span className="stage-marks">
+                  <StatusMark status={stage.status} />
+                  <Info label={`About stage ${stage.number}, ${stage.name}`}>
+                    <strong className="info-title">{stage.name}</strong>
+                    <span className="info-para">{stage.what}</span>
+                    {guide && (
+                      <span className="info-para">
+                        <strong>{guide.you ? "Your part: " : "What to check: "}</strong>
+                        {guide.check}
+                      </span>
+                    )}
+                  </Info>
+                </span>
                 <span className="stage-time">{timeTaken(stage, now)}</span>
               </span>
-            </button>
+            </div>
           </li>
         );
       })}

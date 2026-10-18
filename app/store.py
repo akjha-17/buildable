@@ -27,6 +27,7 @@ REPO = Path(__file__).resolve().parents[1]
 class RunStore(Protocol):
     def create_run(self, run: OnboardingRun) -> None: ...
     def update_run(self, run_id: str, **fields) -> OnboardingRun: ...
+    def touch(self, run_id: str) -> None: ...
     def get_run(self, run_id: str) -> OnboardingRun | None: ...
     def list_runs(self, region: str | None = None) -> list[OnboardingRun]: ...
     def put_stage(self, run_id: str, stage: StageRecord) -> None: ...
@@ -57,6 +58,9 @@ class LocalStore:
             run = run.model_copy(update={**fields, "updated_at": now()})
             _write_json(self.dir / run_id / "run.json", run.model_dump_json(indent=2))
             return run
+
+    def touch(self, run_id: str) -> None:
+        self.update_run(run_id)
 
     def get_run(self, run_id: str) -> OnboardingRun | None:
         return self._read_run(run_id)
@@ -108,6 +112,77 @@ class LocalStore:
             if event.seq > after:
                 events.append(event)
         return events
+
+
+class FirestoreRunStore:
+    """The same three kinds of document in Firestore, for the deployed API and the Cloud Run Job (D30)."""
+
+    def __init__(self, project: str | None = None, collection: str = "onboarding_runs"):
+        from google.cloud import firestore
+
+        self._db = firestore.Client(project=project)
+        self._collection = collection
+        self._lock = threading.Lock()
+        self._next_seq: dict[str, int] = {}
+
+    def _run(self, run_id: str):
+        return self._db.collection(self._collection).document(run_id)
+
+    def create_run(self, run: OnboardingRun) -> None:
+        self._run(run.id).set(run.model_dump(mode="json"))
+
+    def update_run(self, run_id: str, **fields) -> OnboardingRun:
+        run = self.get_run(run_id)
+        if run is None:
+            raise KeyError(run_id)
+        run = OnboardingRun.model_validate({**run.model_dump(), **fields, "updated_at": now()})
+        self._run(run_id).set(run.model_dump(mode="json"))
+        return run
+
+    def touch(self, run_id: str) -> None:
+        """Only the heartbeat's time: a full write could undo a Stop the API wrote a moment earlier."""
+        self._run(run_id).update({"updated_at": now().isoformat()})
+
+    def get_run(self, run_id: str) -> OnboardingRun | None:
+        snapshot = self._run(run_id).get()
+        return OnboardingRun.model_validate(snapshot.to_dict()) if snapshot.exists else None
+
+    def list_runs(self, region: str | None = None) -> list[OnboardingRun]:
+        from google.cloud.firestore_v1.base_query import FieldFilter
+
+        query = self._db.collection(self._collection)
+        if region:
+            query = query.where(filter=FieldFilter("region", "==", region))
+        runs = [OnboardingRun.model_validate(d.to_dict()) for d in query.limit(200).stream()]
+        return sorted(runs, key=lambda r: r.created_at, reverse=True)
+
+    def put_stage(self, run_id: str, stage: StageRecord) -> None:
+        self._run(run_id).collection("stages").document(stage.key).set(stage.model_dump(mode="json"))
+
+    def list_stages(self, run_id: str) -> list[StageRecord]:
+        return [StageRecord.model_validate(d.to_dict()) for d in self._run(run_id).collection("stages").stream()]
+
+    def append_event(self, run_id: str, event: RunEvent) -> RunEvent:
+        events = self._run(run_id).collection("events")
+        with self._lock:
+            if run_id not in self._next_seq:  # a resumed run continues the numbering
+                last = list(events.order_by("seq", direction="DESCENDING").limit(1).stream())
+                self._next_seq[run_id] = (last[0].to_dict()["seq"] + 1) if last else 1
+            event = event.model_copy(update={"seq": self._next_seq[run_id]})
+            self._next_seq[run_id] += 1
+        events.document(f"{event.seq:06d}").set(event.model_dump(mode="json"))
+        return event
+
+    def list_events(self, run_id: str, after: int = 0) -> list[RunEvent]:
+        from google.cloud.firestore_v1.base_query import FieldFilter
+
+        query = self._run(run_id).collection("events").where(filter=FieldFilter("seq", ">", after)).order_by("seq")
+        return [RunEvent.model_validate(d.to_dict()) for d in query.stream()]
+
+
+def run_store() -> "RunStore":
+    """Where onboarding run records live: Firestore when SITING_RUN_STORE=firestore (deployed, the job), else files."""
+    return FirestoreRunStore() if os.environ.get("SITING_RUN_STORE") == "firestore" else LocalStore()
 
 
 def _write_json(path: Path, text: str) -> None:

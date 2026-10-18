@@ -1,11 +1,12 @@
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
-from app.api import brief, onboarding, runs
+from app.api import brief, onboarding, regions, requests, runs
 from app.regions import DEFAULT_REGION, load_region
 from app.screening.ee_client import point_check
 
-app = FastAPI(title="Siting Under Constraint API")
+app = FastAPI(title="Buildable API: siting under constraints")
 
 # The front end is served from Firebase Hosting; allow it to call this API.
 app.add_middleware(
@@ -16,9 +17,11 @@ app.add_middleware(
         "http://localhost:5000",
         "http://localhost:5173",
     ],
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+# Layer files are a few hundred kB of numbers; compressed they are a quarter of that.
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 # Every route lives under /api, the prefix Firebase Hosting forwards to this
@@ -53,6 +56,8 @@ def screen_point(
 
 
 api.include_router(onboarding.router)
+api.include_router(regions.router)
+api.include_router(requests.router)
 api.include_router(runs.router)
 api.include_router(brief.router)
 app.include_router(api)

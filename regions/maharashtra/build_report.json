@@ -1,0 +1,560 @@
+{
+ "region": {
+  "name": "maharashtra",
+  "label": "Maharashtra",
+  "country": "IND",
+  "status": "published",
+  "version": 1,
+  "origin": "git"
+ },
+ "run_id": "2026-10-16-f28a",
+ "written": "2026-10-16T20:19:06+00:00",
+ "data": {
+  "openstreetmap": {
+   "snapshot": "india-261009.osm.pbf",
+   "data_until": "2026-10-09T20:21:04Z",
+   "licence": "© OpenStreetMap contributors, ODbL"
+  },
+  "facts_built": "2026-10-16T19:03:24+00:00",
+  "datasets": {
+   "protected_areas": "protected_areas.geojson (OpenStreetMap snapshot + WDPA international designations)",
+   "eco_sensitive_zones": "esz/osm_esz_unverified.geojson (OpenStreetMap, not checked against the gazette)",
+   "grid": "substations.csv (OpenStreetMap snapshot)",
+   "water": "WRI/Aqueduct_Water_Risk/V4/baseline_annual (bws_raw) and WRI/Aqueduct_Water_Risk/V4/future_annual (bau50_ws_x_r); basin of the parcel's centre",
+   "floods": "GLOBAL_FLOOD_DB/MODIS_EVENTS/V1: most events at any 250 m pixel of the parcel, permanent water excluded",
+   "land_cover": "ESA/WorldCover/v200: class 95 within 50 m; class 10 share",
+   "forest_land": "WCMC/WDPA/current/polygons: Reserve and Protected Forest overlap",
+   "heat": "NASA/GDDP-CMIP6: 6 models, the 0.25° cell of the parcel's centre; days and degree-days a year above 27, 29.4, 32 °C, modelled 1995-2014 and 2045-2055 (ssp245, ssp585); median across models"
+  },
+  "coverage": {
+   "water_today": {
+    "dataset": "WRI/Aqueduct_Water_Risk/V4/baseline_annual",
+    "answered": 40,
+    "of": 40
+   },
+   "water_2050": {
+    "dataset": "WRI/Aqueduct_Water_Risk/V4/future_annual",
+    "answered": 40,
+    "of": 40
+   },
+   "floods": {
+    "dataset": "GLOBAL_FLOOD_DB/MODIS_EVENTS/V1",
+    "answered": 34,
+    "of": 40
+   },
+   "land_cover": {
+    "dataset": "ESA/WorldCover/v200",
+    "answered": 40,
+    "of": 40
+   },
+   "heat": {
+    "dataset": "NASA/GDDP-CMIP6",
+    "answered": 40,
+    "of": 40
+   }
+  }
+ },
+ "counts": {
+  "districts": 36,
+  "protected_areas": 58,
+  "eco_sensitive_zones": 12,
+  "parcels": 1392,
+  "substations": 348,
+  "documents_proposed": 34,
+  "documents_approved": 52,
+  "layers": 5,
+  "hexagons": 8828
+ },
+ "stages": [
+  {
+   "key": "s00",
+   "number": "0",
+   "name": "Define",
+   "kind": "PERSON",
+   "status": "done",
+   "result": "Maharashtra (IND) · languages en, mr · draft v0",
+   "seconds": 0.0
+  },
+  {
+   "key": "s01",
+   "number": "1",
+   "name": "Scout",
+   "kind": "AGENT",
+   "status": "done",
+   "result": "Not needed: the recipe is already approved (by Aman_15_Oct_01, 15 Oct 2026)",
+   "seconds": 0.0
+  },
+  {
+   "key": "cpA",
+   "number": "A",
+   "name": "Approve the recipe",
+   "kind": "PERSON",
+   "status": "done",
+   "result": "Recipe approved by Aman_15_Oct_01 on 15 Oct 2026",
+   "seconds": 0.0
+  },
+  {
+   "key": "s02",
+   "number": "2",
+   "name": "Boundary and map snapshot",
+   "kind": "CODE",
+   "status": "skipped",
+   "result": "Unchanged since build 2026-10-12-2137: Maharashtra: 308,170 km², 36 districts · OpenStreetMap to 2026-10-09",
+   "seconds": null
+  },
+  {
+   "key": "s03",
+   "number": "3",
+   "name": "Global coverage",
+   "kind": "CODE",
+   "status": "done",
+   "result": "1 datasets have gaps (water today 40/40, water 2050 40/40, floods 34/40, land cover 40/40, heat 40/40)",
+   "seconds": 10.5
+  },
+  {
+   "key": "s04",
+   "number": "4",
+   "name": "Protected areas",
+   "kind": "CODE",
+   "status": "skipped",
+   "result": "Unchanged since build 2026-10-15-0478: 74 parks and sanctuaries (58 inside the outline) + 1 international designations",
+   "seconds": null
+  },
+  {
+   "key": "s05",
+   "number": "5",
+   "name": "Eco-sensitive zones",
+   "kind": "CODE",
+   "status": "skipped",
+   "result": "Unchanged since build 2026-10-15-9bfb: 12 eco-sensitive zones from OpenStreetMap, used as mapped",
+   "seconds": null
+  },
+  {
+   "key": "s06",
+   "number": "6",
+   "name": "Grid",
+   "kind": "CODE",
+   "status": "skipped",
+   "result": "Unchanged since build 2026-10-15-aa6d: 348 substations of 220 kV and above inside the outline (66 at 400 kV+), 46 more just across the border",
+   "seconds": null
+  },
+  {
+   "key": "s07",
+   "number": "7",
+   "name": "Documents",
+   "kind": "AGENT",
+   "status": "done",
+   "result": "34 draft documents from 17 cells (49 searches), 5 named projects, 20 gaps · $1.33. A person approves them at checkpoint B",
+   "seconds": 612.5
+  },
+  {
+   "key": "s08",
+   "number": "8",
+   "name": "Parcels",
+   "kind": "CODE",
+   "status": "done",
+   "result": "1,392 parcels of 5 ha or more, from 3,214 mapped shapes",
+   "seconds": 5.6
+  },
+  {
+   "key": "s09a",
+   "number": "9a",
+   "name": "Parcel facts: Earth Engine",
+   "kind": "CODE",
+   "status": "skipped",
+   "result": "Unchanged since build 2026-10-16-c810: 1,392 parcels measured in Earth Engine: 41 requests, 529 s",
+   "seconds": null
+  },
+  {
+   "key": "s09b",
+   "number": "9b",
+   "name": "Parcel facts: joins",
+   "kind": "CODE",
+   "status": "skipped",
+   "result": "Unchanged since build 2026-10-16-c810: Facts for 1,392 parcels: 5 touch a protected area, 39 were flooded, 875 get worse water stress by 2050",
+   "seconds": null
+  },
+  {
+   "key": "s10",
+   "number": "10",
+   "name": "Map layers",
+   "kind": "CODE",
+   "status": "done",
+   "result": "5 layers over 8,828 hexagons (2.7 MB): Water stress, Heat, Floods, Ruled out, Grid",
+   "seconds": 5.5
+  },
+  {
+   "key": "s11",
+   "number": "11",
+   "name": "Rules",
+   "kind": "PERSON",
+   "status": "done",
+   "result": "5 hard rules, 4 flags, 5 measures, each citing a source; 2 water-use factors unverified",
+   "seconds": 0.0
+  },
+  {
+   "key": "s12",
+   "number": "12",
+   "name": "Validate",
+   "kind": "CODE",
+   "status": "done",
+   "result": "All blocking checks passed; 0 warnings. 34 draft documents and 20 approved ones for the person at checkpoint B",
+   "seconds": 0.7
+  },
+  {
+   "key": "cpB",
+   "number": "B",
+   "name": "Review the pack",
+   "kind": "PERSON",
+   "status": "done",
+   "result": "Pack reviewed by Aman Kumar Jha on 16 Oct 2026: 52 documents approved for search",
+   "seconds": 0.1
+  },
+  {
+   "key": "s13",
+   "number": "13",
+   "name": "Publish",
+   "kind": "CODE",
+   "status": "done",
+   "result": "52 approved documents in search; the pack published as version 1",
+   "seconds": 1414.5
+  }
+ ],
+ "agents": {
+  "scout": {
+   "skipped_because": "the recipe is approved; scouting would change it and void the approval"
+  },
+  "document_collector": {
+   "model": "gemini-3.8-flash",
+   "searches": 49,
+   "fetches": 58,
+   "cells": 17,
+   "drafts": 34,
+   "precedents": 5,
+   "gaps": 20,
+   "usage": {
+    "model_calls": 163,
+    "tokens_in": 818284,
+    "tokens_out": 13502,
+    "cost_usd": 1.329
+   },
+   "by_corpus": {
+    "policy": 7,
+    "water": 12,
+    "community": 15
+   }
+  }
+ },
+ "earth_engine": [
+  {
+   "stage": "9a",
+   "name": "water_basins",
+   "dataset": "WRI/Aqueduct_Water_Risk/V4/baseline_annual + WRI/Aqueduct_Water_Risk/V4/future_annual",
+   "calls": 2,
+   "from_cache": 2,
+   "seconds": 0.0
+  },
+  {
+   "stage": "9a",
+   "name": "floods",
+   "dataset": "GLOBAL_FLOOD_DB/MODIS_EVENTS/V1",
+   "scale_m": 250,
+   "calls": 7,
+   "from_cache": 0,
+   "seconds": 16.8
+  },
+  {
+   "stage": "9a",
+   "name": "land_cover",
+   "dataset": "ESA/WorldCover/v200",
+   "scale_m": 10,
+   "calls": 7,
+   "from_cache": 0,
+   "seconds": 33.5
+  },
+  {
+   "stage": "9a",
+   "name": "wdpa",
+   "dataset": "WCMC/WDPA/current/polygons",
+   "calls": 7,
+   "from_cache": 0,
+   "seconds": 175.4
+  },
+  {
+   "stage": "9a",
+   "name": "heat",
+   "dataset": "NASA/GDDP-CMIP6",
+   "scale_m": 27830,
+   "models": 6,
+   "calls": 18,
+   "from_cache": 13,
+   "seconds": 303.4
+  },
+  {
+   "stage": "10",
+   "name": "map layer cells",
+   "dataset": "layer cells",
+   "scale_m": 100,
+   "calls": 23,
+   "from_cache": 23,
+   "seconds": 0.0
+  },
+  {
+   "stage": "3",
+   "name": "coverage check",
+   "requests": 1,
+   "from_cache": false,
+   "seconds": 3.2
+  }
+ ],
+ "checkpoints": {
+  "A": {
+   "by": "Aman_15_Oct_01",
+   "on": "2026-10-15T13:14:40Z",
+   "sha256": "4af3e8d88e23bf429951cbfa7a62c89933c3f971c5f8cee6ffc78b4740453644"
+  },
+  "B": {
+   "by": "Aman Kumar Jha",
+   "on": "2026-10-16T19:54:27Z",
+   "sha256": "e259324fb876a45df8fa56a4be2a0a5253fdf5f4958424e1218659a3f4856bf9"
+  }
+ },
+ "coverage_matrix": [
+  {
+   "cell": "c01",
+   "corpus": "policy",
+   "scope": "Maharashtra (statewide)",
+   "language": "en",
+   "searches": 3,
+   "fetched": 4,
+   "saved": 2,
+   "kept": 2,
+   "gaps": [
+    "Maharashtra Government portal scanned PDF copies of IT/ITES Policy booklet 2023 yielded no extractable text from OCR-free scans"
+   ]
+  },
+  {
+   "cell": "c02",
+   "corpus": "policy",
+   "scope": "Maharashtra (statewide)",
+   "language": "en",
+   "searches": 3,
+   "fetched": 3,
+   "saved": 1,
+   "kept": 1,
+   "gaps": [
+    "Standalone official PDF Gazette notification of MERC Distribution Open Access (Second Amendment) Regulations, 2023 directly on merc.gov.in (accessed via MSEDCL gazette circular instead)"
+   ]
+  },
+  {
+   "cell": "c03",
+   "corpus": "policy",
+   "scope": "Maharashtra (statewide)",
+   "language": "en",
+   "searches": 3,
+   "fetched": 4,
+   "saved": 1,
+   "kept": 1,
+   "gaps": [
+    "Maharashtra State Transmission Utility (MSETCL / MAHASTU) Five Year Transmission Plan public document files (portal download links require authenticated credentials or are temporarily unavailable)",
+    "Direct public MERC order text for recently approved high-voltage transmission substation schemes (Ambernath / Kalwa-Padghe / Navi Mumbai expansion) beyond secondary news summaries"
+   ]
+  },
+  {
+   "cell": "c04",
+   "corpus": "policy",
+   "scope": "Maharashtra (statewide)",
+   "language": "en",
+   "searches": 3,
+   "fetched": 3,
+   "saved": 3,
+   "kept": 3,
+   "gaps": []
+  },
+  {
+   "cell": "c05",
+   "corpus": "water",
+   "scope": "Maharashtra (statewide)",
+   "language": "en",
+   "searches": 3,
+   "fetched": 5,
+   "saved": 0,
+   "kept": 0,
+   "gaps": [
+    "Official MWRRA bulk water tariff order / notification for industrial water use (server connection failed on mwrra.maharashtra.gov.in)",
+    "Maharashtra Groundwater (Development and Management) Act, 2009 / Rules text from reachable official or public legal repository"
+   ]
+  },
+  {
+   "cell": "c06",
+   "corpus": "water",
+   "scope": "Thane district",
+   "language": "en",
+   "searches": 3,
+   "fetched": 2,
+   "saved": 2,
+   "kept": 2,
+   "gaps": [
+    "Thane Municipal Corporation official standalone water tariff schedule notification in English"
+   ]
+  },
+  {
+   "cell": "c07",
+   "corpus": "community",
+   "scope": "Thane district",
+   "language": "en",
+   "searches": 3,
+   "fetched": 3,
+   "saved": 3,
+   "kept": 3,
+   "gaps": [
+    "Official Thane Municipal Corporation (TMC) hearing minutes / formal resolution text regarding data centre objections (only press reporting of the meeting available)"
+   ]
+  },
+  {
+   "cell": "c08",
+   "corpus": "water",
+   "scope": "Thane district",
+   "language": "mr",
+   "searches": 3,
+   "fetched": 3,
+   "saved": 3,
+   "kept": 3,
+   "gaps": [
+    "Full text Marathi circular for treated wastewater reuse policy specific to Thane district industries"
+   ]
+  },
+  {
+   "cell": "c09",
+   "corpus": "community",
+   "scope": "Thane district",
+   "language": "mr",
+   "searches": 2,
+   "fetched": 3,
+   "saved": 3,
+   "kept": 3,
+   "gaps": [
+    "Municipal corporation meeting minutes specifically in Marathi on data centre water approvals in Thane"
+   ]
+  },
+  {
+   "cell": "c10",
+   "corpus": "water",
+   "scope": "Pune district",
+   "language": "en",
+   "searches": 3,
+   "fetched": 4,
+   "saved": 1,
+   "kept": 1,
+   "gaps": [
+    "Pune Municipal Corporation (PMC) and Pimpri-Chinchwad Municipal Corporation (PCMC) official treated wastewater reuse policy and tariff notifications specifically for industrial and data center consumption",
+    "MWRRA formal district-specific water entitlement/allocation orders for Pune industrial estates (text unavailable via fetched PDFs)"
+   ]
+  },
+  {
+   "cell": "c11",
+   "corpus": "community",
+   "scope": "Pune district",
+   "language": "en",
+   "searches": 3,
+   "fetched": 3,
+   "saved": 2,
+   "kept": 2,
+   "gaps": [
+    "Official MPCB public hearing minutes specifically on data centre projects in Pune district (data centre projects often fall under building/construction categories or state IT policy exemptions rather than standard Category A/B EIA public hearings)"
+   ]
+  },
+  {
+   "cell": "c12",
+   "corpus": "water",
+   "scope": "Pune district",
+   "language": "mr",
+   "searches": 3,
+   "fetched": 4,
+   "saved": 1,
+   "kept": 1,
+   "gaps": [
+    "Official Marathi municipal water supply policy documents or bylaws published directly on PMC (pmc.gov.in) portal had blank/unrendered body content in text extraction",
+    "District-specific Marathi groundwater assessment report for Pune from GSDA (pune.gov.in) was not available in easily scrapable HTML/PDF format via the top search results"
+   ]
+  },
+  {
+   "cell": "c13",
+   "corpus": "community",
+   "scope": "Pune district",
+   "language": "mr",
+   "searches": 2,
+   "fetched": 3,
+   "saved": 3,
+   "kept": 3,
+   "gaps": []
+  },
+  {
+   "cell": "c14",
+   "corpus": "water",
+   "scope": "Raigad district",
+   "language": "en",
+   "searches": 3,
+   "fetched": 3,
+   "saved": 2,
+   "kept": 2,
+   "gaps": [
+    "Raigad District Irrigation Plan (DIP) standalone PDF failed to read or was unavailable directly from PMKSY MIS portal"
+   ]
+  },
+  {
+   "cell": "c15",
+   "corpus": "community",
+   "scope": "Raigad district",
+   "language": "en",
+   "searches": 3,
+   "fetched": 4,
+   "saved": 1,
+   "kept": 1,
+   "gaps": [
+    "Direct MPCB public hearing minutes in English for data centre projects in Raigad district (data centres have typically been categorized under white/green categories or non-EIA regimes without mandatory EIA public hearings)",
+    "Formal municipal records or council resolutions in English regarding data centre water allocation in Raigad district"
+   ]
+  },
+  {
+   "cell": "c16",
+   "corpus": "water",
+   "scope": "Raigad district",
+   "language": "mr",
+   "searches": 3,
+   "fetched": 3,
+   "saved": 3,
+   "kept": 3,
+   "gaps": [
+    "Raigad-specific industrial water tariff circulars published in Marathi by MIDC or MJP (general MIDC circulars are already in corpus or statewide)."
+   ]
+  },
+  {
+   "cell": "c17",
+   "corpus": "community",
+   "scope": "Raigad district",
+   "language": "mr",
+   "searches": 3,
+   "fetched": 4,
+   "saved": 3,
+   "kept": 3,
+   "gaps": [
+    "MPCB official public hearing Marathi minutes PDFs often contain scanned non-searchable bitmap text"
+   ]
+  }
+ ],
+ "gaps": [],
+ "note": "Screening, not certification. Shapes from OpenStreetMap as mapped.",
+ "validation": {
+  "blocking": "all passed",
+  "warnings": []
+ },
+ "published": {
+  "on": "2026-10-16T20:18:11+00:00",
+  "by": "Aman Kumar Jha",
+  "version": 1,
+  "standing": "published as version 1",
+  "documents_in_search": 52,
+  "search_app": "maharashtra-search"
+ }
+}

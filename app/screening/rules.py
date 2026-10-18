@@ -10,9 +10,39 @@ from typing import Any
 from app.models import Brief, Check, Condition, Flag, FlagSpec, RuleSpec
 
 ESA = "Eco Sensitive Area"
+DEFAULT_HEAT_SCENARIO = "ssp245"  # when assumptions.yaml names none (heat_scenario): the nearer match to ssp370 by 2050
 
 
-def values(facts: dict) -> dict[str, Any]:
+def heat_at(facts: dict, threshold_c: float, scenario: str) -> dict[str, Any]:
+    """Heat at the computed threshold nearest the brief's: days and degree-days a year, today and 2050.
+
+    Medians across the climate models, with the 2050 range (min to max). Empty
+    when the pack has no heat.
+    """
+    heat = facts.get("heat")
+    if not heat or "now" not in heat:
+        return {}
+    computed = sorted({float(band.split("_", 1)[1].replace("p", ".")) for band in heat["now"]})
+    t = min(computed, key=lambda c: abs(c - threshold_c))
+    tag = f"{t:g}".replace(".", "p")
+    future = heat.get(scenario) or {}
+
+    def get(period: dict, metric: str, stat: str = "median"):
+        return ((period or {}).get(f"{metric}_{tag}") or {}).get(stat)
+
+    return {
+        "threshold_c": t,
+        "scenario": scenario if future else None,
+        "days_now": get(heat["now"], "days"),
+        "days_2050": get(future, "days"),
+        "days_2050_range": [get(future, "days", "min"), get(future, "days", "max")] if future else None,
+        "dd_now": get(heat["now"], "dd"),
+        "dd_2050": get(future, "dd"),
+        "dd_2050_range": [get(future, "dd", "min"), get(future, "dd", "max")] if future else None,
+    }
+
+
+def values(facts: dict, heat_threshold_c: float = 32, heat_scenario: str = DEFAULT_HEAT_SCENARIO) -> dict[str, Any]:
     """The named values rules.yaml refers to, read from one parcel's facts."""
     protected = facts.get("protected_areas") or {}
     zones = facts.get("eco_sensitive_zones") or {}
@@ -34,6 +64,8 @@ def values(facts: dict) -> dict[str, Any]:
         "forest_land_share": forest.get("share"),
         "tree_share": land.get("tree_share"),
         "eco_sensitive_areas": [a["name"] for a in facts.get("wdpa_other", []) if a.get("designation") == ESA],
+        **{f"heat_{k}": v for k, v in heat_at(facts, heat_threshold_c, heat_scenario).items()
+           if k in ("days_now", "days_2050", "dd_now", "dd_2050")},
     }
 
 

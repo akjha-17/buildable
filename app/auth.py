@@ -1,9 +1,11 @@
 """Who is calling the API.
 
-Deployed, the browser signs in with Google through Firebase and sends the ID
-token it gets; the API checks the token's signature with Google before trusting
-the user id inside it. On a developer's machine with SITING_LOCAL_ADMIN=1 there
-is no sign-in, and every request is the user "local".
+Deployed, the browser signs in through Firebase and sends the ID token it gets;
+the API checks the token's signature with Google before trusting the user id
+inside it. The user flow signs in anonymously, invisibly (D47): the visitor sees
+no login but still has an id, so runs stay private and limits count. Region builds
+need a Google account. On a developer's machine with SITING_LOCAL_ADMIN=1 there is
+no sign-in, and every request is the user "local".
 """
 
 import os
@@ -20,6 +22,7 @@ class User:
     uid: str
     name: str | None = None
     email: str | None = None
+    anonymous: bool = False  # signed in without an account (the user flow, D47)
 
 
 LOCAL = User(uid="local", name="You (this machine)")
@@ -30,6 +33,15 @@ def _firebase():
     import firebase_admin
 
     return firebase_admin.initialize_app(options={"projectId": PROJECT})
+
+
+def optional_user(authorization: str | None = Header(default=None)) -> User | None:
+    """The signed-in user, or None: for reads that are public (the sample run, D21)."""
+    if os.environ.get("SITING_LOCAL_ADMIN") == "1":
+        return LOCAL
+    if not authorization:
+        return None
+    return current_user(authorization)
 
 
 def current_user(authorization: str | None = Header(default=None)) -> User:
@@ -43,4 +55,13 @@ def current_user(authorization: str | None = Header(default=None)) -> User:
         claims = auth.verify_id_token(authorization.removeprefix("Bearer "), app=_firebase())
     except Exception:  # expired, forged or for another project: all the same to the caller
         raise HTTPException(401, "Your sign-in has expired or is not valid; sign in again")
-    return User(uid=claims["uid"], name=claims.get("name"), email=claims.get("email"))
+    provider = (claims.get("firebase") or {}).get("sign_in_provider")
+    return User(uid=claims["uid"], name=claims.get("name"), email=claims.get("email"), anonymous=provider == "anonymous")
+
+
+def google_user(authorization: str | None = Header(default=None)) -> User:
+    """A visitor signed in with a Google account: what region builds need (D47)."""
+    user = current_user(authorization)
+    if user.anonymous:
+        raise HTTPException(403, "Sign in with Google to build regions")
+    return user

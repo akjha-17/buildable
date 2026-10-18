@@ -74,7 +74,8 @@ def start_run(store: SitingStore, run_id: str, pack: Pack) -> SitingRun:
     rule_line = " · ".join(f"{rule} {n}" for rule, n in excluded_by.items() if n)
     stage("rules", status="done", seconds=0, result=f"{counts['passed_rules']} pass · {counts['excluded']} excluded" + (f" ({rule_line})" if rule_line else ""))
     emit("rules", "stage", stages["rules"].result, excluded_by=excluded_by)
-    stage("measurements", status="done", seconds=0, result=f"{counts['tradeoff']} in the trade-off set · top {counts['shortlist']} to review")
+    stage("measurements", status="done", seconds=0, result=f"{counts['tradeoff']} in the trade-off set, all to AI review"
+          + (f" · {counts['outranked']} ranked lower" if counts.get("outranked") else ""))
     emit("measurements", "stage", stages["measurements"].result, dropped=counts["dropped"], priorities=result.priorities)
 
     for site in result.sites:

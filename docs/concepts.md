@@ -1,6 +1,6 @@
 # Concepts — what you need to understand, in depth
 
-> The technical ideas behind Siting Under Constraint, explained from first
+> The technical ideas behind Buildable (siting under constraints), explained from first
 > principles and then tied to our product. Read a section before the build step
 > that needs it ([build-plan.md](build-plan.md) links here).
 > Each section ends with questions you should be able to answer out loud —
@@ -268,7 +268,7 @@ must never be cited as if they had equal force.
 
 **What it is.** An open standard for connecting AI applications to tools and
 data. An **MCP server** exposes capabilities; an **MCP client** (inside an agent
-framework, an IDE, or Claude) discovers and calls them. Think of it as USB-C for
+framework, an IDE, or another assistant) discovers and calls them. Think of it as USB-C for
 tools: any compliant client can use any compliant server.
 
 **What a server can expose**
@@ -284,7 +284,7 @@ on Cloud Run.
 spatial layer behind MCP because:
 - It draws a hard boundary: agents *cannot* do geometry; they can only ask the
   geo server, which is deterministic.
-- Any other client can use the same tools — Claude Code, another team's agent,
+- Any other client can use the same tools — a coding agent, another team's agent,
   a future partner — without our agent code. You can demonstrate this live.
 - It is independently deployable, testable and versionable.
 
@@ -328,7 +328,7 @@ which is exactly why it must be code.
 **Scale and the ecological fallacy.** Aqueduct water stress is computed per
 sub-basin — areas of hundreds to thousands of square kilometres. Every point in a
 basin gets the same number. That is fine for screening a region and wrong for
-certifying a parcel. Saying this plainly is part of the product (CLAUDE.md §2.5).
+certifying a parcel. Saying this plainly is part of the product (project.md §2.5).
 
 **Tiles.** Web maps load images in 256×256 squares indexed by zoom `z` and
 position `x, y`. Earth Engine can render any layer into tiles on demand, which is
@@ -420,7 +420,8 @@ adds quantities with no common unit (water stress scores plus "community risk").
    the value recorded. A policy prohibition belongs here only once it has been
    written into `rules.yaml`; until then the policy agent handles it in stage 3.
 2. **Resilience** (code). Compare survivors on measured quantities: water stress
-   today and in 2050, the heat measure, distance to a high-voltage substation,
+   today and in 2050, distance to a high-voltage substation (heat is shown, not
+   compared: D45),
    and how many are within 10 km. Use **Pareto
    dominance**: drop a site only if another site is at least as good on every
    metric and better on at least one. What survives is a genuine trade-off set.

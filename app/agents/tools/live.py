@@ -9,6 +9,7 @@ reviewed evidence. Two calls per agent per site; the run's options can turn it o
 """
 
 import asyncio
+import os
 import re
 from datetime import date
 
@@ -16,7 +17,7 @@ from google.adk.tools import ToolContext
 
 from app.agents import MODEL_FLASH, client
 
-CALLS_PER_AGENT = 2
+CALLS_PER_AGENT = int(os.environ.get("SITING_LIVE_CALLS_PER_AGENT", "2"))
 DATE_PATTERNS = [
     r'"datePublished"\s*:\s*"(\d{4}-\d{2}-\d{2})',
     r'property="article:published_time"\s+content="(\d{4}-\d{2}-\d{2})',
@@ -64,7 +65,7 @@ async def news_since_pack(query: str, tool_context: ToolContext) -> dict:
 
     pack_date = state.get("pack_built") or "2026-10-15"
     prompt = (
-        f"Find news or official documents about: {query}. Region: {state.get('region_label', 'Maharashtra')}, India. "
+        f"Find news or official documents about: {query}. Region: {state.get('region_label')}, {state.get('country_name') or ''}. "
         f"Only items published after {pack_date}. For each, give one sentence on what it says and its date."
     )
     try:

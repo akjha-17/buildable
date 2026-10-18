@@ -1,9 +1,10 @@
 # Recipe for Maharashtra: which source each onboarding stage reads.
 #
-# Drafted by hand on 2026-10-11, because the scout (stage 1) is not built yet.
-# A person approves it at checkpoint A:
+# The first region's recipe, written with the team; for a new region code drafts it from the
+# place name and the scout (stage 1) adds the jurisdiction's sources. A person approves it at
+# checkpoint A, on the Build screen or with:
 #     python -m onboarding.approve maharashtra recipe --by "Your Name"
-# Any edit after that voids the approval. A section is added when its stage is built.
+# Any edit after that voids the approval.
 
 osm:
   adapter: osm_extract

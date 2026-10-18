@@ -11,6 +11,7 @@ session's state, and the next one reads it.
 """
 
 import json
+import os
 import re
 from collections.abc import AsyncGenerator
 
@@ -25,12 +26,12 @@ from app.agents import MODEL_FLASH, MODEL_PRO, gemini
 from app.agents.schemas import CommunityOut, Draft, PolicyOut, WaterOut
 from app.agents.tools.live import news_since_pack
 from app.agents.tools.search import search_community_docs, search_policy_docs, search_water_docs
-from app.agents.tools.site import power, precedents_near, site_facts, water_balance, water_demand, water_stress
+from app.agents.tools.site import heat_days, power, precedents_near, site_facts, water_balance, water_demand, water_stress
 
-MAX_ROUNDS = 3
+MAX_ROUNDS = int(os.environ.get("SITING_MAX_ROUNDS", "3"))
 LOW = types.GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level="low"))
 MEDIUM = types.GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level="medium"))
-TOOL_NAMES = {"site_facts", "water_stress", "water_demand", "water_balance", "power", "precedents_near"}
+TOOL_NAMES = {"site_facts", "water_stress", "water_demand", "water_balance", "power", "precedents_near", "heat_days"}
 OPPOSITION = re.compile(r"\b(oppos\w*|protest\w*|resistance|backlash|agitation)\b", re.I)
 
 
@@ -61,7 +62,9 @@ RULES = """Rules you must follow:
 - Community concerns are things to address, never a measure of opposition. Never call opposition weak, strong, fierce,
   intense or likely, and never use protests or resistance as a reason for or against a site: state the concern itself
   (e.g. residents' worry about water rationing) and what would answer it.
-- This is screening, not certification: never claim a site is cleared, safe or legal."""
+- This is screening, not certification: never claim a site is cleared, safe or legal.
+- Write in the third person. Never write "I", "we", "my" or "our": name your role instead ("the water
+  specialist found…", "the adjudicator disagrees…") or leave the subject out."""
 
 
 def _brief_text(state) -> str:
@@ -84,7 +87,7 @@ Your question: does documented water supply cover THIS brief's demand, now and t
 water source? Where would the water actually come from?
 
 Work like this:
-1. Call site_facts, water_stress and water_demand.
+1. Call site_facts, water_stress, heat_days and water_demand (hot days raise evaporative and hybrid cooling's use).
 2. Search the water documents (search_water_docs) several ways: the industrial estate's supply terms, recycled or treated
    water, groundwater rules, the district's supply. If the brief rules out potable water for cooling, look for what
    rules it in or out.
@@ -106,7 +109,7 @@ Site: {_site_line(s)}. Brief: {_brief_text(s)}.
 Your question: which rules and obligations apply to THIS site? Cover: the clearance route; what each flag on the site
 requires (forest land means forest clearance; an eco-sensitive area means the notification's authority); the state's
 data-centre and IT policy, and its draft rules (label drafts as drafts); how this brief's load can buy renewable power
-(open access); consistency with India's climate commitments (NDC 2031-35); the grid near the site (power tool; capacity
+(open access); consistency with {s.get('country_name') or 'the country'}'s climate commitments (its NDC); the grid near the site (power tool; capacity
 is never known and must be confirmed with the transmission utility).
 
 Work like this:
@@ -201,7 +204,8 @@ Verdicts:
 - conditional: buildable only if specific promises are made and specific things are confirmed.
 - do_not_advance: documented water cannot meet this demand, or an obligation makes the site unrealistic for this brief.
 Community concerns never decide the verdict: each one becomes a promise (commitment), never a reason against the site.
-You may disagree with code's rank; say why.
+You may disagree with code's rank; say why, in the third person ("The adjudicator disagrees with code's rank 1
+because…"), never "I" or "we".
 
 Write: the verdict; the reasons, each ending with the passage_ids or tool it rests on in square brackets; the promises
 (commitments), each answering one concern id from the community findings; the conflicts; your confidence; the open
@@ -209,7 +213,8 @@ questions, including grid capacity to confirm with the transmission utility. Be 
 60 words each. {RULES}"""
 
 
-ADJUDICATOR_FORMAT_WHAT = """Produce the Draft. verdict_reasons keep their square-bracket citations. Every commitment's
+ADJUDICATOR_FORMAT_WHAT = """Produce the Draft. verdict_reasons keep their square-bracket citations and stay in the third
+person: rewrite any "I" or "we" as "the adjudicator". Every commitment's
 answers_concern must be a concern id (c1, c2, ...) from the community findings."""
 
 
@@ -353,7 +358,7 @@ def check_draft(state) -> list[dict]:
 def build_site_pipeline() -> SequentialAgent:
     """A fresh tree per review: an ADK agent can belong to only one parent."""
     specialists = [
-        ("water", water_instruction, [site_facts, water_stress, water_demand, water_balance, search_water_docs], WaterOut,
+        ("water", water_instruction, [site_facts, water_stress, heat_days, water_demand, water_balance, search_water_docs], WaterOut,
          "Fill demand from the water_demand figures quoted in the findings."),
         ("policy", policy_instruction, [site_facts, power, search_policy_docs, news_since_pack], PolicyOut,
          "Items from the live check get status unreviewed and reviewed false."),

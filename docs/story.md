@@ -1,6 +1,6 @@
 # The story — how to present it so anyone gets it
 
-> How to explain Siting Under Constraint in the video, the deck and the finale,
+> How to explain Buildable (siting under constraints) in the video, the deck and the finale,
 > so a non-specialist understands it in one breath and a specialist trusts it.
 > The product is only as good as our ability to show it.
 > **Last updated:** 2026-09-19
@@ -19,8 +19,8 @@ Everything else is detail. If someone remembers only this, we did our job.
 > India's data-centre boom is running into water, power, floods, court rulings
 > and residents' concerns, and projects stall after the money is committed. Our
 > tool asks five questions about every candidate site: is it allowed, will it
-> stay safe, will there be water in 2050, can it get power, and will the
-> neighbours accept it. Rules and satellite data answer what can be measured.
+> stay safe, will there be water in 2050, can it get power, and what would it
+> mean for the community around it. Rules and satellite data answer what can be measured.
 > AI specialists read the policies and local evidence. An AI auditor checks
 > their work, and a person signs off. You get a verdict per site, with every
 > fact traceable to its source.
@@ -39,7 +39,7 @@ Maharashtra that makes it concrete.
 | **2. Will it stay safe?** | Mumbai's July 2005 floods. Everyone in the room remembers them. Use them as a memory hook only: don't say our data captured them unless open question #20 confirms it. |
 | **3. Will there be water, now and in 2050?** | Thane: one data centre's water need appears as 10,000 litres a day, 125,000 litres a day and 12 million litres a day, in three official-looking sources. And more than half of India's data centres already sit in water-stressed regions (WRI India). |
 | **4. Can it get power?** | The state approved a new 400/220 kV substation at Ambernath to serve about 3 GW of planned data-centre load. The grid is being built for this, and it matters which sites are near it. |
-| **5. Will the neighbours accept it?** | Thane residents asked about water, noise and heat. That's why our output is promises that answer those concerns, not a score. |
+| **5. What would it mean for the community around it?** | Thane residents asked about water, noise and heat. That's why our output is promises that answer those concerns, not a score. |
 
 **Rules for examples**
 

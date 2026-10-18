@@ -1,6 +1,6 @@
 """Stage 2: drop only the sites another site beats on every measure. Code only.
 
-No weights and no score (CLAUDE.md §4): measures with no common unit are never
+No weights and no score (docs/project.md §4): measures with no common unit are never
 added up. A site is dropped when another is at least as good on every measure
 and strictly better on at least one. Everything else stays in the trade-off set.
 """

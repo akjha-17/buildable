@@ -271,7 +271,22 @@ time and under 2 minutes on the clock. Every answer is cached by what was asked
 (`.build/<region>/cache/ee/`), so a rerun with the same parcels costs nothing.
 Interactive requests report time, not compute units, so the EECU budget in §3.4
 is not measured yet; the Build screen shows requests, cache hits and seconds per
-dataset (D38). Heat (CMIP6) is not built: it is first on the cut list.
+dataset (D38).
+
+**Heat, built 17 Oct.** Stage 9a asks one more question per climate model and
+period: days and degree-days a year above 27, 29.4 and 32 °C, as the region's
+0.25° cells returned as arrays (`sampleRectangle`), not an export. Six models x
+(modelled 1995-2014, 2045-2055 under ssp245 and ssp585) = 18 requests, 20-60 s
+each, cached; the result is `heat_grid.json`, which stage 9b samples for every
+parcel and stage 10 for every hexagon. Earth Engine has no ssp370 (D46).
+
+**Map layers, built 17 Oct (stage 10).** 8,828 hexagons of H3 resolution 6 over
+Maharashtra. Water and heat are read locally from the same basins and heat grid
+as the parcels; floods and the "ruled out" share come from 23 Earth Engine
+requests of 400 cells (about 440 s, cached) at 100 m pixels: map grade. Grid is
+the substations plus each cell's distance to the nearest. The opening view's JAPAC
+layer is `python -m onboarding.global_layers`: Aqueduct today and 2050 on a 0.25°
+grid, binned into 2,947 hexagons of resolution 3.
 
 ### 3.6 Earth Engine at run time (D27)
 
@@ -297,7 +312,7 @@ asks "how fresh is this?" or "what did that cost?" gets the answer on screen.
 
 ---
 
-## 5. Prompts for Claude Code
+## 5. Prompts for the coding agent
 
 Run them in this order, one per session, plan mode first.
 

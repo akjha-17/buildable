@@ -230,3 +230,25 @@ def test_approval_is_void_once_the_file_changes(tmp_path: Path):
 
     with pytest.raises(ValueError):
         approve(tmp_path, "recipe", by="   ")
+
+
+def test_a_stop_between_stages_ends_the_build_and_it_can_be_continued(build: Build):
+    """A person pressed Stop while stage 0 worked: nothing after it runs, and continuing picks up from there."""
+    def stop_after_define(ctx: StageContext) -> StageResult:
+        build.calls.append("s00")
+        build.store.update_run(ctx.options["run_id"], stop_requested=True, stopped_by="Asha")
+        return StageResult(result="s00 ok")
+
+    build.stages[0] = Stage("s00", "0", "Define", "person", "", run=stop_after_define)
+    run = build.run()
+    assert run.status == "stopped" and run.finished_at is not None
+    assert build.calls == ["s00"]
+    assert build.statuses(run)["cpA"] == "pending"
+    assert "stopped by Asha" in build.store.list_events(run.id)[-1].summary
+
+
+def test_a_build_stopped_before_its_container_came_up_does_nothing(build: Build):
+    queued = OnboardingRun(id="2026-10-18-q1", region="demo", status="queued", stop_requested=True)
+    build.store.create_run(queued)
+    run = build.run(run_id=queued.id)
+    assert run.status == "queued" and build.calls == []

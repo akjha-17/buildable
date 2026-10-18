@@ -2,7 +2,8 @@
 
 9a asks Earth Engine, a batch of parcels at a time, for what only it holds:
 water-stress basins, flood history, land cover, and WDPA's forest land and other
-designations. Answers are cached by what was asked, so a rerun costs nothing.
+designations; and once for the region, heat from CMIP6 climate models
+(onboarding/heat.py). Answers are cached by what was asked, so a rerun costs nothing.
 
 9b joins in code everything else: protected areas, zones and substations from
 the earlier stages, each basin's water stress, distances in metres. The siting
@@ -15,12 +16,13 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-from onboarding import geo
+from onboarding import geo, heat
 from onboarding.adapters import earth_engine
 from onboarding.stages.base import StageContext, StageResult
 
 EE_FILE = "parcel_ee.json"  # 9a's answers: an intermediate file, not part of the pack
 BASINS_FILE = "water_basins.geojson"
+HEAT_FILE = "heat_grid.json"  # 0.25° cells: days and degree-days above each threshold, per period
 FACTS_FILE = "parcel_facts.json"
 FOREST = ["Reserve Forest", "Reserved Forest", "Protected Forest", "Proposed Reserve Forest"]
 PARALLEL = 4  # requests in flight at once; well inside Earth Engine's limits
@@ -28,7 +30,7 @@ PARALLEL = 4  # requests in flight at once; well inside Earth Engine's limits
 
 def surfaces_fingerprint(ctx: StageContext) -> dict:
     return {
-        "stage": "s09a-v1",
+        "stage": "s09a-v2",
         "recipe": ctx.recipe().section("earth_engine").model_dump(),
         "parcels": geo.file_sha256(ctx.draft_dir / "parcels.geojson"),
         "boundary": geo.file_sha256(ctx.draft_dir / "boundary.geojson"),
@@ -49,6 +51,7 @@ def run_surfaces(ctx: StageContext) -> StageResult:
         ctx.draft_dir / BASINS_FILE, basins,
         source=f"{source.water_baseline}; {source.water_future}", caveat="Basin scale: screening only.",
     )
+    heat_path = _heat(ctx, source, outline, usage)
 
     batches = [parcels[i : i + source.chunk] for i in range(0, len(parcels), source.chunk)]
     questions = {
@@ -96,15 +99,16 @@ def run_surfaces(ctx: StageContext) -> StageResult:
         "floods": {"dataset": source.floods, "scale_m": 250, **usage["floods"]},
         "land_cover": {"dataset": source.land_cover, "scale_m": 10, **usage["land_cover"]},
         "wdpa": {"dataset": source.wdpa, **usage["wdpa"]},
+        "heat": {"dataset": source.heat, "scale_m": 27_830, "models": len(source.heat_models), **usage["heat"]},
     }
     seconds = sum(d["seconds"] for d in datasets.values())
     calls = sum(d["calls"] for d in datasets.values())
     return StageResult(
         result=f"{len(parcels):,} parcels measured in Earth Engine: {calls} requests, {seconds:.0f} s",
-        outputs=[basins_path, ee_path],
+        outputs=[basins_path, heat_path, ee_path],
         facts={
             "earth_engine": datasets,
-            "note": "Interactive requests report time, not compute units; batch exports would report EECU (D23).",
+            "note": "Interactive requests report time, not compute units; batch exports would report EECU.",
         },
     )
 
@@ -156,6 +160,55 @@ def _basins(ctx: StageContext, source, outline, usage: dict) -> list[dict]:
         ctx.emit("progress", f"Earth Engine · water {kind}: {len(rows)} basins{' (cache)' if cached else f' ({seconds:.1f} s)'}")
     usage["water"] = stats
     return features
+
+
+def _heat(ctx: StageContext, source, outline, usage: dict):
+    """Days above, and degree-days above, each threshold, per year: modelled today and 2050, every model."""
+    grid = heat.box(outline.bounds)
+    thresholds = list(source.heat_thresholds_c)
+    bands = [f"{metric}_{heat.tag(t)}" for t in thresholds for metric in ("days", "dd")]
+    jobs = []
+    for model in source.heat_models:
+        jobs.append(("now", model, "historical", tuple(source.heat_baseline_years)))
+        jobs += [(scenario, model, scenario, tuple(source.heat_2050_years)) for scenario in source.heat_scenarios]
+    stats = {"calls": 0, "from_cache": 0, "seconds": 0.0}
+
+    def one(job):
+        period, model, scenario, years = job
+        key = {"q": "heat", "v": 1, "dataset": source.heat, "model": model, "scenario": scenario,
+               "years": list(years), "thresholds": thresholds, "grid": grid}
+        ask = lambda: heat.grid_request(heat.surface(source.heat, model, scenario, years, thresholds), grid).getInfo()["properties"]
+        return job, earth_engine.cached_info(ctx.work_dir, key, ask)
+
+    per_period: dict[str, dict] = {}
+    with ThreadPoolExecutor(PARALLEL) as pool:
+        for (period, model, scenario, years), (cells, seconds, cached) in pool.map(one, jobs):
+            stats["calls"] += 1
+            stats["from_cache"] += cached
+            stats["seconds"] = round(stats["seconds"] + seconds, 1)
+            per_period.setdefault(period, {})[model] = cells
+            ctx.emit("progress", f"Earth Engine · heat: {model}, {scenario} {years[0]}-{years[1]}"
+                     f"{' (cache)' if cached else f' ({seconds:.0f} s)'}", dataset="heat", model=model, scenario=scenario)
+    ctx.emit("progress", f"Earth Engine · heat: {len(source.heat_models)} models x {len(jobs) // len(source.heat_models)} periods, "
+             f"{grid['rows'] * grid['cols']} cells of 0.25°, {stats['from_cache']} from cache, {stats['seconds']:.0f} s", level="headline")
+    usage["heat"] = stats
+    data = {
+        "dataset": source.heat,
+        "grid": grid,
+        "models": list(source.heat_models),
+        "thresholds_c": thresholds,
+        "periods": {
+            "now": {"scenario": "historical", "years": list(source.heat_baseline_years), "label": "modelled today"},
+            **{s: {"scenario": s, "years": list(source.heat_2050_years), "label": f"2050, {s}"} for s in source.heat_scenarios},
+        },
+        "units": {"days": "days a year with a daily maximum above the threshold",
+                  "dd": "degree-days a year above the threshold (°C x days)"},
+        "stats": "median, min and max across the models",
+        "bands": {period: heat.combine(models, bands) for period, models in per_period.items()},
+    }
+    path = ctx.draft_dir / HEAT_FILE
+    path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+    return path
 
 
 def _floods(source, batch: list[dict]) -> dict:
@@ -250,8 +303,8 @@ def _top(hits: list[dict], total: float, n: int = 5) -> list[dict]:
 
 
 def joins_fingerprint(ctx: StageContext) -> dict:
-    names = ["parcels.geojson", "protected_areas.geojson", "esz/osm_esz_unverified.geojson", "substations.csv", BASINS_FILE, EE_FILE]
-    return {"stage": "s09b-v2", "inputs": {n: geo.file_sha256(ctx.draft_dir / n) for n in names}}
+    names = ["parcels.geojson", "protected_areas.geojson", "esz/osm_esz_unverified.geojson", "substations.csv", BASINS_FILE, HEAT_FILE, EE_FILE]
+    return {"stage": "s09b-v3", "inputs": {n: geo.file_sha256(ctx.draft_dir / n) for n in names}}
 
 
 def run_joins(ctx: StageContext) -> StageResult:
@@ -265,6 +318,7 @@ def run_joins(ctx: StageContext) -> StageResult:
     zones = geo.read_collection(ctx.draft_dir / "esz" / "osm_esz_unverified.geojson")
     basins = geo.read_collection(ctx.draft_dir / BASINS_FILE)
     ee_answers = json.loads((ctx.draft_dir / EE_FILE).read_text(encoding="utf-8"))["parcels"]
+    heat_grid = heat.HeatGrid.load(ctx.draft_dir / HEAT_FILE)
     with (ctx.draft_dir / "substations.csv").open(encoding="utf-8") as f:
         stations = list(csv.DictReader(f))
 
@@ -299,6 +353,7 @@ def run_joins(ctx: StageContext) -> StageResult:
             "land_cover": {k: measured.get(k) for k in ("mangrove_within_buffer", "tree_share")},
             "forest_land": {"share": measured.get("forest_land_share"), "areas": measured.get("forest_land", [])},
             "wdpa_other": measured.get("wdpa_other", []),
+            "heat": heat_grid.at(centre.x, centre.y) if heat_grid else None,
         }
 
     source = ctx.recipe().section("earth_engine")
@@ -315,6 +370,10 @@ def run_joins(ctx: StageContext) -> StageResult:
             "floods": f"{source.floods}: most events at any 250 m pixel of the parcel, permanent water excluded",
             "land_cover": f"{source.land_cover}: class {source.mangrove_class} within {source.mangrove_buffer_m:g} m; class {source.tree_class} share",
             "forest_land": f"{source.wdpa}: Reserve and Protected Forest overlap",
+            "heat": f"{source.heat}: {len(source.heat_models)} models, the 0.25° cell of the parcel's centre; "
+                    f"days and degree-days a year above {', '.join(f'{t:g}' for t in source.heat_thresholds_c)} °C, "
+                    f"modelled {source.heat_baseline_years[0]}-{source.heat_baseline_years[1]} and "
+                    f"{source.heat_2050_years[0]}-{source.heat_2050_years[1]} ({', '.join(source.heat_scenarios)}); median across models",
         },
     }
     out = ctx.draft_dir / FACTS_FILE

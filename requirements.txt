@@ -11,7 +11,10 @@ google-adk>=2.12
 google-genai>=2.31
 google-cloud-discoveryengine
 google-cloud-secret-manager
+h3>=4,<5  # the map's hexagon layers (stage 10, the API, the quick look)
 # The onboarding job (same image, different entry point)
 httpx
 osmium
 google-cloud-storage
+pypdf>=5  # the build-time agents read fetched PDFs
+google-cloud-run  # the API starts the onboarding job's executions

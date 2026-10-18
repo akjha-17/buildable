@@ -5,10 +5,19 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:cloud": "node --use-system-ca node_modules/vite/bin/vite.js --mode cloud",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@deck.gl/core": "^9.4.0",
+    "@deck.gl/geo-layers": "^9.4.0",
+    "@deck.gl/google-maps": "^9.4.0",
+    "@deck.gl/layers": "^9.4.0",
+    "@vis.gl/react-google-maps": "^1.10.1",
+    "firebase": "^12.19.0",
+    "h3-js": "^4.5.0",
+    "motion": "13.4.6",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router-dom": "^7.18.4"
@@ -19,5 +28,13 @@
     "@vitejs/plugin-react": "^6.1.2",
     "typescript": "^7.0.2",
     "vite": "^8.3.4"
+  },
+  "overrides": {
+    "@luma.gl/core": "9.4.0",
+    "@luma.gl/engine": "9.4.0",
+    "@luma.gl/gpgpu": "9.4.0",
+    "@luma.gl/shadertools": "9.4.0",
+    "@luma.gl/webgl": "9.4.0",
+    "@luma.gl/webgpu": "9.4.0"
   }
 }

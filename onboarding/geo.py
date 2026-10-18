@@ -1,4 +1,4 @@
-"""Geometry helpers shared by the build stages. Code does all geometry; no model ever does (CLAUDE.md §2)."""
+"""Geometry helpers shared by the build stages. Code does all geometry; no model ever does (docs/project.md §2)."""
 
 import json
 from functools import lru_cache

@@ -15,7 +15,7 @@ from google.adk.tools import ToolContext
 
 PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT", "aibuilder2026")
 MAX_PASSAGE_CHARS = 1800
-SEARCHES_PER_AGENT = 6  # enough to cover a specialist's question
+SEARCHES_PER_AGENT = int(os.environ.get("SITING_SEARCHES_PER_AGENT", "6"))  # enough to cover a specialist's question
 
 
 @lru_cache

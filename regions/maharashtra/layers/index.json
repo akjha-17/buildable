@@ -1,0 +1,157 @@
+{
+ "built": "2026-10-16T19:42:48+00:00",
+ "resolution": 6,
+ "cells": 8828,
+ "centre": {
+  "lat": 19.45200129575761,
+  "lon": 76.10929369454809
+ },
+ "layers": [
+  {
+   "id": "water",
+   "label": "Water stress",
+   "question": "water",
+   "kind": "cells",
+   "columns": [
+    "today",
+    "y2050"
+   ],
+   "periods": {
+    "today": "today",
+    "y2050": "2050"
+   },
+   "unit": "withdrawals as a share of available supply",
+   "categories": [
+    {
+     "max": 0.1,
+     "label": "Low (<10%)"
+    },
+    {
+     "max": 0.2,
+     "label": "Low to medium (10-20%)"
+    },
+    {
+     "max": 0.4,
+     "label": "Medium to high (20-40%)"
+    },
+    {
+     "max": 0.8,
+     "label": "High (40-80%)"
+    },
+    {
+     "max": null,
+     "label": "Extremely high (>80%)"
+    }
+   ],
+   "source": "WRI Aqueduct 4.0: WRI/Aqueduct_Water_Risk/V4/baseline_annual (bws_raw) and WRI/Aqueduct_Water_Risk/V4/future_annual (bau50_ws_x_r, business as usual)",
+   "caveat": "Basin scale: screening only. A basin's value says nothing about one parcel's supply.",
+   "cells": 8828
+  },
+  {
+   "id": "heat",
+   "label": "Heat",
+   "question": "water",
+   "kind": "cells",
+   "thresholds_c": [
+    27,
+    29.4,
+    32
+   ],
+   "files": {
+    "27": "heat_27",
+    "29.4": "heat_29p4",
+    "32": "heat_32"
+   },
+   "metrics": {
+    "days": "days a year with a daily maximum above the threshold",
+    "dd": "degree-days a year above the threshold (°C x days)"
+   },
+   "periods": {
+    "now": "modelled today",
+    "ssp245": "2050, ssp245",
+    "ssp585": "2050, ssp585"
+   },
+   "scenarios": [
+    "ssp245",
+    "ssp585"
+   ],
+   "default_threshold_c": 32,
+   "default_scenario": "ssp245",
+   "default_metric": "days",
+   "compared": false,
+   "columns_pattern": "<metric>_<period>",
+   "source": "NASA/GDDP-CMIP6: 6 models (ACCESS-CM2, EC-Earth3, GFDL-ESM4, MIROC6, MPI-ESM1-2-HR, MRI-ESM2-0), median across models; 0.25° cells (about 27 km)",
+   "caveat": "Modelled climate, not station records: 'today' is the models' 1995-2014, not a measurement. Shown, not compared: heat never rules a site out or ranks it. 2050 uses ssp245, the nearer match to Aqueduct's business as usual (Earth Engine has no ssp370); ssp585 is kept as an alternative.",
+   "cells": 8828
+  },
+  {
+   "id": "floods",
+   "label": "Floods",
+   "question": "safe",
+   "kind": "cells",
+   "columns": [
+    "events_max",
+    "flooded_share"
+   ],
+   "unit": "mapped flood events, 2000-2018 (most at any pixel); share of the cell ever flooded",
+   "source": "GLOBAL_FLOOD_DB/MODIS_EVENTS/V1, permanent water excluded (JRC)",
+   "caveat": "Optical satellites: monsoon cloud can hide floods, and short urban flash floods are missed.",
+   "cells": 8828
+  },
+  {
+   "id": "ruled_out",
+   "label": "Ruled out",
+   "question": "allowed",
+   "kind": "cells",
+   "columns": [
+    "any",
+    "pa",
+    "esz",
+    "mangrove",
+    "flood"
+   ],
+   "unit": "share of the cell where a hard rule applies",
+   "rules": [
+    {
+     "rule": "R1",
+     "label": "Inside a protected area",
+     "column": "pa"
+    },
+    {
+     "rule": "R2",
+     "label": "Inside a notified eco-sensitive zone",
+     "column": "esz"
+    },
+    {
+     "rule": "R3",
+     "label": "Mangroves within 50 m",
+     "column": "mangrove"
+    },
+    {
+     "rule": "R4",
+     "label": "Flooded twice or more in the satellite record",
+     "column": "flood"
+    }
+   ],
+   "source": "The hard rules in rules.yaml at their default thresholds; protected areas and zones from the pack, mangroves from ESA/WorldCover/v200, floods from GLOBAL_FLOOD_DB/MODIS_EVENTS/V1",
+   "caveat": "Map grade (100 m pixels). Each parcel's rule results are computed exactly; zone shapes are from OpenStreetMap, not checked against the gazette.",
+   "cells": 8828
+  },
+  {
+   "id": "grid",
+   "label": "Grid",
+   "question": "power",
+   "kind": "cells+points",
+   "columns": [
+    "nearest_km",
+    "within_10km"
+   ],
+   "unit": "km from the cell's centre to the nearest 220 kV+ substation",
+   "points": 394,
+   "source": "OpenStreetMap substations of 220 kV and above (substations.csv)",
+   "caveat": "Spare capacity is not public: confirm a connection with the transmission utility. Substations with no voltage tag are not counted.",
+   "cells": 8828
+  }
+ ],
+ "note": "One layer at a time, no combined colour: combining factors would need weights."
+}

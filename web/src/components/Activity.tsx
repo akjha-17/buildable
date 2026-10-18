@@ -2,35 +2,23 @@ import { useState } from "react";
 import type { RunEvent, Stage } from "../api";
 import { clock } from "../format";
 
-type Filter = "headline" | "all" | "stage";
-
 interface Props {
   events: RunEvent[];
   stages: Stage[];
-  selectedStage: Stage | null;
+  stage: Stage | null; // a stage the person clicked: only its entries are shown
   live: boolean;
-  onSelectStage: (key: string) => void;
+  onStage: (key: string | null) => void;
 }
 
-/** What the job said, newest first. Headlines by default; everything on demand (D17). */
-export function Activity({ events, stages, selectedStage, live, onSelectStage }: Props) {
-  const [filter, setFilter] = useState<Filter>("headline");
+/** What the job said, newest first. Headlines by default; everything on demand; a clicked stage filters it. */
+export function Activity({ events, stages, stage, live, onStage }: Props) {
+  const [level, setLevel] = useState<"headline" | "all">("headline");
+  const [order, setOrder] = useState<"newest" | "oldest">("newest");
   const [open, setOpen] = useState<number | null>(null);
-  const numbers = new Map(stages.map((stage) => [stage.key, stage.number]));
+  const numbers = new Map(stages.map((s) => [s.key, s.number]));
 
-  const shown = events
-    .filter((event) => {
-      if (filter === "headline") return event.level === "headline";
-      if (filter === "stage") return selectedStage !== null && event.stage === selectedStage.key;
-      return true;
-    })
-    .reverse();
-
-  const filters: [Filter, string][] = [
-    ["headline", "Headlines"],
-    ["all", "Everything"],
-    ["stage", selectedStage ? `Stage ${selectedStage.number} only` : "This stage"],
-  ];
+  const kept = events.filter((event) => (!stage || event.stage === stage.key) && (level === "all" || event.level === "headline"));
+  const shown = order === "newest" ? [...kept].reverse() : kept;
 
   return (
     <section className="panel activity" aria-label="Activity">
@@ -43,16 +31,41 @@ export function Activity({ events, stages, selectedStage, live, onSelectStage }:
           </span>
         )}
         <span className="grow" />
-        <div className="chips" role="group" aria-label="Filter events">
-          {filters.map(([value, text]) => (
-            <button key={value} type="button" className="chip" aria-pressed={filter === value} onClick={() => setFilter(value)}>
-              {text}
-            </button>
-          ))}
+        <div className="seg-toggle" role="group" aria-label="Which entries">
+          <button type="button" aria-pressed={level === "headline"} onClick={() => setLevel("headline")}>
+            Headlines
+          </button>
+          <button type="button" aria-pressed={level === "all"} onClick={() => setLevel("all")}>
+            Everything
+          </button>
         </div>
+        <button
+          type="button"
+          className="sort-btn"
+          onClick={() => setOrder((o) => (o === "newest" ? "oldest" : "newest"))}
+          aria-label={order === "newest" ? "Newest first; show oldest first" : "Oldest first; show newest first"}
+        >
+          <span aria-hidden="true">{order === "newest" ? "↓" : "↑"}</span> {order === "newest" ? "Newest first" : "Oldest first"}
+        </button>
       </header>
+      {stage && (
+        <div className="activity-filter">
+          <span className="muted small">Showing</span>
+          <button type="button" className="chip chip-on" onClick={() => onStage(null)} aria-label="Show every stage again">
+            Stage {stage.number} · {stage.name} <span aria-hidden="true">×</span>
+          </button>
+        </div>
+      )}
       <div className="events">
-        {shown.length === 0 && <p className="empty">Nothing to show yet.</p>}
+        {shown.length === 0 && (
+          <p className="empty">
+            {stage
+              ? level === "headline" && events.some((e) => e.stage === stage.key)
+                ? `No headlines from stage ${stage.number}: choose Everything to see all it wrote.`
+                : `Stage ${stage.number} has written nothing yet.`
+              : "Nothing to show yet."}
+          </p>
+        )}
         {shown.map((event) => {
           const hasDetail = Object.keys(event.detail).length > 0;
           const isOpen = open === event.seq;
@@ -62,10 +75,7 @@ export function Activity({ events, stages, selectedStage, live, onSelectStage }:
                 type="button"
                 className="event-row"
                 aria-expanded={hasDetail ? isOpen : undefined}
-                onClick={() => {
-                  if (event.stage) onSelectStage(event.stage);
-                  setOpen(isOpen || !hasDetail ? null : event.seq);
-                }}
+                onClick={() => setOpen(isOpen || !hasDetail ? null : event.seq)}
               >
                 <span className="event-time">{clock(event.ts)}</span>
                 <span className="event-stage">{event.stage ? numbers.get(event.stage) ?? "" : "·"}</span>

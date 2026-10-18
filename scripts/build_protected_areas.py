@@ -2,7 +2,7 @@
 
 Why: the public WDPA in Earth Engine omits India's ~900 national protected areas
 (India restricts them), so a site inside Sanjay Gandhi National Park would pass
-screening. OpenStreetMap has the boundaries. See CLAUDE.md section 5.
+screening. OpenStreetMap has the boundaries. See docs/project.md section 5.
 
 Run once, then review the printed list and commit the output:
     python scripts/build_protected_areas.py maharashtra [--mirror]

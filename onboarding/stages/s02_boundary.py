@@ -46,7 +46,9 @@ def run(ctx: StageContext) -> StageResult:
     pbf = osm_dir / snapshot.file
 
     wanted = recipe.boundary
-    levels = {wanted.admin_level, wanted.district_admin_level}
+    # A recipe drafted from a place name leaves the district level open: try the next few levels down.
+    district_levels = [wanted.district_admin_level] if wanted.district_admin_level else list(range(wanted.admin_level + 1, wanted.admin_level + 5))
+    levels = {wanted.admin_level, *district_levels}
     admin_pbf = osm_dir / "admin.osm.pbf"
     ctx.emit(
         "progress",
@@ -59,12 +61,12 @@ def run(ctx: StageContext) -> StageResult:
         f"{copied:,} boundary relations copied to admin.osm.pbf "
         f"({admin_pbf.stat().st_size / 1e6:.0f} MB); joining their border lines into polygons",
     )
-    state, districts = None, []
+    state, by_level = None, {level: [] for level in district_levels}
     for area in osm_extract.admin_areas(admin_pbf, levels):
         if area.osm_id == wanted.relation:
             state = area
-        elif area.admin_level == wanted.district_admin_level:
-            districts.append(area)
+        elif area.admin_level in by_level:
+            by_level[area.admin_level].append(area)
 
     if state is None:
         raise ValueError(_why_no_outline(admin_pbf, wanted.relation, snapshot.file))
@@ -79,11 +81,14 @@ def run(ctx: StageContext) -> StageResult:
 
     zone = _zone_check(ctx, recipe.osm.url, outline)
 
-    # A district belongs to the region when a point inside it is inside the outline.
-    districts = sorted(
-        (d for d in districts if outline.contains(d.geometry.representative_point())),
-        key=lambda d: d.label,
-    )
+    # A district belongs to the region when a point inside it is inside the outline. The district level is
+    # the recipe's, or the first level below the region's that splits it into two or more areas.
+    districts, district_level = [], None
+    for level in district_levels:
+        inside = sorted((d for d in by_level[level] if outline.contains(d.geometry.representative_point())), key=lambda d: d.label)
+        if len(inside) >= 2 or wanted.district_admin_level:
+            districts, district_level = inside, level
+            break
     area_km2 = round(_area_km2(outline))
     west, south, east, north = (round(v, 4) for v in outline.bounds)
     ctx.emit(
@@ -116,7 +121,7 @@ def run(ctx: StageContext) -> StageResult:
                 "bbox": {"south": south, "west": west, "north": north, "east": east},
                 "crs_m": geo.utm_epsg(outline.centroid.x, outline.centroid.y),
             },
-            "districts": {"count": len(districts), "names": [d.label for d in districts]},
+            "districts": {"count": len(districts), "admin_level": district_level, "names": [d.label for d in districts]},
             "extract_covers_region": zone,
         },
     )

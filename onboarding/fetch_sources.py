@@ -65,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
                 "bytes": len(body),
                 "mime_type": kind,
                 "file": target.name,
-                "found_by": "web search by Claude Code for the team",
+                "found_by": "web search for the team",
                 "found_on": date.today().isoformat(),
                 "licence": "not ours to republish: URL and hash only",
             })

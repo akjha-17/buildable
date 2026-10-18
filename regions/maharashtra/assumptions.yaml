@@ -1,9 +1,9 @@
-# Water-use factors for the water_demand tool (D9): code turns the brief's IT load and
+# Water-use factors for the water_demand tool: code turns the brief's IT load and
 # cooling approach into litres a day; the model never estimates it.
 #
 #   litres a day = IT load (MW) x 24 h x 1,000 kWh per MWh x WUE (litres per kWh of IT energy)
 #
-# Drafted 15 Oct 2026 (open question #28). `verified: false` marks a figure with no source
+# Written by the team. `verified: false` marks a figure with no source
 # found yet: the water agent must call any result built on it an assumption, never a fact.
 # A person reviews this file at checkpoint B.
 
@@ -13,7 +13,7 @@ wue_l_per_kwh:                   # site water per kWh of IT energy
     verified: true
     source: >-
       The benchmark Johor set as its threshold, reported as the same standard as Singapore's
-      (docs/japac-domain.md). Typical of evaporative cooling towers; a benchmark, not a measurement.
+      Typical of evaporative cooling towers; a benchmark, not a measurement.
   hybrid:
     value: 0.5
     verified: false
@@ -43,4 +43,16 @@ closed_loop_extra_energy:        # dry cooling trades water for electricity
     1 Jan 2017 may consume at most 3.0 m3 per MWh (3.5 for older plants), i.e. 3.0 litres per kWh.
     Seawater-cooled plants are exempt. The water is used at the power plant, not at the site.
 
-heat_thresholds_c: [29.4]        # heat is not built in this pack yet
+heat_thresholds_c: [27, 29.4, 32] # stage 9a computes heat at each; the brief picks one
+heat_default_threshold_c: 32       # shown by default: above 29.4 °C most of the state is hot most days (17 Oct)
+heat_scenario: ssp245              # 2050 heat. Earth Engine's CMIP6 has no ssp370 (Aqueduct's business as usual);
+                                   # IPCC AR6 puts 2041-2060 warming at 2.0 °C (ssp245), 2.1 (ssp370), 2.4 (ssp585),
+                                   # so ssp245 is the nearer match for 2050 (17 Oct). ssp585 stays in the data.
+heat_compared: false               # heat is shown on the map and in every dossier, never compared in stage 2 (17 Oct)
+
+cooling_switch_over_c:             # above this daily maximum, evaporative and hybrid plants cool with water
+  value: 29.4
+  verified: false
+  source: >-
+    The Thane (Balkum) facility was reported to switch to water-based evaporative cooling above
+    29.4 °C (Whalesbook). water_demand counts the days above it as hot days.

@@ -113,12 +113,27 @@ select:focus-visible {
   color: var(--teal);
 }
 
-.brand span {
+.brand-text {
+  display: grid;
+  line-height: 1.1;
+}
+
+.brand-name {
   font-family: var(--serif);
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--ink);
+  white-space: nowrap;
+}
+
+.brand-sub {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
   white-space: nowrap;
 }
 
@@ -332,8 +347,8 @@ input {
 .activity,
 .inspector {
   position: sticky;
-  top: 14px;
-  max-height: calc(100vh - 28px);
+  top: calc(var(--topbar, 56px) + 14px); /* below the docked top bar */
+  max-height: calc(100vh - var(--topbar, 56px) - 28px);
 }
 
 .panel-head {
@@ -667,10 +682,6 @@ input {
 }
 
 .kind-error .event-text {
-  color: var(--red);
-}
-
-.event-text {
   color: var(--red);
 }
 

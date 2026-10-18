@@ -1,0 +1,866 @@
+/* The Equilibrium scene (D48). Animated values arrive as CSS variables from one requestAnimationFrame loop;
+   the entrance, the river, the pipe and the shimmer run on CSS alone. On the landing page the scene owns the
+   page's sky: the sun and moon cross the whole page, and the night brings out the street lights and a data centre. */
+
+.scene {
+  --h1: 1;
+  --h2: 1;
+  --h3: 1;
+  --h4: 1;
+  --h5: 1;
+  --water: 1;
+  --res: 1;
+  --tank: 1;
+  --pipe: 0;
+  --heat: 0.3;
+  --glow: 0;
+  --night: 0;
+  --golden: 0;
+  --sunL: 1;
+  --shx: 1;
+  --sho: 1;
+  --birds: 0;
+  --lights: 0;
+  --hybrid: 0;
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+
+.scene-stage {
+  position: relative;
+}
+
+.scene-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  /* The night dims the farm and a low sun warms it; the page around it carries the sky. */
+  filter: brightness(calc(1 - var(--night) * 0.3)) saturate(calc(1 - var(--night) * 0.3)) sepia(calc(var(--golden) * 0.22));
+}
+
+.scene .part {
+  cursor: help;
+}
+
+/* Shadows swing and stretch away from the light, pivoting at the foot of whatever casts them. */
+.scene .shade {
+  transform: scale(var(--shx), 1);
+}
+
+/* ---- See what happens: the controls float on the page, under the diorama ---- */
+
+.eq-panel {
+  --glass-top: color-mix(in oklab, rgba(206, 211, 230, 0.84) calc(var(--night) * 100%), rgba(255, 255, 255, 0.8));
+  --glass-bottom: color-mix(in oklab, rgba(188, 194, 216, 0.74) calc(var(--night) * 100%), rgba(255, 255, 255, 0.62));
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 14px;
+  width: min(100%, 780px);
+  margin: -34px auto 0;
+  padding: 16px 18px 18px;
+  border: 1px solid color-mix(in oklab, rgba(255, 255, 255, 0.4) calc(var(--night) * 100%), rgba(255, 255, 255, 0.75));
+  border-radius: 22px;
+  background: linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85) inset,
+    0 0 0 1px rgba(26, 29, 27, 0.05),
+    0 2px 6px rgba(26, 29, 27, 0.04),
+    0 22px 48px -22px rgba(26, 29, 27, 0.28);
+  animation: eq-rise 700ms 380ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes eq-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.eq-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.eq-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.eq-title {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+
+.eq-tag {
+  padding: 2px 9px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.eq-words {
+  display: grid;
+  gap: 3px;
+}
+
+.eq-sub {
+  margin: 0;
+  min-height: 1.3em;
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.eq-why {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+.eq-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 9px;
+  border-radius: 999px;
+  background: rgba(26, 29, 27, 0.06);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: background-color 400ms, color 400ms;
+}
+
+.eq-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.eq-status[data-mood="balanced"] {
+  background: var(--teal-bg);
+  color: var(--teal);
+}
+
+.eq-status[data-mood="some"] {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+.eq-status[data-mood="strained"] {
+  background: var(--red-bg);
+  color: var(--red);
+}
+
+.eq-status[data-mood="strained"] .eq-dot {
+  animation: eq-ping 1.6s ease-out infinite;
+}
+
+@keyframes eq-ping {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 45%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+.eq-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* The load: six positions, equally spaced. Until someone uses a control, the loop beats the thumb, then steps. */
+
+.eq-load {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px 14px;
+  border-radius: 16px;
+  background: rgba(26, 29, 27, 0.04);
+}
+
+.eq-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.eq-label-row .eq-label {
+  white-space: nowrap;
+}
+
+.eq-note {
+  font-size: 12px;
+  text-align: right;
+  color: var(--ink-3);
+}
+
+.eq-load[data-auto] .eq-note {
+  color: var(--teal);
+}
+
+.eq-range-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.eq-end {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.eq-track {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.eq-range {
+  --fill: 0%;
+  --beat: 0;
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: grab;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.eq-range:active {
+  cursor: grabbing;
+}
+
+.eq-range:focus {
+  outline: none;
+}
+
+.eq-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, var(--teal) var(--fill), transparent var(--fill)),
+    rgba(26, 29, 27, 0.1);
+}
+
+.eq-range::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, var(--teal) var(--fill), transparent var(--fill)),
+    rgba(26, 29, 27, 0.1);
+}
+
+/* The heartbeat: --beat is written by the loop, in step with the slider's steps. */
+.eq-range::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: -7px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 2px var(--teal),
+    0 2px 6px rgba(26, 29, 27, 0.25),
+    0 0 0 calc(var(--beat) * 11px) rgba(14, 94, 82, calc(var(--beat) * 0.28));
+  transform: scale(calc(1 + var(--beat) * 0.42));
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.eq-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 2px var(--teal),
+    0 2px 6px rgba(26, 29, 27, 0.25),
+    0 0 0 calc(var(--beat) * 11px) rgba(14, 94, 82, calc(var(--beat) * 0.28));
+  transform: scale(calc(1 + var(--beat) * 0.42));
+}
+
+.eq-load:not([data-auto]) .eq-range:hover::-webkit-slider-thumb,
+.eq-load:not([data-auto]) .eq-range:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.eq-load:not([data-auto]) .eq-range:hover::-moz-range-thumb,
+.eq-load:not([data-auto]) .eq-range:focus-visible::-moz-range-thumb {
+  transform: scale(1.12);
+}
+
+.eq-range:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 2px var(--teal),
+    0 0 0 6px color-mix(in oklab, var(--teal) 25%, transparent);
+}
+
+/* One tick per step, under the track, centred where the thumb stops. */
+.eq-ticks {
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  bottom: -5px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.eq-ticks span {
+  width: 2px;
+  height: 6px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: rgba(26, 29, 27, 0.22);
+  transition: background-color 200ms;
+}
+
+.eq-ticks span.on {
+  background: var(--teal);
+}
+
+/* The other choices: pill toggles in one row that wraps. */
+
+.eq-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 18px;
+}
+
+.eq-field {
+  display: grid;
+  gap: 6px;
+}
+
+.eq-pills {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(26, 29, 27, 0.07);
+}
+
+.eq-pills button {
+  position: relative;
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: color 200ms;
+}
+
+.eq-pills button:hover,
+.eq-pills button[aria-checked="true"] {
+  color: var(--ink);
+}
+
+.eq-pills button:focus-visible,
+.eq-switch input:focus-visible + .eq-track-switch {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.eq-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow:
+    0 1px 2px rgba(26, 29, 27, 0.1),
+    0 3px 10px rgba(26, 29, 27, 0.07);
+}
+
+.eq-pill-text {
+  position: relative;
+}
+
+.eq-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(26, 29, 27, 0.07);
+}
+
+.eq-foot-hint {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.eq-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+
+.eq-switch input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.eq-track-switch {
+  position: relative;
+  width: 36px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(26, 29, 27, 0.16);
+  transition: background-color 200ms;
+}
+
+.eq-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(26, 29, 27, 0.3);
+  transition: transform 220ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.eq-switch input:checked + .eq-track-switch {
+  background: var(--teal);
+}
+
+.eq-switch input:checked + .eq-track-switch .eq-knob {
+  transform: translateX(14px);
+}
+
+.eq-switch .eq-label {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-2);
+}
+
+@media (max-width: 640px) {
+  .eq-panel {
+    margin-top: -12px;
+    padding: 14px;
+    border-radius: 18px;
+  }
+  .eq-sub {
+    min-height: 2.6em;
+    font-size: 16px;
+  }
+  .eq-why {
+    min-height: 2.8em;
+  }
+}
+
+/* ---- The page's sky: behind every word, above the page's own colour ---- */
+
+.page-sky {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sky-sun,
+.sky-moon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  opacity: 0;
+  transition: opacity 500ms;
+  will-change: transform;
+}
+
+.sky-sun {
+  --size: clamp(110px, 11vw, 170px);
+  --warm: 0;
+}
+
+.sun-disc,
+.moon-disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.sun-disc {
+  background: radial-gradient(
+    circle at 40% 38%,
+    #fff7d6 0,
+    color-mix(in oklab, #f7a35c calc(var(--warm) * 100%), #f9d36b) 46%,
+    color-mix(in oklab, #ec7c45 calc(var(--warm) * 100%), #f3b94a) 100%
+  );
+  box-shadow:
+    0 0 50px 16px color-mix(in oklab, rgba(247, 150, 80, 0.5) calc(var(--warm) * 100%), rgba(250, 212, 110, 0.5)),
+    0 0 170px 90px color-mix(in oklab, rgba(247, 150, 80, 0.2) calc(var(--warm) * 100%), rgba(250, 220, 130, 0.22));
+}
+
+.sky-moon {
+  --size: clamp(86px, 8vw, 126px);
+}
+
+.moon-disc {
+  background: radial-gradient(circle at 38% 34%, #ffffff 0, #eceff7 45%, #cdd3e5 100%);
+  box-shadow:
+    0 0 46px 14px rgba(226, 233, 255, 0.4),
+    0 0 160px 80px rgba(200, 212, 250, 0.16);
+}
+
+.moon-disc::before,
+.moon-disc::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(160, 168, 196, 0.38);
+}
+
+.moon-disc::before {
+  top: 26%;
+  left: 52%;
+  width: 22%;
+  height: 22%;
+}
+
+.moon-disc::after {
+  top: 58%;
+  left: 30%;
+  width: 14%;
+  height: 14%;
+}
+
+.sky-stars span {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff;
+  opacity: calc(var(--night, 0) * 0.9);
+  animation: eq-twinkle 4s ease-in-out infinite;
+}
+
+@keyframes eq-twinkle {
+  50% {
+    transform: scale(0.35);
+  }
+}
+
+/* ---- By day: birds cross the page and butterflies wander it; they rest at night ---- */
+
+.sky-fauna {
+  position: absolute;
+  inset: 0;
+  opacity: calc(1 - var(--night, 0));
+}
+
+.flock {
+  position: absolute;
+  left: 0;
+  width: 120px;
+  height: 60px;
+  animation: fauna-cross 34s linear infinite;
+}
+
+@keyframes fauna-cross {
+  from {
+    transform: translateX(-160px);
+  }
+  to {
+    transform: translateX(calc(100vw + 40px));
+  }
+}
+
+.bird {
+  position: absolute;
+  width: 18px;
+  height: 8px;
+  overflow: visible;
+  animation: fauna-flap 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes fauna-flap {
+  to {
+    transform: scaleY(0.35);
+  }
+}
+
+.butterfly {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 18px;
+  animation: flutter-a 26s ease-in-out infinite;
+}
+
+.butterfly svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.butterfly .wing-l,
+.butterfly .wing-r {
+  transform-box: fill-box;
+  animation: fauna-wing 0.18s ease-in-out infinite alternate;
+}
+
+.butterfly .wing-l {
+  transform-origin: 100% 50%;
+}
+
+.butterfly .wing-r {
+  transform-origin: 0 50%;
+}
+
+@keyframes fauna-wing {
+  to {
+    transform: scaleX(0.25);
+  }
+}
+
+.flutter-1 {
+  animation-name: flutter-b;
+}
+
+.flutter-2 {
+  animation-name: flutter-c;
+}
+
+@keyframes flutter-a {
+  0% { transform: translate(4vw, 82vh) rotate(8deg); }
+  18% { transform: translate(14vw, 66vh) rotate(-10deg); }
+  36% { transform: translate(9vw, 48vh) rotate(12deg); }
+  54% { transform: translate(22vw, 38vh) rotate(-6deg); }
+  72% { transform: translate(31vw, 58vh) rotate(10deg); }
+  88% { transform: translate(18vw, 76vh) rotate(-8deg); }
+  100% { transform: translate(4vw, 82vh) rotate(8deg); }
+}
+
+@keyframes flutter-b {
+  0% { transform: translate(92vw, 72vh) rotate(-8deg); }
+  20% { transform: translate(80vw, 58vh) rotate(10deg); }
+  40% { transform: translate(88vw, 40vh) rotate(-12deg); }
+  60% { transform: translate(72vw, 30vh) rotate(6deg); }
+  80% { transform: translate(64vw, 52vh) rotate(-10deg); }
+  100% { transform: translate(92vw, 72vh) rotate(-8deg); }
+}
+
+@keyframes flutter-c {
+  0% { transform: translate(46vw, 90vh) rotate(6deg); }
+  25% { transform: translate(56vw, 74vh) rotate(-10deg); }
+  50% { transform: translate(40vw, 64vh) rotate(12deg); }
+  75% { transform: translate(52vw, 82vh) rotate(-6deg); }
+  100% { transform: translate(46vw, 90vh) rotate(6deg); }
+}
+
+/* ---- The entrance: settle in, build up, grow ---- */
+
+.scene .enter-plate {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: eq-plate 640ms cubic-bezier(0.2, 1.25, 0.35, 1) both;
+}
+
+@keyframes eq-plate {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.scene .grow {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: eq-grow 560ms cubic-bezier(0.2, 1.45, 0.35, 1) both;
+  animation-delay: calc(var(--d, 0) * 1ms);
+}
+
+@keyframes eq-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.3, 0.001);
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- Water, pipe, heat ---- */
+
+.scene .res-water {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(var(--res));
+}
+
+.scene .tank-level {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: scaleY(var(--tank));
+}
+
+.scene .ripples {
+  animation: eq-ripple 3.6s linear infinite;
+}
+
+@keyframes eq-ripple {
+  to {
+    stroke-dashoffset: -38;
+  }
+}
+
+.scene .res-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: eq-breathe 4.2s ease-in-out infinite;
+}
+
+@keyframes eq-breathe {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.2;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.6;
+  }
+}
+
+.scene .pipe-flow {
+  animation: eq-flow 1.1s linear infinite;
+}
+
+@keyframes eq-flow {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+.scene .shimmer path {
+  animation: eq-shimmer 2.4s ease-in-out infinite;
+}
+
+@keyframes eq-shimmer {
+  0% {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-18px);
+    opacity: 0;
+  }
+}
+
+/* ---- The parts, labelled ---- */
+
+.scene .callout {
+  opacity: 0;
+  transition: opacity 220ms;
+  pointer-events: none;
+}
+
+.scene .callout-on {
+  opacity: 1;
+}
+
+.scene .concerns-chips g {
+  transition: opacity 600ms;
+}
+
+/* ---- The Pipeline's small hall ---- */
+
+.hall-loop {
+  display: block;
+}
+
+.hall-loop svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene .grow,
+  .scene .enter-plate,
+  .scene .ripples,
+  .scene .res-ripple,
+  .scene .pipe-flow,
+  .scene .shimmer path,
+  .eq-panel,
+  .eq-status .eq-dot,
+  .sky-stars span,
+  .flock,
+  .bird,
+  .butterfly,
+  .butterfly .wing-l,
+  .butterfly .wing-r {
+    animation: none;
+  }
+  .sky-fauna {
+    display: none;
+  }
+}

@@ -1,4 +1,4 @@
-"""The structured lists the formatters produce. They use the site record's own field names (CLAUDE.md §7),
+"""The structured lists the formatters produce. They use the site record's own field names (docs/project.md §7),
 so the orchestrator copies them straight into the record."""
 
 from typing import Literal

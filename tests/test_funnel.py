@@ -95,10 +95,18 @@ def test_priorities_order_the_trade_off_set():
     assert grid_first["p-best"].rank == 1 and grid_first["p-trade"].rank == 2
 
 
-def test_review_budget_cuts_the_shortlist():
-    sites = by_parcel(run_funnel(brief(review_budget=1, priorities=["grid_km"]), make_pack()))
+def test_review_budget_cuts_the_trade_off_set_and_every_site_in_it_is_reviewed():
+    result = run_funnel(brief(review_budget=1, priorities=["grid_km"]), make_pack())
+    sites = by_parcel(result)
     assert sites["p-best"].funnel_state == "shortlist"
-    assert sites["p-trade"].funnel_state == "tradeoff"
+    # Unbeaten but below the top N: ranked lower, never left in the trade-off set unreviewed.
+    assert sites["p-trade"].funnel_state == "dropped"
+    assert sites["p-trade"].resilience["outranked"] is True
+    assert sites["p-trade"].resilience["dominated_by"] == []
+    assert sites["p-trade"].rank == 2
+    assert result.counts["tradeoff"] == result.counts["shortlist"] == 1
+    assert result.counts["outranked"] == 1
+    assert not any(s.funnel_state == "tradeoff" for s in result.sites)
 
 
 def test_grid_rule_applies_only_when_the_brief_sets_it():
@@ -120,7 +128,8 @@ def test_same_brief_same_result():
     second = run_funnel(brief(), make_pack())
     key = lambda r: [(s.id, s.parcel_id, s.funnel_state, s.rank, s.resilience["dominated_by"]) for s in r.sites]
     assert key(first) == key(second)
-    assert first.counts == {"candidates": 4, "passed_rules": 3, "excluded": 1, "dropped": 1, "tradeoff": 2, "shortlist": 2}
+    assert first.counts == {"candidates": 4, "passed_rules": 3, "excluded": 1, "dropped": 1, "outranked": 0, "tradeoff": 2,
+                            "shortlist": 2}
 
 
 def test_brief_without_place_or_radius_is_refused():

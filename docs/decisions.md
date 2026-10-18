@@ -144,6 +144,13 @@ critic is the partner who checks their work before you sign.
 - "Shortlist" means *what the AI reviews*, not *what passed the AI*. The AI gives
   a categorical verdict (Advance / Conditional / Do not advance).
 
+**Changed 18 Oct (team's request).** The trade-off set is the top N of the Pareto front
+by the brief's priorities, and the AI reviews every site in it, so it is the shortlist.
+Unbeaten sites ranked below N are dropped at measurements as ranked lower
+(`resilience.outranked`), with their rank kept; the funnel counts them as `outranked`. The
+review budget's default and maximum come from `SITING_REVIEW_BUDGET` and
+`SITING_REVIEW_BUDGET_MAX`.
+
 ### D8 · Every rule is checked; all failures are listed
 
 A site excluded by R3 is still checked against R1–R5, so its dossier lists every
@@ -209,6 +216,11 @@ Axes: water today, water 2050, heat 2050, grid distance, grid redundancy, each
 relative to the trade-off set. Policy and community are never scored, so they
 never appear on a chart. The dossier uses strip plots instead.
 
+**Changed 18 Oct (team's request).** The spider graph also appears in every dossier,
+under the main highlights, and on Decide. Axes are the measured factors in the record:
+water today, water 2050, mapped floods, grid distance and substations within 10 km.
+Heat stays off the chart (D45), and policy and community still never appear on one.
+
 ### D16 · Workspace filters dim map markers and hide list rows
 
 Funnel filter: All candidates · Pass rules · Trade-off set · Shortlist. Excluded
@@ -238,7 +250,7 @@ not an agent and is not counted as one.
 ### D19 · Front end: React + Vite + TypeScript on Firebase Hosting
 
 Google Maps JavaScript API (vector map with a Map ID) with deck.gl through
-`GoogleMapsOverlay` (interleaved); `H3HexagonLayer` for the layers. Firebase JS
+`GoogleMapsOverlay` (overlaid: deck.gl draws in its own canvas over the map (interleaved mode blanked the map in testing, 17 Oct)); `H3HexagonLayer` for the layers. Firebase JS
 SDK for sign-in and live reads.
 
 ### D20 · One origin: Firebase Hosting rewrites `/api/**` to Cloud Run
@@ -247,6 +259,8 @@ No CORS setup, one URL for judges. Hosting-to-Cloud-Run rewrites time out at
 60 s, which is fine because long work runs in the background (D11).
 
 ### D21 · Google sign-in to start a run; the sample run is public and read-only
+
+> **Changed 17 Oct by D47 (hackathon):** starting a run needs no sign-in (anonymous); region builds need Google sign-in.
 
 Firebase Authentication with the Google provider. Firestore rules allow reading a
 run if you own it or it is the sample. Browsers never write to Firestore; the API
@@ -432,7 +446,7 @@ been decided.
   the Linux image (no Docker needed to develop, no `apt-get`). Copying to a small
   file first keeps memory flat whatever the extract's size: stage 2 takes about
   2 minutes on a laptop.
-- **Changes.** Recipe `osm.url`; pack-build.md §2; closes Q7 and CLAUDE.md open
+- **Changes.** Recipe `osm.url`; pack-build.md §2; closes Q7 and project.md open
   question #30. D22's principle is unchanged: one file, one date, one hash, no
   Overpass.
 
@@ -486,9 +500,8 @@ been decided.
   credits (Q10).
 - **Not built yet.** Today starting works only on a developer's machine, for a
   region that already has a folder in the repo.
-- **Still to settle:** Q10 (a project-wide cap as well), Q11 (who signs the
-  checkpoints of a judge-started build), Q12 (how far such a build gets in a
-  demo).
+- **Settled 17 Oct:** Q10, Q11 and Q12, by D42 (limits) and D43 (a judge's build
+  runs end to end; the judge signs checkpoints A and B).
 
 ### D35 · Hackathon: Maharashtra is the one finished pack; a judge-started region is data, not code
 
@@ -500,11 +513,12 @@ been decided.
   build writes live in Cloud Storage, not in git.
 - **Why.** A file in git reaches the cloud only through a deploy, so a region
   created by a click can't be a file in the code. Neither the person nor a model
-  types coordinates (CLAUDE.md §2, rule 3).
+  types coordinates (project.md §2, rule 3).
 - **Changes.** The runner reads a pack through a pack store with two versions, a
   local folder and a bucket: the same pattern as the run store (D30).
 - **Not built yet.** Today the runner reads `regions/<name>/` from disk.
-- **Still to settle:** Q13 (may a siting run use a judge-built pack).
+- **Settled 17 Oct:** Q13, by D44 (a siting run may use a judge-built pack,
+  labelled draft).
 
 ### D36 · Hackathon: every admin sees every region build
 
@@ -528,13 +542,13 @@ been decided.
   shape against its notice, and there is no `verified` flag: rule R2 uses the
   shapes from the snapshot. Stage 5 becomes a code stage that reads the
   snapshot. Wherever a zone decides something, the app and the README say "from
-  OpenStreetMap, not checked against the gazette" (CLAUDE.md §2, rule 6).
+  OpenStreetMap, not checked against the gazette" (project.md §2, rule 6).
 - **Why.** A person checking each shape against its notice doesn't fit the time
   left.
 - **Known cost.** Several zone shapes are tagged "Proposed" and may follow a
   draft, and the Flamingo Sanctuary zone shape does not contain the Airoli test
   point the demo story used.
-- **Changes.** Closes CLAUDE.md open questions #16 and #17 as "not for the
+- **Changes.** Closes project.md open questions #16 and #17 as "not for the
   hackathon". The `gazette_notices` adapter is not built. The document collector
   may still collect zone notices as policy documents for the policy agent to
   cite; they are no longer used to check shapes.
@@ -556,6 +570,8 @@ been decided.
   of what is judged, but each product has to do work the product needs.
 
 ### D39 · Hackathon: after sign-in, every user picks the admin view or the user view
+
+> **Changed 17 Oct by D47:** the chooser is the landing page, before any sign-in; only the admin view asks for Google sign-in.
 
 - **What.** Signing in sends every user to one page with two radio options,
   **Admin view** and **User view**. Admin view leads to the Build screen and
@@ -586,7 +602,7 @@ been decided.
   agent exists to explain. The shapes are also coarse: they include
   long-established estate plots (94% of a 22 ha parcel at Airoli lies in a 1927
   Reserve Forest), so excluding on them would remove real industrial land.
-- **Changes.** CLAUDE.md §3's flags for question 1 gain recorded forest land,
+- **Changes.** project.md §3's flags for question 1 gain recorded forest land,
   next to tree cover. Closes open question #38.
 
 ### D41 · WDPA's eco-sensitive areas are the flags §3 planned, with their shapes
@@ -600,9 +616,154 @@ been decided.
 - **Labels.** The Western Ghats area is labelled a draft, whatever WDPA's status
   says, and its flag says the notification's village list decides: WDPA draws
   the draft's whole extent, which is coarser than the villages it lists.
-- **Why.** CLAUDE.md §3 already made these flags, not rules; what was missing was
+- **Why.** project.md §3 already made these flags, not rules; what was missing was
   their shapes. On 15 Oct they touch 32 parcels: Western Ghats 30, Dahanu 2.
   Closes open question #39.
+
+---
+
+## I. Judge builds and limits (17 Oct; hackathon and demo scope only)
+
+> Like section G, these hold for the hackathon demo only, take precedence over
+> anything older where they conflict, and are to be revisited afterwards.
+
+### D42 · Hackathon: daily limits on the deployed app
+
+- **What.** Per user per day: **2 region builds** and **5 siting runs**. Across
+  everyone: **6 region builds a day**, and **2 builds running at once**. The
+  numbers live in config, so they can change without a code change.
+- **Why.** A siting run costs about $3.20 in Gemini (measured 16 Oct) and a
+  region build spends Earth Engine credit; a per-user limit alone multiplies by
+  the number of users, so a project-wide cap sits on top.
+- **Changes.** Settles D34's "1 or 2 builds a day" as 2, and closes Q10.
+
+### D43 · Hackathon: a judge's region build runs end to end, both build-time agents included
+
+- **What.** A judge in the admin view enters a state and a country. Code writes
+  the region file and the recipe from the place name. The build then runs **every
+  stage, both build-time agents included**: the scout (stage 1) and the document
+  collector (stage 7), as well as boundary, protected areas, grid, parcels, Earth
+  Engine facts and the hex map layers.
+- **Checkpoints.** The judge reads and signs **checkpoint A** (the recipe). At
+  **checkpoint B** the judge approves the documents the collector found (title,
+  issuer, link, why it was kept); only then does publish load them into search.
+  The rule stands: a document enters search only through an approval.
+- **Labels.** The pack stays **draft**, labelled "approved by this judge, not
+  reviewed by the team".
+- **Changes.** Closes Q11 and Q12.
+
+### D44 · Hackathon: a siting run may use a judge-built pack, labelled draft
+
+- **What.** Siting runs are not limited to Maharashtra's published pack: a run
+  may use a judge-built pack, and everything that comes from it is labelled
+  draft.
+- **Changes.** Amends the project.md §7 rule "the siting app refuses a pack whose
+  status isn't published" for judge-built packs in the hackathon. Closes Q13.
+
+---
+
+## J. Heat, after counting (17 Oct)
+
+### D45 · Heat is shown, never compared
+
+- **What.** Heat appears on the map (its own layer, today and 2050) and in every
+  dossier, but it is **not a stage-2 measure** and never rules a site out: the
+  trade-off comparison stays water, grid and floods. Decided by the team on 17 Oct
+  after counting.
+- **Why it came up.** Above 29.4 °C, days saturate: by 2050, 872 of 1,392 parcels
+  have 330 or more such days a year (ssp585), so the count hardly tells sites apart.
+- **Changes.** Closes Q3 (and project.md open question #19). project.md §3's
+  "2050 heat measure" in stage 2 no longer applies; `assumptions.yaml` records
+  `heat_compared: false`.
+
+### D46 · 2050 heat uses ssp245, shown at 32 °C; water demand keeps the 29.4 °C switch-over
+
+Chosen on 17 Oct at the team's request ("choose wisely"), after the
+counts:
+
+- **Scenario: ssp245.** Earth Engine's copy of NASA's downscaled CMIP6 data has the
+  historical runs, ssp245 and ssp585, and **no ssp370**, the scenario that matches
+  Aqueduct's business as usual (checked 17 Oct). For 2041-2060 the IPCC's AR6
+  gives global warming of 2.0 °C (ssp245), 2.1 °C (ssp370) and 2.4 °C (ssp585), so
+  ssp245 is the nearer match for 2050. ssp585 stays in the pack data as the
+  alternative. Overturns the 19 Sep "heat uses ssp370".
+- **Shown at 32 °C by default.** Days a year with a daily maximum above 32 °C:
+  median 188 across the parcels today, 214 by 2050 (ssp245). Above 29.4 °C the
+  count says "most days" almost everywhere, which reads as noise. The brief can
+  still choose 27 or 29.4 °C (D10's three thresholds); degree-days are kept too.
+- **Water demand keeps 29.4 °C.** That threshold is what the Thane facility was
+  reported to switch to water cooling at, so the water tool counts days above it
+  as hot days (`cooling_switch_over_c` in `assumptions.yaml`, unverified). That
+  count is high on purpose: it is how often a hybrid plant would cool with water.
+- **Models.** Six: ACCESS-CM2, EC-Earth3, GFDL-ESM4, MIROC6, MPI-ESM1-2-HR,
+  MRI-ESM2-0; the median across them is shown, with the range. IITM-ESM was the
+  first choice but has no daily maximum temperature in Earth Engine.
+
+### D47 · Hackathon: the user flow needs no sign-in; region builds need Google sign-in
+
+- **What.** Siting runs, region requests and the quick look work with **no login**:
+  Firebase anonymous sign-in, invisible to the visitor, gives each visitor an id, so
+  a run stays private to whoever made it and the per-person limits still count.
+  **Region builds (the admin view) need Google sign-in.** A cap of **40 siting runs a
+  day across everyone** sits on top of the per-person limit, because an anonymous id
+  is easy to renew.
+- **Why.** At the AI Builder Cup FAQ session (17 Oct) the Google speaker advised not
+  to put a demo behind sign-in: judges should reach the app's essence without
+  gateways.
+- **Changes.** D21 (Google sign-in to start a run) and D39 (a view chooser after
+  sign-in): the chooser becomes the landing page, "Site a data centre" (no sign-in)
+  or "Build a region" (Google sign-in). D34's two distinct flows stand. Firebase's
+  Anonymous provider is enabled in the console.
+
+---
+
+## K. Motion (17 Oct)
+
+### D48 · The Equilibrium scene on the landing page, and a small hall on Pipeline
+
+- **What.** An interactive isometric scene: a data-centre hall in a garden and
+  forest that greys out while the data centre runs under load and turns green again
+  when the load eases. It stands for the app's purpose: an equilibrium between AI
+  infrastructure and the nature around it, and between hyperscale companies and the
+  communities they build for (and sometimes extract from). It runs in full on the
+  landing page, and as a small looping hall on Pipeline while the agents work, never
+  tied to the run's results. Besides it, what moves is the camera flight, the 2050
+  columns, the funnel counts ticking down and the auditor's correction; the analysis
+  screens otherwise stay calm. Decided by the team on 17 Oct.
+- **Changed 17 Oct (team's request, product design).** The scene is hand-built and sits
+  seamlessly in the page, with its "Show the parts"; a redraw that looked like a figure
+  in a box ("Fig 1") was reverted. Its controls sit under **"See what happens"**, styled
+  like a 2026 website.
+- **Changed 18 Oct (team's request, product design).**
+  - The IT-load slider moves in equal steps from zero load to full and back on its
+    own: one heartbeat on its thumb, then one step, a little slower than before. The
+    caption and the scene change in equal steps with it. Touching any control stops the
+    cycle and the heartbeat, and the user's values hold: the cycle is there to show that
+    the controls can be used.
+  - No note under recycled water, and no words in the scene about the region pack,
+    Maharashtra or the pipeline. "Illustration, not data" sits in the controls' header
+    row.
+  - The animation is not limited to the hero: no oval; a large sun and moon cross the
+    whole page in a clockwise arc, and the diorama's shadows and lighting follow them.
+    At night the whole page turns the night colour and the text stays readable; a street
+    light over each heading lights it in orange. Birds and butterflies cross the page by
+    day.
+  - The landing page tells a short story in sections that alternate sides, each picture
+    zooming in as its section arrives and out as it leaves: the hero (words left, the
+    scene right); the data centre, with the five questions; the balance (equal
+    participation in the AI transformation, most of all for the Global South in JAPAC,
+    in balance with nature and the communities where data centres are built); siting;
+    region data packs.
+  - The hero's buttons are "Siting" and "Region data packs", which scroll to those
+    sections. Siting ends with "Sample siting run" and "Site a new data centre"; region
+    data packs with "Sample region data pack build" (Maharashtra's) and "Build a region
+    data pack", both in the admin view behind Google sign-in.
+- **Why.** The team wants "really cool animations … (perhaps maybe interactive)" so
+  the app looks striking, and a scene that carries the product's purpose.
+- **Changes.** project.md §6: the motion budget (one signature moment plus the
+  flight). The scene's rules (labelled
+  "Illustration, not data", no numbers, never wired to a run) are in the team's frontend
+  plan.
 
 ---
 
@@ -612,16 +773,16 @@ been decided.
 |---|---|---|---|
 | Q1 | How many industrial parcels does Maharashtra have after merging and the area floor? (sizes the pack and the layers) | B | Stage 8 |
 | Q2 | Flood rule: "any flood" or "two or more"? Count first (open question #12) | B | rules.yaml |
-| Q3 | Heat metric: days above threshold or degree-days? Count first (#19) | B | Stage 9 |
+| Q3 | ~~Heat metric: days above threshold or degree-days? Count first (#19)~~ **Answered 17 Oct (D45, D46):** heat is shown, never compared; 2050 uses ssp245, shown at 32 °C by default | B | closed |
 | Q4 | Which 10–20 documents go in the first corpus for the 4 Oct run? | A | Agents |
 | Q5 | Water-use factors per cooling approach, with sources | A | `water_demand` |
 | Q6 | ~~Firestore location already chosen?~~ **Answered 15 Oct:** `(default)` created in `asia-south1`, native mode (runbook §3) | B | closed |
 | Q7 | ~~Does Geofabrik's western zone cover all of Maharashtra?~~ **Answered 11 Oct (D32):** no. Its boundary relation is 1 border line short, so the recipe uses the all-India file | B | closed |
 | Q8 | Measured compute per export on the pilot district (fills the budget table in pack-build.md §3.4) | B | Stage 9a |
 | Q9 | Do grounded search links arrive as redirects, and what must be shown on screen when live results are displayed? | A | D28, collector |
-| Q10 | Hackathon: is the per-user daily limit on region builds 1 or 2? And is there a project-wide daily cap and a limit on builds running at once? Recommended, because a per-user limit multiplies by the number of users | B | D34 |
-| Q11 | Hackathon: who signs checkpoints A and B on a judge-started build: the judge, or does that pack stay draft and labelled unreviewed? | AB | D34 |
-| Q12 | Hackathon: how far does a judge-started build get in a demo? A full build takes hours, and the scout that writes a new region's recipe is not built | AB | D34 |
-| Q13 | Hackathon: may a siting run use a judge-built pack, or only Maharashtra's? | AB | D35 |
+| Q10 | ~~Hackathon: is the per-user daily limit on region builds 1 or 2? And is there a project-wide daily cap and a limit on builds running at once?~~ **Answered 17 Oct (D42):** 2 builds and 5 siting runs per user per day; 6 builds a day across everyone, 2 running at once | B | closed |
+| Q11 | ~~Hackathon: who signs checkpoints A and B on a judge-started build?~~ **Answered 17 Oct (D43):** the judge signs A (the recipe) and B (the documents found); the pack stays draft, "approved by this judge, not reviewed by the team" | AB | closed |
+| Q12 | ~~Hackathon: how far does a judge-started build get in a demo?~~ **Answered 17 Oct (D43):** end to end, both build-time agents included | AB | closed |
+| Q13 | ~~Hackathon: may a siting run use a judge-built pack, or only Maharashtra's?~~ **Answered 17 Oct (D44):** yes, labelled draft | AB | closed |
 | Q14 | ~~Hackathon: is every signed-in user an admin, or is there an allowlist?~~ **Answered 13 Oct (D34, D39):** no allowlist and no roles in the demo; every signed-in user picks the admin view or the user view. Production uses role-based access control | AB | closed |
 | Q15 | ~~Does the admin view list the region requests users have made, so an admin can start a build from one?~~ **Answered 15 Oct:** yes (D5, D34) | AB | closed |

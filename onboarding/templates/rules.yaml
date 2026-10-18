@@ -1,0 +1,104 @@
+# TEMPLATE rules for a region defined from a place name built from the admin view.
+#
+# Copied from the Maharashtra pack's rules and made general. They have NOT been
+# reviewed for this jurisdiction: the person at checkpoint B reviews them, and
+# rule proposals the scout found (with quoted clauses) are listed in REVIEW.md.
+# Every rule still names the parcel fact it reads and the source it rests on.
+
+rules:
+  - id: R1
+    question: allowed
+    label: Inside a protected area
+    fact: protected_area_share
+    excludes_if: { above: 0 }
+    source: >-
+      Template: national parks and sanctuaries from OpenStreetMap, plus WDPA international designations.
+      Not reviewed for this jurisdiction; verify any hit with the protected-area authority.
+  - id: R2
+    question: allowed
+    label: Inside a mapped eco-sensitive zone
+    fact: zone_share
+    excludes_if: { above: 0 }
+    source: >-
+      Template: a conservative screening choice, not the law. Zone shapes from OpenStreetMap as mapped,
+      not checked against any notification. Not reviewed for this jurisdiction.
+  - id: R3
+    question: allowed
+    label: Mangroves within 50 m
+    fact: mangrove_within_50m
+    excludes_if: { is: true }
+    source: >-
+      Template, from the Maharashtra pack (Bombay High Court, 2018: a 50 m no-construction buffer). Not law
+      here unless this jurisdiction's own rule says so; kept as a conservative screen. ESA WorldCover mangroves.
+  - id: R4
+    question: safe
+    label: Flooded twice or more in the satellite record
+    fact: flood_events
+    excludes_if: { at_least: 2 }
+    source: >-
+      Template: Global Flood Database 2000-2018, permanent water excluded. Only repeated flooding is a hard rule,
+      because one mapped event can be a misread pixel at a creek's edge.
+  - id: R5
+    question: power
+    label: Grid farther than your maximum
+    fact: grid_km
+    excludes_if: { above: brief.max_grid_distance_km }
+    only_if_brief_sets: max_grid_distance_km
+    source: Your brief. Applies only when you set a maximum distance to the grid.
+
+flags:
+  - id: forest_land
+    question: allowed
+    label: On recorded forest land
+    fact: forest_land_share
+    when: { above: 0 }
+    for: policy
+    source: Template. WDPA forest designations, where WDPA holds them. Building there may need forest clearance.
+  - id: tree_cover
+    question: allowed
+    label: Substantial tree cover
+    fact: tree_share
+    when: { at_least: 0.25 }
+    for: policy
+    source: Template. ESA WorldCover tree class; may need clearance under this jurisdiction's forest law.
+  - id: near_protected_area
+    question: allowed
+    label: Within 10 km of a protected area
+    fact: protected_area_km
+    when: { at_most: 10 }
+    for: policy
+    source: Template. A screening distance from Indian guidance; not reviewed for this jurisdiction.
+
+measures:
+  - id: water_2050
+    question: water
+    label: Water stress in 2050
+    fact: water_2050
+    better: lower
+    tolerance: 0.02
+  - id: water_today
+    question: water
+    label: Water stress today
+    fact: water_today
+    better: lower
+    tolerance: 0.02
+  - id: grid_km
+    question: power
+    label: Distance to a 220 kV+ substation
+    fact: grid_km
+    better: lower
+    tolerance: 0.5
+  - id: substations_10km
+    question: power
+    label: 220 kV+ substations within 10 km
+    fact: substations_10km
+    better: higher
+    tolerance: 0
+  - id: flood_events
+    question: safe
+    label: Mapped floods, 2000-2018
+    fact: flood_events
+    better: lower
+    tolerance: 0
+
+default_priorities: [water_2050, grid_km, water_today, substations_10km]
