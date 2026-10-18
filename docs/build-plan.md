@@ -556,7 +556,7 @@ hand-checked against a map agree.
   extruded by value. Switching Today → 2050 animates the column heights through
   deck.gl transitions. **This is the signature visual on the map**; beside it only
   the camera flight, the ticking counts, the auditor's correction and the
-  Equilibrium scene (landing page, and a small hall on Pipeline) move (D48).
+  Equilibrium scene (landing page, and in a popup on Pipeline) move (D48).
 - Aqueduct basins can also be shown flat as GeoJSON (`GeoJsonLayer`) coloured by
   score.
 

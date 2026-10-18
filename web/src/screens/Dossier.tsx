@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { api, type SitingEvent, type SitingRun, type Site, type SourceEntry } from "../api";
 import { WorkTag, VerdictChip } from "../components/bits";
 import { Cited } from "../components/Cited";
@@ -18,7 +19,7 @@ interface Props {
   onClose: () => void;
   onOpen: (id: string) => void;
   /** The workspace's comparison picks: this site in or out (three at most). */
-  compare?: { picked: boolean; full: boolean; onToggle: () => void };
+  compare?: { picked: boolean; full: boolean; onToggle: () => void; alone?: boolean };
 }
 
 interface LiveItem {
@@ -189,7 +190,12 @@ export function Dossier({ site, run, sites, events, onClose, onOpen, compare }: 
                   <WorkTag kind="person" /> Your decision
                 </span>
                 {site.decision && <VerdictChip verdict={site.decision.decision} />}
-                {compare && (
+                {compare?.alone && (
+                  <Link className="button small-btn primary" to={`../decide?compare=${site.id}`} title="The only site in the trade-off set: record your decision in Decide">
+                    Decide →
+                  </Link>
+                )}
+                {compare && !compare.alone && (
                   <button
                     type="button"
                     className={`button small-btn ${compare.picked ? "" : "primary"}`}

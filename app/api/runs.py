@@ -1,8 +1,10 @@
 """Siting runs: create one from a brief, screen it, review it, decide, and read it back.
 
-A run belongs to whoever created it; only they can read it, apart from the public
-sample run, which anyone can read without signing in (D21). Starting a review
-counts against the daily limit (D42).
+A run belongs to whoever created it, and only they can change it. Hackathon (team's
+request, 18 Oct): every visitor may read every started run, read-only, from the runs
+list; a draft brief stays its owner's. In production siting would sit behind Google
+sign-in and the list would hold your own runs only. The public sample run can be read
+without signing in (D21). Starting a review counts against the daily limit (D42).
 """
 
 import os
@@ -43,18 +45,47 @@ def get_pack(region: str):
 
 
 def readable(store: SitingStore, run_id: str, user: User | None) -> SitingRun:
+    """A run anyone may read once it has started (siting needs no sign-in); a draft brief only its owner."""
     run = store.get_run(run_id)
-    if run is None or not (run.is_sample or (user is not None and run.owner == user.uid)):
+    mine = user is not None and run is not None and run.owner == user.uid
+    if run is None or not (run.is_sample or mine or run.status != "draft"):
         raise HTTPException(404 if user else 401, f"Unknown run: {run_id}" if user else "Sign in with Google to see this run")
     return run
 
 
 def owned(store: SitingStore, run_id: str, user: User) -> SitingRun:
-    """A run its owner may change. The sample run is read-only for everyone."""
+    """A run its owner may change. Everyone else's, the sample included, is read-only."""
     run = readable(store, run_id, user)
     if run.owner != user.uid:
-        raise HTTPException(403, "The sample run is read-only: start your own run to decide")
+        raise HTTPException(403, ("The sample run" if run.is_sample else "This run is someone else's: it") + " is read-only. Start your own run to decide.")
     return run
+
+
+def read_only(run: SitingRun, user: User | None) -> bool:
+    return run.is_sample or user is None or run.owner != user.uid
+
+
+# Someone else's run shows no names: who decided becomes "the run's owner", in the record, its event and its memo.
+OWNER_WORDS = "the run's owner"
+
+
+def _site_for(site, run: SitingRun, user: User | None) -> dict:
+    out = site.model_dump(mode="json")
+    decision = out.get("decision")
+    if decision and (user is None or run.owner != user.uid):
+        by = decision.get("by")
+        out["decision"] = {**decision, "by": OWNER_WORDS, "uid": None}
+        memo = out.get("memo")
+        if by and memo and memo.get("markdown"):
+            out["memo"] = {**memo, "markdown": memo["markdown"].replace(by, OWNER_WORDS)}
+    return out
+
+
+def _event_for(event, run: SitingRun, user: User | None) -> dict:
+    out = event.model_dump(mode="json")
+    if isinstance(out.get("detail"), dict) and "by" in out["detail"] and (user is None or run.owner != user.uid):
+        out["detail"] = {**out["detail"], "by": OWNER_WORDS, "uid": None}
+    return out
 
 
 class NewRun(BaseModel):
@@ -76,11 +107,21 @@ def create(body: NewRun, user: User = Depends(current_user), store: SitingStore 
 
 
 @router.get("/runs")
-def list_runs(user: User = Depends(current_user), store: SitingStore = Depends(get_store)) -> list[dict]:
-    return [
-        {k: v for k, v in r.model_dump(mode="json").items() if k in ("id", "status", "region", "brief", "funnel", "created_at", "usage")}
-        for r in store.list_runs(user.uid)
-    ]
+def list_runs(user: User | None = Depends(optional_user), store: SitingStore = Depends(get_store)) -> list[dict]:
+    """The runs list, newest first: every started run (hackathon), and this visitor's own drafts with a word said.
+
+    No owner's name: a run is marked only as yours or not.
+    """
+    keep = ("id", "status", "region", "region_version", "brief", "funnel", "review_progress", "stages", "created_at", "is_sample")
+    out = []
+    for run in store.list_runs():
+        mine = user is not None and run.owner == user.uid
+        if run.status == "draft" and not (mine and run.brief_messages):
+            continue
+        row = {k: v for k, v in run.model_dump(mode="json").items() if k in keep}
+        row["stages"] = [{"key": s["key"], "status": s["status"], "result": s.get("result")} for s in row["stages"]]
+        out.append({**row, "yours": mine})
+    return out
 
 
 @router.get("/runs/sample")
@@ -166,22 +207,24 @@ def retry_review(run_id: str, site_id: str, background: BackgroundTasks, user: U
 def get_run(run_id: str, after: int = Query(0, ge=0), user: User | None = Depends(optional_user), store: SitingStore = Depends(get_store)) -> dict:
     """The run and the events after `after`, for the Pipeline screen to ask once a second."""
     run = readable(store, run_id, user)
-    return {"run": run.model_dump(mode="json"), "events": [e.model_dump(mode="json") for e in store.list_events(run_id, after)]}
+    mine = user is not None and run.owner == user.uid
+    return {"run": {**run.model_dump(mode="json"), "owner_name": run.owner_name if mine else None, "read_only": read_only(run, user)},
+            "events": [_event_for(e, run, user) for e in store.list_events(run_id, after)]}
 
 
 @router.get("/runs/{run_id}/sites")
 def list_sites(run_id: str, user: User | None = Depends(optional_user), store: SitingStore = Depends(get_store)) -> list[dict]:
-    readable(store, run_id, user)
-    return [s.model_dump(mode="json") for s in store.list_sites(run_id)]
+    run = readable(store, run_id, user)
+    return [_site_for(s, run, user) for s in store.list_sites(run_id)]
 
 
 @router.get("/runs/{run_id}/sites/{site_id}")
 def get_site(run_id: str, site_id: str, user: User | None = Depends(optional_user), store: SitingStore = Depends(get_store)) -> dict:
-    readable(store, run_id, user)
+    run = readable(store, run_id, user)
     site = store.get_site(run_id, site_id)
     if site is None:
         raise HTTPException(404, f"Unknown site: {site_id}")
-    return site.model_dump(mode="json")
+    return _site_for(site, run, user)
 
 
 @router.get("/runs/{run_id}/parcels")

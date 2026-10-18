@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { watchUser } from "../firebase";
 import { api, type PackReview, type Recipe, type Run, type Stage } from "../api";
 import { STAGE_GUIDE } from "../buildGuide";
 import { clock, day, duration, fileSize, label, utcStamp } from "../format";
-import { KindTag, StatusMark } from "./bits";
+import { KindTag, Spinner, StatusMark } from "./bits";
 import { FileEditor } from "./FileEditor";
 import { OutputViewer } from "./OutputViewer";
 
@@ -194,7 +195,9 @@ function FileTabs({ region, names, onSaved }: { region: string; names: string[];
 function RecipeCheckpoint(props: { region: string; stageStatus: Stage["status"]; run: Run | null; canAct: boolean; busy: boolean; onContinue: () => void }) {
   const { region, stageStatus, run, canAct, busy, onContinue } = props;
   const [recipe, setRecipe] = useState<Recipe | null>(null);
-  const [name, setName] = useState(() => remembered());
+  const signedIn = useSignedInName();
+  const [typed, setName] = useState(() => remembered());
+  const name = signedIn ?? typed;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [tick, setTick] = useState(0);
@@ -242,13 +245,20 @@ function RecipeCheckpoint(props: { region: string; stageStatus: Stage["status"];
             </p>
             {waitingHere && canAct && (
               <button type="button" className="button primary" disabled={busy} onClick={onContinue}>
-                {busy ? "Starting…" : "Continue the build"}
+                {busy ? (
+                  <>
+                    <Spinner /> Starting the job…
+                  </>
+                ) : (
+                  "Continue the build"
+                )}
               </button>
             )}
           </>
         ) : canAct ? (
           <ApproveForm
             id="approver-a"
+            fromAccount={Boolean(signedIn)}
             note={`Not approved since the file last changed. Approving records your name, the time and a fingerprint of the saved file (${recipe.sha256!.slice(0, 12)}).`}
             button="Approve the recipe"
             name={name}
@@ -274,7 +284,9 @@ function PackCheckpoint(props: { region: string; stageStatus: Stage["status"]; r
   const { region, stageStatus, run, canAct, busy, onContinue } = props;
   const [review, setReview] = useState<PackReview | null>(null);
   const [ticked, setTicked] = useState<Set<string>>(new Set());
-  const [name, setName] = useState(() => remembered());
+  const signedIn = useSignedInName();
+  const [typed, setName] = useState(() => remembered());
+  const name = signedIn ?? typed;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showText, setShowText] = useState(false);
@@ -336,23 +348,32 @@ function PackCheckpoint(props: { region: string; stageStatus: Stage["status"]; r
       {review.drafts.length > 0 && !review.approval && (
         <Sec title={`Documents that may enter search · ${ticked.size} of ${review.drafts.length} ticked`}>
           <ul className="docs-check">
-            {review.drafts.map((doc) => (
-              <li key={doc.id}>
-                <label>
-                  <input type="checkbox" checked={ticked.has(doc.id)} onChange={() => toggle(doc.id)} disabled={!canAct} />
-                  <span>
-                    <strong>{doc.title ?? doc.id}</strong>{" "}
-                    <span className="muted">{[doc.issuer, doc.status, doc.corpus, doc.district, doc.language].filter(Boolean).join(" · ")}</span>
-                    {doc.url && (
-                      <a href={doc.url} target="_blank" rel="noreferrer" className="doc-link">
-                        open
-                      </a>
-                    )}
-                    {(doc.support_flags ?? []).length > 0 && <span className="note-bad small"> flagged: {(doc.support_flags ?? []).join(", ")}</span>}
-                  </span>
-                </label>
-              </li>
-            ))}
+            {review.drafts.map((doc) => {
+              const flags = doc.support_flags ?? [];
+              return (
+                <li key={doc.id} className={flags.length ? "doc-flagged" : undefined}>
+                  <label className="doc-row">
+                    <input type="checkbox" checked={ticked.has(doc.id)} onChange={() => toggle(doc.id)} disabled={!canAct} />
+                    <span className="doc-main">
+                      <span className="doc-title">{doc.title ?? doc.id}</span>
+                      <span className="doc-meta">
+                        {[doc.issuer, doc.status, doc.corpus, doc.district, doc.language].filter(Boolean).join(" · ")}
+                        {doc.url && (
+                          <a href={doc.url} target="_blank" rel="noreferrer" className="doc-link" onClick={(e) => e.stopPropagation()}>
+                            open
+                          </a>
+                        )}
+                      </span>
+                      {flags.length > 0 && (
+                        <span className="doc-flag" title="The source check found the text says otherwise: unticked until you decide">
+                          Check: {flags.join(", ")} {flags.length === 1 ? "differs" : "differ"} from the text
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
           </ul>
         </Sec>
       )}
@@ -369,14 +390,21 @@ function PackCheckpoint(props: { region: string; stageStatus: Stage["status"]; r
             </p>
             {waitingHere && canAct && (
               <button type="button" className="button primary" disabled={busy} onClick={onContinue}>
-                {busy ? "Starting…" : "Continue: publish"}
+                {busy ? (
+                  <>
+                    <Spinner /> Starting the job…
+                  </>
+                ) : (
+                  "Continue: publish"
+                )}
               </button>
             )}
           </>
         ) : canAct ? (
           <ApproveForm
             id="approver-b"
-            note={`Approving records your name, the time and a fingerprint of REVIEW.md (${review.sha256!.slice(0, 12)}). A pack built from the admin view stays a labelled draft.`}
+            fromAccount={Boolean(signedIn)}
+            note={`Approving records your name, the time and a fingerprint of REVIEW.md (${review.sha256!.slice(0, 12)}). Publishing then makes it a published pack anyone can site in.`}
             button="Approve the pack"
             name={name}
             setName={setName}
@@ -394,6 +422,7 @@ function PackCheckpoint(props: { region: string; stageStatus: Stage["status"]; r
 
 function ApproveForm(props: {
   id: string;
+  fromAccount: boolean; // the name comes from the Google sign-in and can't be changed here
   note: string;
   button: string;
   name: string;
@@ -402,7 +431,7 @@ function ApproveForm(props: {
   onApprove: () => void;
   error: string | null;
 }) {
-  const { id, note, button, name, setName, saving, onApprove, error } = props;
+  const { id, fromAccount, note, button, name, setName, saving, onApprove, error } = props;
   return (
     <form
       className="approve"
@@ -412,9 +441,16 @@ function ApproveForm(props: {
       }}
     >
       <p className="note">{note}</p>
-      <label htmlFor={id}>Your name</label>
+      <label htmlFor={id}>{fromAccount ? "Signing as (from your Google account)" : "Your name"}</label>
       <div className="approve-row">
-        <input id={id} value={name} onChange={(event) => setName(event.target.value)} maxLength={80} autoComplete="name" />
+        <input
+          id={id}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          readOnly={fromAccount}
+          maxLength={80}
+          autoComplete="name"
+        />
         <button type="submit" className="button primary" disabled={saving || !name.trim()}>
           {saving ? "Recording…" : button}
         </button>
@@ -426,6 +462,16 @@ function ApproveForm(props: {
 
 export function Command({ text }: { text: string }) {
   return <pre className="mono-block command">{text}</pre>;
+}
+
+/** The signed-in person's name from their Google account; null for a visitor or on a developer's machine. */
+function useSignedInName(): string | null {
+  const [name, setName] = useState<string | null>(null);
+  useEffect(
+    () => watchUser((user) => setName(user && !user.isAnonymous ? user.displayName?.trim() || user.email || null : null)),
+    [],
+  );
+  return name;
 }
 
 const KEY = "siting.approver";

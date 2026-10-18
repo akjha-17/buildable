@@ -22,6 +22,17 @@ Shared across screens:
 
 ---
 
+## 0. Runs (`/runs`)
+
+> **Added 18 Oct (team's request, hackathon only).** Opened from the Brief's "Previous runs"
+> button ("Site a data centre" opens the Brief): every visitor's started runs, no sign-in
+> needed, newest first (and your own drafts), each opening on its Pipeline, Workspace and
+> Decide; "Start a new siting run" opens the Brief. An amber note says that in
+> production siting would sit behind Google sign-in and this list would hold only your own
+> runs. Runs that are not yours open read-only, with no names shown. Reads `GET /api/runs`.
+
+---
+
 ## 1. Brief
 
 **Purpose.** Turn plain words into a complete, checked brief and a search area.
@@ -179,6 +190,11 @@ removed (D27).
 
 ## 5. Decide (Compare and decide)
 
+> **Changed 18 Oct, fourth pass (team's request).** Each memo's "Read the memo", "Download MD"
+> and "Download PDF" sit in the docked decision row, in one coloured style; the PDF is the
+> browser's print dialog. A decision being written is kept when moving to another tab and
+> back. With fewer than two sites shortlisted, the Workspace's "Add to compare" is "Decide".
+
 > **Changed 18 Oct, again (team's request).** "Why this rank?" sits in a column the reader can
 > drag wider or narrower (at most half the window) and calls Gemini only when Explain is pressed.
 > The sites to compare are the same list as the Workspace's checkboxes, kept while moving
@@ -268,7 +284,9 @@ region was built" drawer (D38).
 >
 > **Changed 17 Oct (D48):** the landing page carries the interactive Equilibrium scene, and
 > a third door, "Try the sample run". A small hall from the same scene loops on Pipeline
-> while the agents work, never tied to the run's results.
+> while the agents work, never tied to the run's results. **Changed 18 Oct (team's
+> request):** the hall is replaced by a "Try it out while you wait" button that opens the
+> full scene in a popup, fresh each time.
 >
 > **Changed 17 Oct (D48, team's request):** the scene's controls sit under "See what
 > happens": the IT-load slider, cooling, water, today/2050 and "Show the parts".

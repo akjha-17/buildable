@@ -512,8 +512,9 @@ in the README and describe this as a prototype.
 
 **Motion budget** (changed 17 Oct, D48): the **Equilibrium scene**, an interactive
 isometric data centre in a garden that greys under load and turns green again as
-the load eases, in full on the landing page and as a small looping hall on Pipeline
-while the agents work (illustration, never tied to a run's results). On the landing
+the load eases, in full on the landing page and, on Pipeline while the agents work, in a
+popup behind a "Try it out while you wait" button (18 Oct; illustration, never tied to a
+run's results). On the landing
 page its sky spans the whole page (a sun and moon crossing it, night with a street
 light over each heading, birds and butterflies by day), and the story sections' pictures
 zoom in and out with the scroll (18 Oct). On the map:
@@ -649,7 +650,7 @@ ambiguous stays `null` and becomes a `clarify` question; nothing is guessed.
   "capacity_mw": 200 | null,                  // IT load
   "online_year": 2029 | null,
   "horizon_year": 2050,                       // default: asset life → 2050
-  "cooling": "evaporative | hybrid | closed_loop | compare",
+  "cooling": "evaporative | hybrid | closed_loop",          // no "compare" (18 Oct)
   "water_source": "municipal | recycled | compare",
   "no_potable_water_for_cooling": true | null,
   "max_grid_distance_km": null,               // optional stage-1 rule, only if stated
@@ -1017,7 +1018,8 @@ executes onboarding.
   again as the load eases, standing for the balance between AI infrastructure and
   nature, and between hyperscale companies and the communities they build for. In
   full on the landing page; a small looping hall on Pipeline while the agents work,
-  never tied to the run's results. Changes §6's motion budget.
+  never tied to the run's results. Changes §6's motion budget. (The Pipeline hall was
+  replaced on 18 Oct by a popup of the full scene: see below.)
 - **2026-10-17 (team's request, product design)** — The Equilibrium scene stays
   hand-built and seamless in the page, with "Show the parts"; its controls sit under
   "See what happens", styled like a 2026 website (D48).
@@ -1071,6 +1073,21 @@ executes onboarding.
 - **2026-10-18 (team's request)** — Top bar: "Admin view" is renamed "Region Data Packs
   (Admin)", a "Sample Region Build" tab is added, and a Sign in button replaces "Visitor ·
   no sign-in needed", so a judge can sign in at any time. Siting still needs no sign-in (D47).
+- **2026-10-18 (team's request)** — A pack built from the admin view is a first-class pack once
+  published: publishing (stage 13) marks it `published`, like Maharashtra's, and anyone can
+  site a data centre in it. The brief picks the region whose published pack holds the place, and
+  the Brief screen's map, count and region drawer follow it. Overturns the earlier rule that
+  such packs stay labelled drafts. Packs published under that rule were promoted with
+  `python -m onboarding.promote`.
+- **2026-10-18 (team's request)** — Continuing a build can be pressed once: the build is queued
+  at once, and the button waits, with a spinner, until the build is seen to move.
+- **2026-10-18** — Pack files can't be edited while a build of that region runs: the job writes
+  them back from its own copy after each stage, which undid edits made meanwhile.
+- **2026-10-18 (team's request)** — Fresh samples from live runs on the deployed system: the
+  public sample run is `20261018-149fd4` (Navi Mumbai brief, five sites reviewed), and the
+  admin view opens on Johor's build `2026-10-18-afae` (built in the Cloud Run Job, both
+  checkpoints signed by Kaustubh B, 263 parcels, 33 documents in search; a labelled draft,
+  as every pack built from the admin view stays).
 - **2026-10-18 (team's request)** — Final pass before submission:
   - Build files open as documents: Markdown rendered, CSV as a table.
   - A pack kept in the repository (Maharashtra) is rebuilt on a developer's machine, never by
@@ -1114,6 +1131,37 @@ executes onboarding.
   button. Decide: two columns, the comparison with your decisions docked under it on the
   same columns, and "Why this rank?" beside it; the best value in a row is also marked with
   a chip; "Open the dossier" is a button.
+- **2026-10-18 (team's request)** — The run screens, fourth pass:
+  - Decide: each memo has "Download MD" and "Download PDF" beside "Read the memo", docked
+    with the decision so nothing needs scrolling, all in one coloured style. The PDF comes
+    from the browser's print dialog ("Save as PDF"), with no PDF library added.
+  - A decision being written (the choice and the reason) survives going to another tab and
+    coming back.
+  - Pipeline: "Open the workspace" is there while the pipeline runs, and the workspace's
+    list updates as sites are screened and reviewed.
+  - Pipeline: the small hall becomes a "Try it out while you wait" button. It opens the
+    landing page's Equilibrium scene in full (garden, data centre, the slider stepping on
+    its own, every control) in a centred popup, closed with X and fresh each time it opens
+    (D48).
+  - When fewer than two sites are shortlisted, every "Add to compare" in the workspace
+    becomes "Decide".
+- **2026-10-18 (team's request, hackathon only)** — A list of runs, newest first, with a
+  prominent button to start a new run; any run opens on its Pipeline, Workspace and Decide
+  tabs (at first the page "Site a data centre" opened on; changed the same day, below). An amber note says that in production siting would
+  sit behind Google sign-in and the list would hold only your own runs; for the hackathon
+  the list shows every visitor's runs, and runs that are not yours open read-only.
+- **2026-10-18 (team's request)** — Stronger guardrails on the brief conversation, after the
+  model offered "compare" as a fourth cooling approach and a slow turn (102 s) reached the
+  user as a 502 from Hosting's 60 s limit while the turn was saved behind it.
+- **2026-10-18 (team's request)** — Cooling is one of three approaches: evaporative, hybrid or
+  closed-loop. "Compare" is no longer a cooling option.
+- **2026-10-18 (team's request)** — Siting runs need no sign-in, so every run is visible to
+  every visitor. "Site a data centre" opens the Brief, as before; a "Previous runs" button
+  there opens the runs list.
+- **2026-10-18 (team's request)** — The admin view's sample build is Maharashtra's again
+  (`2026-10-16-f28a`), not Johor's. Viewing the sample run keeps "Sample run" lit in the top bar.
+  Firestore keeps two siting runs: the sample (`20261018-149fd4`) and the team's completed Johor
+  run (`20261018-5bdf8c`); the rest were deleted.
 
 ---
 

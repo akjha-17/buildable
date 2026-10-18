@@ -152,3 +152,26 @@ def test_reading_a_file_a_build_wrote(client, tmp_path: Path):
     assert shown["found"] and shown["text"].startswith("# What")
     assert http.get(url, params={"path": "recipe.yaml"}).status_code == 404  # not written by this build
     assert http.get(url, params={"path": "../secrets.txt"}).status_code == 404
+
+
+def test_continuing_queues_the_build_at_once_so_a_second_press_is_refused(client, monkeypatch: pytest.MonkeyPatch):
+    http, store = client
+    monkeypatch.setenv("SITING_LOCAL_ADMIN", "1")
+    monkeypatch.setattr(api, "_launch_local", lambda region, run_id, args, store: None)  # the job itself is not started here
+    run = seed(store)
+    store.update_run(run.id, status="awaiting_recipe_approval", waiting_for="sign the recipe")
+    first = http.post("/api/onboarding/runs", json={"region": "demo", "resume": run.id})
+    assert first.status_code == 202 and store.get_run(run.id).status == "queued"
+    again = http.post("/api/onboarding/runs", json={"region": "demo", "resume": run.id})
+    assert again.status_code == 409
+
+
+def test_pack_files_wait_while_a_build_runs(client, monkeypatch: pytest.MonkeyPatch):
+    http, store = client
+    monkeypatch.setenv("SITING_LOCAL_ADMIN", "1")
+    seed(store)  # running now: it would write these files back from its own copy
+    shown = http.get("/api/onboarding/regions/demo/files/recipe.yaml").json()
+    assert shown["editable"] is False and "running" in shown["why_not"]
+    saved = http.put("/api/onboarding/regions/demo/files/recipe.yaml", json={"text": "osm: {}", "sha256": shown["sha256"]})
+    assert saved.status_code == 403
+

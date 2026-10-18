@@ -58,13 +58,10 @@ def is_judge_built(config: dict) -> bool:
 
 
 def status_label(config: dict) -> str:
-    """What every screen says about a pack's standing (D43, D44)."""
+    """What every screen says about a pack's standing. A published pack is a published pack, whoever built it."""
     if config.get("status") == "published":
         return f"Published, version {config.get('version')}"
-    if is_judge_built(config):
-        approved = config.get("approved_by")
-        return f"Draft: approved by {approved}, not reviewed by the team" if approved else "Draft: not reviewed"
-    return "Draft: not published yet"
+    return "Draft: being built" if is_judge_built(config) else "Draft: not published yet"
 
 
 def pack_summary(name: str, detail: bool = False) -> dict:

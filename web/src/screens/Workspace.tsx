@@ -181,6 +181,8 @@ export function Workspace() {
   const spec = index.value?.layers.find((l) => l.id === layer);
   const site = selected ? byId.get(selected) ?? null : null;
   const reviewedShortlist = (sites ?? []).filter((s) => s.funnel_state === "shortlist" && s.verdict);
+  // Fewer than two sites in the trade-off set: nothing to compare, so each "Add to compare" becomes "Decide".
+  const alone = (sites ?? []).filter((s) => s.funnel_state === "shortlist").length < 2;
   const togglePick = (id: string) => setPicks((have) => (have.includes(id) ? have.filter((x) => x !== id) : have.length >= 3 ? have : [...have, id]));
   const maxDossier = Math.max(380, (typeof window !== "undefined" ? window.innerWidth : 1600) - listW - 380);
   const widths = { ["--list-w" as string]: `${listW}px`, ["--dossier-w" as string]: `${clampWidth(dossierW, 380, maxDossier)}px` };
@@ -198,8 +200,19 @@ export function Workspace() {
             </button>
           ))}
         </div>
-        <SiteList sites={sites ?? []} keep={keep} selected={selected} onOpen={open} picks={picks} onPick={togglePick} budget={run.brief.review_budget ?? 5} />
-        {reviewedShortlist.length >= 2 && (
+        <SiteList sites={sites ?? []} keep={keep} selected={selected} onOpen={open} picks={alone ? null : picks} onPick={togglePick} budget={run.brief.review_budget ?? 5} />
+        {alone && reviewedShortlist.length === 1 && (
+          <div className="compare-bar">
+            <span className="small">
+              Only <span className="mono">{reviewedShortlist[0].id}</span> came through the trade-off set: nothing to compare it with.
+            </span>
+            <span className="grow" />
+            <Link className="button primary big" to={`../decide?compare=${reviewedShortlist[0].id}`}>
+              Decide →
+            </Link>
+          </div>
+        )}
+        {!alone && reviewedShortlist.length >= 2 && (
           <div className="compare-bar">
             <span className="small">
               <strong>{picks.length} of 3</strong> picked to compare
@@ -269,7 +282,7 @@ export function Workspace() {
           events={events}
           onClose={() => open(null)}
           onOpen={open}
-          compare={{ picked: picks.includes(site.id), full: picks.length >= 3, onToggle: () => togglePick(site.id) }}
+          compare={{ picked: picks.includes(site.id), full: picks.length >= 3, onToggle: () => togglePick(site.id), alone }}
         />
       )}
     </main>
@@ -308,7 +321,7 @@ function SiteList(props: {
   keep: (s: FunnelState) => boolean;
   selected: string | null;
   onOpen: (id: string) => void;
-  picks: string[];
+  picks: string[] | null; // null: nothing to compare, no tick boxes
   onPick: (id: string) => void;
   budget: number;
 }) {
@@ -330,8 +343,8 @@ function SiteList(props: {
               </h3>
               <ul>
                 {rows.slice(0, limit).map((site) => (
-                  <motion.li key={site.id} layout className={site.funnel_state === "shortlist" ? "site-li site-li-pick" : "site-li"}>
-                    {site.funnel_state === "shortlist" && (
+                  <motion.li key={site.id} layout className={site.funnel_state === "shortlist" && picks ? "site-li site-li-pick" : "site-li"}>
+                    {site.funnel_state === "shortlist" && picks && (
                       <input
                         type="checkbox"
                         className="pick-box"

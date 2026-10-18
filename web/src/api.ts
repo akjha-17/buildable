@@ -221,6 +221,7 @@ export interface SitingRun {
   usage: { cost_usd?: number; tokens_in?: number; tokens_out?: number; model_calls?: number };
   options: { live_check?: boolean };
   is_sample: boolean;
+  read_only?: boolean; // the sample, or someone else's run (hackathon: every started run can be opened)
   created_at: string;
   updated_at: string;
 }
@@ -425,9 +426,14 @@ export interface RunSummary {
   id: string;
   status: SitingStatus;
   region: string;
+  region_version: number | null;
   brief: Brief;
   funnel: Funnel;
+  review_progress: { running?: number; queued?: number; failed?: number; done?: number };
+  stages: { key: string; status: string; result: string | null }[];
   created_at: string;
+  is_sample: boolean;
+  yours: boolean; // the hackathon lists everyone's runs; the others open read-only
 }
 
 // ---- Regions and their map layers ------------------------------------------------------
@@ -666,7 +672,7 @@ export const api = {
   sites: (id: string) => call<Site[]>(`/runs/${id}/sites`),
   parcels: (id: string) => call<FeatureCollection<ParcelProps>>(`/runs/${id}/parcels`),
   sample: () => call<{ run_id: string; brief: Brief; status: SitingStatus }>("/runs/sample"),
-  myRuns: () => call<RunSummary[]>("/runs"),
+  myRuns: () => call<RunSummary[]>("/runs"), // hackathon: every visitor's started runs, yours marked
   usage: () => call<Record<string, Limit>>("/usage"),
   retryReview: (id: string, siteId: string) => post<{ queued: string }>(`/runs/${id}/sites/${siteId}/review`, {}),
   decide: (id: string, siteId: string, decision: Verdict, reason: string | null) =>

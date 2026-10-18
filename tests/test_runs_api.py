@@ -64,12 +64,45 @@ def test_incomplete_brief_cannot_start(client):
     assert refused.status_code == 422 and "cooling" in refused.json()["detail"]
 
 
-def test_runs_are_private_and_need_sign_in(client, monkeypatch: pytest.MonkeyPatch):
+def test_drafts_are_private_and_runs_need_sign_in(client, monkeypatch: pytest.MonkeyPatch):
     http, store = client
     run_id = http.post("/api/runs", json={"brief": BRIEF}).json()["id"]
     store.runs[run_id]["owner"] = "someone-else"
-    assert http.get(f"/api/runs/{run_id}").status_code == 404  # not yours: as if it did not exist
+    assert http.get(f"/api/runs/{run_id}").status_code == 404  # someone else's brief in progress: as if it did not exist
 
     monkeypatch.delenv("SITING_LOCAL_ADMIN")
-    assert http.get("/api/runs").status_code == 401
-    assert http.get("/api/runs", headers={"Authorization": "Bearer not-a-token"}).status_code == 401
+    assert http.get("/api/runs").status_code == 200  # siting needs no sign-in: the runs list is open to every visitor
+
+
+def test_every_started_run_is_listed_and_others_open_read_only(client):
+    """Hackathon (team's request, 18 Oct): the runs list shows everyone's started runs; only yours can be changed."""
+    http, store = client
+    theirs = http.post("/api/runs", json={"brief": BRIEF}).json()["id"]
+    http.post(f"/api/runs/{theirs}/start", params={"review": False})
+    store.runs[theirs]["owner"] = "someone-else"
+    mine = http.post("/api/runs", json={"brief": BRIEF}).json()["id"]
+    http.post(f"/api/runs/{mine}/start", params={"review": False})
+    empty_draft = http.post("/api/runs", json={"brief": BRIEF}).json()["id"]  # never a word said: not listed
+    their_draft = http.post("/api/runs", json={"brief": BRIEF}).json()["id"]
+    store.runs[their_draft]["owner"] = "someone-else"
+    store.runs[their_draft]["brief_messages"] = [{"role": "user", "text": "100 MW"}]
+
+    listed = {r["id"]: r for r in http.get("/api/runs").json()}
+    assert set(listed) == {theirs, mine}
+    assert listed[mine]["yours"] and not listed[theirs]["yours"]
+    assert "owner" not in listed[theirs] and "owner_name" not in listed[theirs]  # no names on the list
+    assert empty_draft not in listed and their_draft not in listed
+
+    read = http.get(f"/api/runs/{theirs}").json()["run"]
+    assert read["read_only"] is True and http.get(f"/api/runs/{mine}").json()["run"]["read_only"] is False
+    site = next(s for s in http.get(f"/api/runs/{theirs}/sites").json() if s["funnel_state"] == "shortlist")
+    refused = http.post(f"/api/runs/{theirs}/sites/{site['id']}/decision", json={"decision": "advance"})
+    assert refused.status_code == 403 and "read-only" in refused.json()["detail"]
+
+    # Who decided is a name only its owner sees: everyone else reads "the run's owner", memo included.
+    store.update_site(theirs, site["id"], decision={"decision": "advance", "by": "asha@example.org", "uid": "someone-else"},
+                      memo={"markdown": "Advanced by asha@example.org on 18 Oct."})
+    shown = http.get(f"/api/runs/{theirs}/sites/{site['id']}").json()
+    assert shown["decision"]["by"] == "the run's owner" and shown["decision"]["uid"] is None
+    assert "asha@" not in shown["memo"]["markdown"]
+    assert http.get(f"/api/runs/{theirs}").json()["run"]["owner_name"] is None

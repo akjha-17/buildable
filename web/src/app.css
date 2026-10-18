@@ -154,6 +154,12 @@
   color: var(--ai-ink);
 }
 
+.badge-readonly {
+  background: var(--bar);
+  color: var(--ink-2);
+  border: 1px solid var(--line-strong);
+}
+
 .badge-unreviewed {
   background: #f3e9c9;
   color: #6b5200;
@@ -249,7 +255,8 @@
 
 /* The landing page's sky (D48): the scene writes --night on the root, and the page's colours follow it, from
    day to the night colour. Words darken as the page does, so they stay readable at every hour. */
-:root[data-sky] {
+:root[data-sky],
+.sky-box[data-sky] {
   --ground: color-mix(in oklab, #9a9fb7 calc(var(--night, 0) * 100%), #f4f2ec);
   --bar: color-mix(in oklab, #a9aec4 calc(var(--night, 0) * 100%), #fbfaf7);
   --panel: color-mix(in oklab, #c6cad9 calc(var(--night, 0) * 100%), #ffffff);
@@ -1845,8 +1852,65 @@
   gap: 12px;
 }
 
-.hall-panel {
-  padding: 10px 12px 12px;
+.wait-panel {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.wait-panel p {
+  margin: 0;
+}
+
+/* "Try it out while you wait": the landing page's scene in a box of its own sky. */
+.scene-popup-backdrop {
+  z-index: 95;
+}
+
+.scene-popup {
+  position: relative;
+  isolation: isolate; /* the sky paints inside the box, behind the scene */
+  width: min(1180px, 100%);
+  height: min(92vh, 960px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--ground);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+}
+
+.scene-popup-body {
+  height: 100%;
+  overflow: auto;
+  padding: 18px 22px 22px;
+}
+
+/* The drawing shrinks to leave the controls in view without scrolling (it keeps its shape, centred). */
+.scene-popup .scene-svg {
+  max-height: calc(min(92vh, 960px) - 350px);
+}
+
+.scene-popup-x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--shadow-1, 0 1px 3px rgba(0, 0, 0, 0.12));
+}
+
+.scene-popup-x:hover {
+  border-color: var(--teal);
+  color: var(--teal);
 }
 
 .totals,
@@ -2799,6 +2863,30 @@
   white-space: nowrap;
 }
 
+/* A secondary action with colour: the memo's read and download buttons. */
+.button.soft {
+  border-color: #b9d4ce;
+  background: var(--teal-bg);
+  color: var(--teal);
+  font-weight: 600;
+}
+
+.button.soft:hover:not(:disabled) {
+  border-color: var(--teal);
+}
+
+a.button.soft {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.memo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 a.button.small-btn {
   width: fit-content;
 }
@@ -3270,17 +3358,71 @@ a.button.small-btn {
   overflow-y: auto;
 }
 
-.docs-check label {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 13px;
+.docs-check {
+  gap: 0;
+}
+
+.docs-check li {
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.docs-check li.doc-flagged {
+  background: #fdf6f4;
+}
+
+.doc-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  cursor: pointer;
+}
+
+.doc-row input {
+  margin-top: 3px;
+}
+
+.doc-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.doc-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.doc-meta {
+  font-size: 12.5px;
   line-height: 1.4;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
 }
 
 .doc-link {
-  margin-left: 6px;
+  margin-left: 8px;
   font-size: 12px;
+}
+
+.doc-flag {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--red-bg);
+  color: var(--red);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.button .spinner {
+  margin-right: 6px;
+  vertical-align: -2px;
 }
 
 /* ---- Small screens ---- */
@@ -3516,8 +3658,17 @@ a.button.small-btn {
   overflow: hidden;
 }
 
-.pg-node .pg-foot {
+.pg-node .pg-foot-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
   margin-top: auto;
+  min-width: 0;
+}
+
+.pg-node .pg-foot-row .pg-foot {
+  flex: 1;
+  min-width: 0;
 }
 
 .pg-foot-link {
@@ -5289,4 +5440,170 @@ a.button {
 
 .viewer-body .md {
   font-size: 13.5px;
+}
+
+/* The approver at a checkpoint, from the Google sign-in: shown, not typed */
+.approve-row input[readonly] {
+  background: var(--bar);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: default;
+}
+
+/* ---- The runs list: "Site a data centre" opens here ---- */
+
+.runs-page {
+  max-width: 1100px;
+}
+
+.runs-heading .heading-title {
+  max-width: 640px;
+}
+
+.runs-new {
+  font-weight: 600;
+}
+
+.runs-note {
+  margin-top: 0;
+}
+
+.runs-note p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #5c3300;
+}
+
+.runs-note p + p {
+  margin-top: 6px;
+}
+
+.runs-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.runs-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.run-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 18px;
+  gap: 8px 18px;
+  align-items: center;
+  padding: 12px 16px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 120ms, box-shadow 120ms;
+}
+
+.run-row:hover {
+  border-color: var(--teal);
+  box-shadow: var(--shadow-1);
+}
+
+.run-row-yours {
+  border-left: 4px solid var(--teal);
+}
+
+.run-row-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.run-row-brief {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.run-row-meta {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+.run-row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.run-row-tags .badge:not(.badge-sample):not(.badge-yours) {
+  background: var(--bar);
+  color: var(--ink-3);
+  border: 1px solid var(--line);
+}
+
+.badge-yours {
+  background: var(--teal-bg);
+  color: var(--teal);
+}
+
+.run-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.run-status-awaiting_decision {
+  color: var(--amber);
+}
+
+.run-status-decided,
+.run-status-done {
+  color: var(--teal);
+}
+
+.run-status-failed {
+  color: var(--red);
+}
+
+.run-row-go {
+  color: var(--ink-3);
+  font-size: 16px;
+}
+
+.runs-empty {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 18px;
+}
+
+@media (max-width: 760px) {
+  .run-row {
+    grid-template-columns: minmax(0, 1fr) 18px;
+  }
+
+  .run-row-funnel,
+  .run-row-tags {
+    grid-column: 1;
+    justify-content: flex-start;
+  }
+
+  .runs-new {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+.brief-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }

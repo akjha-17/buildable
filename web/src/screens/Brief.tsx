@@ -1,7 +1,7 @@
 import { Count } from "../components/Count";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, errorText, type Brief, type BriefTurn, type FieldSource, type LayerData, type Preview, type QuickLook } from "../api";
 import { SourceTag } from "../components/bits";
 import { flyTo, MapView, type Camera } from "../components/MapView";
@@ -10,14 +10,19 @@ import { useAsync, useReducedMotion } from "../hooks";
 import { circleLayers, outlineLayer, waterColumns } from "../mapLayers";
 import { BRIEF_FIELDS, num, stressWords } from "../words";
 
-const REGION = "maharashtra"; // the brief conversation reads the default pack (app/api/brief.py)
+// The map opens on the default pack; once the brief has a place, the pack that holds it (app/api/brief.py).
+const DEFAULT_REGION = "maharashtra";
 const JAPAC: Camera = { lat: 14, lon: 98, zoom: 3.1, tilt: 35, heading: 0 };
 
-const EXAMPLES = [
-  "200 MW within 80 km of Navi Mumbai, online by 2029, at least 40 ha, hybrid cooling on recycled water, no drinking water for cooling",
-  "100 MW near Pune within 60 km by 2030, 25 ha, closed-loop cooling",
-  "A 300 MW campus within 150 km of Nagpur, online 2031, 60 ha, evaporative cooling",
-];
+// Examples per region pack; a region's appear once its pack is published.
+const EXAMPLES: Record<string, string[]> = {
+  maharashtra: [
+    "200 MW within 80 km of Navi Mumbai, online by 2029, at least 40 ha, hybrid cooling on recycled water, no drinking water for cooling",
+    "100 MW near Pune within 60 km by 2030, 25 ha, closed-loop cooling",
+    "A 300 MW campus within 150 km of Nagpur, online 2031, 60 ha, evaporative cooling",
+  ],
+  johor: ["150 MW within 60 km of Johor Bahru, online by 2030, at least 20 ha, closed-loop cooling on recycled water"],
+};
 
 // Quick replies for a required field still missing: each sends a short answer the model reads like any other.
 const QUICK: Record<string, string[]> = {
@@ -26,7 +31,7 @@ const QUICK: Record<string, string[]> = {
   capacity_mw: ["100 MW", "200 MW", "300 MW"],
   online_year: ["Online by 2028", "Online by 2029", "Online by 2031"],
   min_area_ha: ["At least 25 ha", "At least 40 ha", "At least 60 ha"],
-  cooling: ["Hybrid cooling", "Evaporative cooling", "Closed-loop cooling", "Compare all three coolings"],
+  cooling: ["Hybrid cooling", "Evaporative cooling", "Closed-loop cooling"],
 };
 
 interface Message {
@@ -49,6 +54,14 @@ export function BriefScreen() {
   const [error, setError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const usage = useAsync(() => api.usage(), [turn?.run_id]);
+  // Published packs a brief can be sited in: their examples are offered, and the place decides which one a run uses.
+  const packs = useAsync(() => api.packs(), []);
+  const sitable = (packs.value ?? [])
+    .filter((p) => p.status === "published" && p.siting_ready)
+    .map((p) => p.name)
+    .sort((a, b) => Number(b === DEFAULT_REGION) - Number(a === DEFAULT_REGION));
+  const examples = (sitable.length ? sitable : [DEFAULT_REGION]).flatMap((name) => EXAMPLES[name] ?? []);
+  const region = brief?.region ?? DEFAULT_REGION;
   const chatEnd = useRef<HTMLDivElement>(null);
   const closeDrawer = useCallback(() => setDrawer(false), []);
 
@@ -91,6 +104,20 @@ export function BriefScreen() {
         navigate(`/brief/${answer.run_id}`, { replace: true });
       }
     } catch (reason) {
+      // Hosting gives up after 60 s while the API may still have saved the turn: read the run back before asking again.
+      if (runId && reason instanceof ApiError && [502, 504].includes(reason.status)) {
+        try {
+          const { run } = await api.sitingRun(runId, 0);
+          if (run.brief_messages.length > messages.length) {
+            setMessages(run.brief_messages);
+            setBrief(run.brief);
+            setSources(run.field_sources);
+            return;
+          }
+        } catch {
+          // fall through to the error below
+        }
+      }
       setError(errorText(reason));
       setMessages((have) => have.slice(0, -1));
       setText(said);
@@ -123,7 +150,12 @@ export function BriefScreen() {
     <main className="brief">
       <section className="brief-chat" aria-label="Your brief">
         <header className="brief-head">
-          <p className="eyebrow">Step 1 · Brief</p>
+          <div className="brief-head-row">
+            <p className="eyebrow">Step 1 · Brief</p>
+            <Link to="/runs" className="button small-btn soft">
+              Previous runs →
+            </Link>
+          </div>
           <h1>What do you need?</h1>
           <p className="muted">Say it the way you would to a colleague. One model call reads it; code finds the place on the map.</p>
         </header>
@@ -132,7 +164,7 @@ export function BriefScreen() {
           {messages.length === 0 && (
             <div className="examples">
               <p className="muted small">Try one of these, or write your own:</p>
-              {EXAMPLES.map((example) => (
+              {examples.map((example) => (
                 <button key={example} type="button" className="example" onClick={() => send(example)} disabled={sending}>
                   {example}
                 </button>
@@ -237,7 +269,7 @@ export function BriefScreen() {
           )}
         </div>
 
-        <BriefMap brief={brief} onDrawer={() => setDrawer(true)} />
+        <BriefMap brief={brief} region={region} onDrawer={() => setDrawer(true)} />
 
         <div className="start">
           <div className="start-text">
@@ -256,7 +288,7 @@ export function BriefScreen() {
           </button>
         </div>
       </section>
-      <RegionDrawer region={REGION} open={drawer} onClose={closeDrawer} />
+      <RegionDrawer region={region} open={drawer} onClose={closeDrawer} />
     </main>
   );
 }
@@ -266,16 +298,16 @@ function requiredMissing(brief: Brief): string[] {
 }
 
 /** The map: 2050 water stress across JAPAC first, then a flight into the region pack (docs/project.md §3). */
-function BriefMap({ brief, onDrawer }: { brief: Brief | null; onDrawer: () => void }) {
+function BriefMap({ brief, region: regionName, onDrawer }: { brief: Brief | null; region: string; onDrawer: () => void }) {
   const reduced = useReducedMotion();
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [arrived, setArrived] = useState(false);
   const japac = useAsync<LayerData>(() => api.japac(), []);
-  const region = useAsync(() => api.region(REGION), []);
-  const boundary = useAsync(() => api.boundary(REGION), []);
+  const region = useAsync(() => api.region(regionName), [regionName]);
+  const boundary = useAsync(() => api.boundary(regionName), [regionName]);
   const anchor = brief?.anchor?.lat != null ? { lat: brief.anchor.lat, lon: brief.anchor.lon! } : null;
   const km = brief?.max_distance_km ?? null;
-  const preview = usePreview(anchor, km, brief?.min_area_ha ?? 0, Boolean(brief?.region));
+  const preview = usePreview(regionName, anchor, km, brief?.min_area_ha ?? 0, Boolean(brief?.region));
 
   // The opening flight, once the map and the region's camera are ready.
   useEffect(() => {
@@ -341,7 +373,7 @@ function BriefMap({ brief, onDrawer }: { brief: Brief | null; onDrawer: () => vo
 }
 
 /** The live candidate count, from code, under 50 ms (GET /regions/{r}/preview). */
-function usePreview(anchor: { lat: number; lon: number } | null, km: number | null, ha: number, inside: boolean): Preview | null {
+function usePreview(region: string, anchor: { lat: number; lon: number } | null, km: number | null, ha: number, inside: boolean): Preview | null {
   const [preview, setPreview] = useState<Preview | null>(null);
   useEffect(() => {
     if (!anchor || !km) {
@@ -351,7 +383,7 @@ function usePreview(anchor: { lat: number; lon: number } | null, km: number | nu
     let cancelled = false;
     const timer = window.setTimeout(() => {
       api
-        .preview(REGION, anchor.lat, anchor.lon, km, ha)
+        .preview(region, anchor.lat, anchor.lon, km, ha)
         .then((answer) => !cancelled && setPreview(answer))
         .catch(() => !cancelled && setPreview(null));
     }, 150);
@@ -359,7 +391,7 @@ function usePreview(anchor: { lat: number; lon: number } | null, km: number | nu
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [anchor?.lat, anchor?.lon, km, ha, inside]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [region, anchor?.lat, anchor?.lon, km, ha, inside]); // eslint-disable-line react-hooks/exhaustive-deps
   return preview;
 }
 

@@ -15,6 +15,7 @@ import { Decide } from "./screens/Decide";
 import { Landing } from "./screens/Landing";
 import { Pipeline } from "./screens/Pipeline";
 import { RunHome, RunLayout } from "./screens/RunLayout";
+import { Runs } from "./screens/Runs";
 import { Workspace } from "./screens/Workspace";
 
 export function App() {
@@ -28,6 +29,7 @@ export function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/sample" element={<SampleRun />} />
           <Route path="/brief/:runId?" element={<BriefScreen />} />
+          <Route path="/runs" element={<Runs />} />
           <Route path="/runs/:runId" element={<RunLayout />}>
             <Route index element={<RunHome />} />
             <Route path="pipeline" element={<Pipeline />} />
@@ -66,6 +68,15 @@ function useUser(): User | null | undefined {
 
 function TopBar({ user }: { user: User | null | undefined }) {
   const { pathname } = useLocation();
+  // The sample run lives at /runs/<its id>: it keeps "Sample run" lit, not "Site a data centre".
+  const [sampleId, setSampleId] = useState<string | null>(null);
+  useEffect(() => {
+    api
+      .sample()
+      .then((s) => setSampleId(s.run_id))
+      .catch(() => undefined);
+  }, []);
+  const onSample = pathname === "/sample" || (sampleId !== null && pathname.startsWith(`/runs/${sampleId}`));
   return (
     <header className="topbar">
       <Link to="/" className="brand" aria-label="Buildable, siting under constraints: home">
@@ -77,10 +88,12 @@ function TopBar({ user }: { user: User | null | undefined }) {
       </Link>
       {/* The user flow, then the admin flow, each with its sample (team's request, 18 Oct). */}
       <nav aria-label="Sections" className="topnav">
-        <NavLink to="/brief" end={false}>
+        <NavLink to="/brief" end className={() => (/^\/(runs|brief)(\/|$)/.test(pathname) && !onSample ? "active" : "")}>
           Site a data centre
         </NavLink>
-        <NavLink to="/sample">Sample run</NavLink>
+        <NavLink to="/sample" className={() => (onSample ? "active" : "")}>
+          Sample run
+        </NavLink>
         <NavLink to="/build/new" className={() => (pathname.startsWith("/build") ? "active" : "")}>
           Region Data Packs (Admin)
         </NavLink>

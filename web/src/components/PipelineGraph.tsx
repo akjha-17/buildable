@@ -127,10 +127,13 @@ export function PipelineGraph({ run, events, sites, now, region, selected, onSel
     <section className="pg" aria-label="Pipeline: select a step to filter the activity log">
       <div className="pg-node pg-build" data-status={region ? "done" : "pending"}>
         <button type="button" className="pg-hit" aria-label="Region pack: how this region was built" onClick={onRegion} />
-        <NodeTop icon={<IconPack />} kind="build" status={region ? "done" : "pending"} info={info("region")} />
+        <NodeTop icon={<IconPack />} kind="build" status={region ? "done" : "pending"} />
         <span className="pg-name">Region pack</span>
         <span className="pg-result">{region ?? "Loading…"}</span>
-        <span className="pg-foot pg-foot-link">How this region was built</span>
+        <span className="pg-foot-row">
+          <span className="pg-foot pg-foot-link">How this region was built</span>
+          {info("region")}
+        </span>
       </div>
       <Arrow active={false} />
       {node("brief", <IconBrief />)}
@@ -250,12 +253,15 @@ function StepNode(props: { step: StepKey; icon: ReactNode; kind: StageKind; stat
   return (
     <div className={`pg-node ${selected ? "pg-on" : ""}`} data-status={status}>
       <button type="button" className="pg-hit" aria-pressed={selected} aria-label={`${STEP_WORDS[step]}: show its log entries`} onClick={() => onSelect(step)} />
-      <NodeTop icon={icon} kind={kind} status={status} info={info} />
+      <NodeTop icon={icon} kind={kind} status={status} />
       <span className="pg-name">{STEP_WORDS[step]}</span>
       <span className="pg-result" title={result}>
         {result}
       </span>
-      <span className="pg-foot mono small muted">{time}</span>
+      <span className="pg-foot-row">
+        <span className="pg-foot mono small muted">{time}</span>
+        {info}
+      </span>
     </div>
   );
 }
@@ -276,14 +282,13 @@ function AgentNode(props: { step: StepKey; icon: ReactNode; state: AgentState; s
   );
 }
 
-function NodeTop({ icon, kind, status, info }: { icon: ReactNode; kind: StageKind | "build"; status: NodeStatus; info: ReactNode }) {
+function NodeTop({ icon, kind, status }: { icon: ReactNode; kind: StageKind | "build"; status: NodeStatus }) {
   return (
     <span className="pg-top">
       <span className="pg-ico-wrap">{icon}</span>
       <WorkTag kind={kind} />
       <span className="grow" />
       <StatusMark status={status} />
-      {info}
     </span>
   );
 }

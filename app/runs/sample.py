@@ -4,7 +4,8 @@
 
 It marks the run `is_sample: true` (reads then need no sign-in; it stays
 read-only for everyone) and records it in config/sample_run, which
-GET /api/runs/sample returns.
+GET /api/runs/sample returns. The run it replaces stops being a sample, so
+only one run ever carries the flag.
 """
 
 import argparse
@@ -25,8 +26,13 @@ def main(argv: list[str] | None = None) -> int:
     if run is None:
         print(f"No run {args.run_id}", file=sys.stderr)
         return 2
+    docs = get_docs()
+    for old in store.list_runs():
+        if old.is_sample and old.id != run.id:
+            store.update_run(old.id, is_sample=False)
+            print(f"Run {old.id} is no longer a sample.")
     store.update_run(run.id, is_sample=True)
-    get_docs().set("config", "sample_run", {"run_id": run.id, "chosen_on": now().isoformat()})
+    docs.set("config", "sample_run", {"run_id": run.id, "chosen_on": now().isoformat()})
     print(f"Run {run.id} ({run.status}) is the public sample now.")
     return 0
 

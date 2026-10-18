@@ -18,7 +18,7 @@ class SitingStore(Protocol):
     def create_run(self, run: SitingRun) -> None: ...
     def update_run(self, run_id: str, **fields) -> SitingRun: ...
     def get_run(self, run_id: str) -> SitingRun | None: ...
-    def list_runs(self, owner: str) -> list[SitingRun]: ...
+    def list_runs(self, owner: str | None = None, limit: int = 200) -> list[SitingRun]: ...  # None: everyone's
     def put_sites(self, run_id: str, sites: list[SiteRecord]) -> None: ...
     def update_site(self, run_id: str, site_id: str, **fields) -> None: ...
     def list_sites(self, run_id: str) -> list[SiteRecord]: ...
@@ -55,12 +55,17 @@ class FirestoreSitingStore:
         snapshot = self._run(run_id).get()
         return SitingRun.model_validate(snapshot.to_dict()) if snapshot.exists else None
 
-    def list_runs(self, owner: str) -> list[SitingRun]:
+    def list_runs(self, owner: str | None = None, limit: int = 200) -> list[SitingRun]:
+        from google.cloud import firestore
         from google.cloud.firestore_v1.base_query import FieldFilter
 
-        docs = self._db.collection("runs").where(filter=FieldFilter("owner", "==", owner)).stream()
-        runs = [SitingRun.model_validate(d.to_dict()) for d in docs]
-        return sorted(runs, key=lambda r: r.created_at, reverse=True)
+        runs = self._db.collection("runs")
+        if owner is not None:
+            docs = runs.where(filter=FieldFilter("owner", "==", owner)).stream()
+        else:
+            docs = runs.order_by("created_at", direction=firestore.Query.DESCENDING).limit(limit).stream()
+        found = [SitingRun.model_validate(d.to_dict()) for d in docs]
+        return sorted(found, key=lambda r: r.created_at, reverse=True)[:limit]
 
     def put_sites(self, run_id: str, sites: list[SiteRecord]) -> None:
         sites_ref = self._run(run_id).collection("sites")
@@ -120,9 +125,9 @@ class MemorySitingStore:
     def get_run(self, run_id: str) -> SitingRun | None:
         return SitingRun.model_validate(self.runs[run_id]) if run_id in self.runs else None
 
-    def list_runs(self, owner: str) -> list[SitingRun]:
-        runs = [SitingRun.model_validate(r) for r in self.runs.values() if r["owner"] == owner]
-        return sorted(runs, key=lambda r: r.created_at, reverse=True)
+    def list_runs(self, owner: str | None = None, limit: int = 200) -> list[SitingRun]:
+        runs = [SitingRun.model_validate(r) for r in self.runs.values() if owner is None or r["owner"] == owner]
+        return sorted(runs, key=lambda r: r.created_at, reverse=True)[:limit]
 
     def put_sites(self, run_id: str, sites: list[SiteRecord]) -> None:
         self.sites.setdefault(run_id, {}).update({s.id: s.model_dump(mode="json") for s in sites})

@@ -131,3 +131,20 @@ def write_text(name: str, relative: str, text: str, area: str = "pack") -> None:
     if not bucket_name():
         raise RuntimeError("SITING_PACK_BUCKET is not set: remote packs are off on this machine")
     _bucket().blob(f"{name}/{area}/{relative}").upload_from_string(text, content_type="text/plain; charset=utf-8")
+
+
+def read_text(name: str, relative: str, area: str = "pack", missing_ok: bool = False) -> str | None:
+    """One small file straight from the bucket."""
+    if not bucket_name():
+        raise RuntimeError("SITING_PACK_BUCKET is not set: remote packs are off on this machine")
+    blob = _bucket().blob(f"{name}/{area}/{relative}")
+    if missing_ok and not blob.exists():
+        return None
+    return blob.download_as_bytes().decode("utf-8")
+
+
+def remote_regions() -> list[str]:
+    """Every region with a pack in the bucket."""
+    if not bucket_name():
+        return []
+    return sorted({b.name.split("/", 1)[0] for b in _bucket().list_blobs(match_glob="*/pack/region.yaml")})

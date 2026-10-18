@@ -74,8 +74,39 @@ def drafts_allowed() -> bool:
 
 
 def usable_for_siting(config: dict) -> bool:
-    """Published packs; a judge-built draft in the hackathon (D44, labelled draft); any draft on a developer's machine."""
-    return config.get("status") == "published" or config.get("origin") == "admin_view" or drafts_allowed()
+    """Published packs, whoever built them; any draft on a developer's machine."""
+    return config.get("status") == "published" or drafts_allowed()
+
+
+def pack_for_point(lat: float, lon: float) -> str | None:
+    """The published pack whose outline holds the point: the default region first, then the others by name."""
+    from app.packs import list_packs
+
+    names = sorted(list_packs(), key=lambda n: (n != DEFAULT_REGION, n))
+    for name in names:
+        try:
+            config = load_region(name)
+        except FileNotFoundError:
+            continue
+        box = config.get("bbox") or {}
+        if not usable_for_siting(config) or not (box.get("south", 90) <= lat <= box.get("north", -90)
+                                                 and box.get("west", 180) <= lon <= box.get("east", -180)):
+            continue
+        folder = _pack_folder(name)
+        if not (folder / "parcel_facts.json").exists() or not (folder / "boundary.geojson").exists():
+            continue
+        from shapely.geometry import Point
+
+        if _outline(str(folder / "boundary.geojson"), (folder / "boundary.geojson").stat().st_mtime).contains(Point(lon, lat)):
+            return name
+    return None
+
+
+@lru_cache(maxsize=16)
+def _outline(path: str, mtime: float):
+    from shapely.geometry import shape
+
+    return shape(json.loads(Path(path).read_text(encoding="utf-8"))["features"][0]["geometry"])
 
 
 def load_pack(name: str = DEFAULT_REGION) -> Pack:

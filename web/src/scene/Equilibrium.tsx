@@ -248,7 +248,11 @@ function describe(c: Controls, r: Reading): string {
 
 // ---- The scene ---------------------------------------------------------------------------------------
 
-export function EquilibriumScene() {
+/**
+ * The whole scene, with its sky. On the landing page the sky is the page; given a `box` (the Pipeline's "try it out
+ * while you wait" popup) the sky, the night and the page colours stay inside that box.
+ */
+export function EquilibriumScene({ box = null }: { box?: HTMLElement | null } = {}) {
   const reduced = useReducedMotion();
   const [controls, setControls] = useState<Controls>({ load: 0, cooling: "evaporative", source: "municipal", period: "today" });
   const [taken, setTaken] = useState(false); // someone has used a control: the sweep and the heartbeat stop for good
@@ -282,8 +286,8 @@ export function EquilibriumScene() {
     const host = root.current;
     const drawing = svg.current;
     if (!host || !drawing) return;
-    return runScene(host, drawing, live, setReading, reduced, { slider: slider.current, sky: { sun: sun.current, moon: moon.current } });
-  }, [reduced]);
+    return runScene(host, drawing, live, setReading, reduced, { slider: slider.current, sky: { sun: sun.current, moon: moon.current }, page: box });
+  }, [reduced, box]);
 
   const visible = (id: string) => parts || hover === id;
 
@@ -428,7 +432,7 @@ export function EquilibriumScene() {
         </footer>
       </section>
 
-      <PageSky sun={sun} moon={moon} />
+      <PageSky sun={sun} moon={moon} into={box} />
     </div>
   );
 }
@@ -453,7 +457,7 @@ function Pills({ name, value, options, onChange }: { name: string; value: string
 // ---- The page's sky: the sun and moon cross the whole landing page, and the night brings the company out --------
 
 /** The sun and the moon on one clockwise arc across the whole page, and the stars at night. Behind every word. */
-function PageSky({ sun, moon }: { sun: RefObject<HTMLDivElement | null>; moon: RefObject<HTMLDivElement | null> }) {
+function PageSky({ sun, moon, into }: { sun: RefObject<HTMLDivElement | null>; moon: RefObject<HTMLDivElement | null>; into: HTMLElement | null }) {
   const stars = useMemo(() => {
     const random = seeded(11);
     return Array.from({ length: 54 }, () => ({ x: random() * 100, y: random() * 58, size: 1 + random() * 2.2, delay: random() * 5 }));
@@ -473,7 +477,7 @@ function PageSky({ sun, moon }: { sun: RefObject<HTMLDivElement | null>; moon: R
         <span className="sun-disc" />
       </div>
     </div>,
-    document.body,
+    into ?? document.body,
   );
 }
 
@@ -526,9 +530,9 @@ function Fauna() {
 // ---- The loop: everything that moves ------------------------------------------------------------------
 
 interface SceneOptions {
-  steadyGarden?: boolean; // the Pipeline's hall: the garden stays green, whatever the hall does
   slider?: HTMLInputElement | null; // the landing page's load slider, stepped by the sweep until someone takes over
   sky?: { sun: HTMLElement | null; moon: HTMLElement | null } | null; // the landing page's sun and moon, across the whole page
+  page?: HTMLElement | null; // what carries the sky and the night: the whole page unless a box is given
 }
 
 function runScene(
@@ -539,7 +543,7 @@ function runScene(
   reduced: boolean,
   options: SceneOptions = {},
 ): () => void {
-  const { steadyGarden = false, slider = null, sky = null } = options;
+  const { slider = null, sky = null } = options;
   const q = <T extends Element>(selector: string) => [...drawing.querySelectorAll<T>(selector)];
   const leds = q<SVGGElement>("[data-led]");
   const towerFans = q<SVGGElement>("[data-fan='tower']");
@@ -559,13 +563,17 @@ function runScene(
   };
 
   // The whole page follows the sky: the root carries the night, and the page's colours are mixed from it.
-  const page = sky ? document.documentElement : null;
+  const area = options.page ?? null;
+  const page = sky ? area ?? document.documentElement : null;
   if (page) page.dataset.sky = "";
-  let view = { w: window.innerWidth, h: window.innerHeight };
+  const measure = () => (area ? { w: area.clientWidth, h: area.clientHeight } : { w: window.innerWidth, h: window.innerHeight });
+  let view = measure();
   const onResize = () => {
-    view = { w: window.innerWidth, h: window.innerHeight };
+    view = measure();
   };
   window.addEventListener("resize", onResize);
+  const sized = area ? new ResizeObserver(onResize) : null;
+  if (area) sized?.observe(area);
 
   const s: State = { vitality: VITALITY[0], evap: 1, water: 1, pipe: 0, power: 0, load: 0, temp: 0.5 };
   let day = reduced ? 0.56 : 0.27; // the sweep starts at sunrise; a still page holds the early afternoon, the sun above the farm
@@ -612,7 +620,7 @@ function runScene(
       slider.style.setProperty("--beat", beat.toFixed(3));
     }
     const level = Math.round(value);
-    const strain = steadyGarden ? 0 : strainOf(level, c);
+    const strain = strainOf(level, c);
     if (level !== said.level || strain !== said.strain) {
       said = { level, strain };
       report(said);
@@ -623,8 +631,8 @@ function runScene(
     s.evap = lerp(s.evap, evapTarget(c, still ? 0.5 : s.temp), still ? 1 : 1 - Math.exp(-dt * 1.6));
     s.power = powerOf(s.load, c);
     const follow = still ? 1 : 1 - Math.exp(-dt * 3.2);
-    s.vitality = steadyGarden ? 0.95 : lerp(s.vitality, VITALITY[strain], follow);
-    s.water = steadyGarden ? 0.95 : lerp(s.water, riverOf(level / LEVELS, c), follow);
+    s.vitality = lerp(s.vitality, VITALITY[strain], follow);
+    s.water = lerp(s.water, riverOf(level / LEVELS, c), follow);
     s.pipe = lerp(s.pipe, c.source === "recycled" ? 0.3 + 0.7 * clamp(s.load * evaporates(c) * 1.6) : 0, still ? 1 : 1 - Math.exp(-dt * 3));
 
     EDGES.forEach((edge, i) => put(`--h${i + 1}`, smoothstep(edge - 0.05, edge + 0.05, s.vitality)));
@@ -729,6 +737,7 @@ function runScene(
   };
   const leave = () => {
     window.removeEventListener("resize", onResize);
+    sized?.disconnect();
     if (!page) return;
     delete page.dataset.sky;
     delete page.dataset.dark;
@@ -746,7 +755,7 @@ function runScene(
     };
   }
 
-  // The landing page's sky keeps turning while the page is open; the Pipeline's hall rests when it is out of view.
+  // The sky keeps turning while the page (or the popup) is open; a scene without a sky rests when it is out of view.
   const seen = sky ? null : new IntersectionObserver(([entry]) => (entry.isIntersecting && !document.hidden ? play() : pause()), { threshold: 0.05 });
   seen?.observe(host);
   if (sky && !document.hidden) play();
@@ -1527,38 +1536,3 @@ function Callouts({ visible }: { visible: (id: string) => boolean }) {
   );
 }
 
-// ---- The small hall for the Pipeline screen ---------------------------------------------------------------
-
-/** A small hall that hums while the agents work: illustration, never tied to the run's results. */
-export function HallLoop() {
-  const reduced = useReducedMotion();
-  const svg = useRef<SVGSVGElement>(null);
-  const host = useRef<HTMLDivElement>(null);
-  const live = useRef({ controls: { load: 0.8, cooling: "hybrid" as Cooling, source: "recycled" as Source, period: "today" as Period }, taken: true });
-  useEffect(() => {
-    if (!host.current || !svg.current) return;
-    return runScene(host.current, svg.current, live, () => undefined, reduced, { steadyGarden: true });
-  }, [reduced]);
-  // Frame the hall: the same drawing, cropped.
-  const [cx, cy] = at(ISO, HALL_C.x, HALL_C.y, 1.2);
-  return (
-    <div className="hall-loop scene" ref={host}>
-      <svg ref={svg} viewBox={`${cx - 190} ${cy - 175} 380 250`} role="img" aria-label="Illustration: a data-centre hall at work while the AI specialists review the shortlist">
-        <Defs />
-        <Plate />
-        <Pipe />
-        <Drawables trees={HALL_TREES} onHover={() => undefined} />
-        <Birds />
-      </svg>
-    </div>
-  );
-}
-
-const HALL_TREES: Tree[] = [
-  { x: 8.6, y: 12.6, ring: 1, kind: "round", size: 0.9, delay: 0 },
-  { x: 9.0, y: 15.2, ring: 1, kind: "pine", size: 0.9, delay: 0 },
-  { x: 17.6, y: 13.8, ring: 1, kind: "round", size: 1.0, delay: 0 },
-  { x: 15.6, y: 15.6, ring: 1, kind: "bush", size: 1.0, delay: 0 },
-  { x: 11.2, y: 15.8, ring: 1, kind: "round", size: 0.85, delay: 0 },
-  { x: 17.2, y: 7.0, ring: 1, kind: "pine", size: 1.0, delay: 0 },
-];

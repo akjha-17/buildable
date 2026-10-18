@@ -101,8 +101,8 @@ export function briefLine(b: Brief): string {
     b.capacity_mw != null ? `${num(b.capacity_mw)} MW` : null,
     b.anchor?.name && b.max_distance_km != null ? `within ${num(b.max_distance_km)} km of ${b.anchor.name}` : b.anchor?.name ?? null,
     b.online_year ? `online by ${b.online_year}` : null,
-    b.cooling ? COOLING[b.cooling].toLowerCase() + " cooling" : null,
-    b.water_source ? WATER_SOURCE[b.water_source].toLowerCase() : null,
+    b.cooling === "compare" ? "all three coolings compared" : b.cooling ? COOLING[b.cooling].toLowerCase() + " cooling" : null,
+    b.water_source === "compare" ? "both water sources compared" : b.water_source ? WATER_SOURCE[b.water_source].toLowerCase() : null,
   ];
   return parts.filter(Boolean).join(" · ");
 }

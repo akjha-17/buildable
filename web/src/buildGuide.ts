@@ -73,7 +73,7 @@ export const STAGE_GUIDE: Record<string, StageGuide> = {
   },
   s13: {
     check:
-      "The new version number and the documents sent to search. A pack built from the admin view stays a labelled draft until the team reviews it.",
+      "The new version number and the documents sent to search. Once published, anyone can site a data centre in this region.",
   },
 };
 

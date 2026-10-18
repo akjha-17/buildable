@@ -64,8 +64,8 @@ export function BuildNew() {
           <h1>A region data pack for another state</h1>
           <p className="muted">
             Code finds the state on the map (Google Geocoding, then its OpenStreetMap boundary) and writes its first files; the scout
-            agent proposes the sources and stops at checkpoint A for you. The build runs end to end in a Cloud Run Job, and the pack
-            stays a labelled draft until the team reviews it.
+            agent proposes the sources and stops at checkpoint A for you. The build runs end to end in a Cloud Run Job; once you
+            approve the pack at checkpoint B it is published, and anyone can site a data centre in it.
           </p>
         </div>
       </div>

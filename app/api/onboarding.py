@@ -84,7 +84,8 @@ def _remote(region: str) -> bool:
 
 
 def _summary(run: OnboardingRun) -> dict:
-    stuck = run.status == "queued" and now() - run.created_at > QUEUED_FOR
+    # Queued since it was asked for (a continued build was created long ago): a container that never came up.
+    stuck = run.status == "queued" and now() - run.updated_at > QUEUED_FOR
     return {**run.model_dump(mode="json"), "stale": is_stale(run) or stuck}
 
 
@@ -309,10 +310,14 @@ def stop_run(run_id: str, user: User = Depends(google_user), store: RunStore = D
 EDITABLE = {"recipe.yaml": "recipe", "rules.yaml": "rules", "assumptions.yaml": "assumptions"}
 
 
-def _editable(region: str, pack: Path, user: User | None) -> tuple[bool, str | None]:
+def _editable(region: str, pack: Path, user: User | None, store: RunStore) -> tuple[bool, str | None]:
     if user is None or user.anonymous:
         if not is_local_admin():
             return False, "Sign in with Google to edit"
+    # A running build holds its own copy of the pack and writes it back after each stage, which would undo an edit
+    # made meanwhile. Edits wait until it stops for a person (a checkpoint) or ends.
+    if any(r.status in ("running", "queued") and not _summary(r)["stale"] for r in store.list_runs(region)):
+        return False, "A build of this region is running and writes these files: edit them when it stops at a checkpoint"
     config = yaml.safe_load((pack / "region.yaml").read_text(encoding="utf-8")) or {}
     if config.get("status") == "published" and not is_local_admin():
         return False, "A published pack is read-only here: a new build makes the next version"
@@ -320,11 +325,12 @@ def _editable(region: str, pack: Path, user: User | None) -> tuple[bool, str | N
 
 
 @router.get("/regions/{region}/files/{name}")
-def read_file(region: str, name: str, pack: Path = Depends(pack_dir), user: User | None = Depends(reader)) -> dict:
+def read_file(region: str, name: str, pack: Path = Depends(pack_dir), user: User | None = Depends(reader),
+              store: RunStore = Depends(get_store)) -> dict:
     if name not in EDITABLE:
         raise HTTPException(404, f"Not an editable file: {name}")
     path = pack / name
-    editable, why_not = _editable(region, pack, user)
+    editable, why_not = _editable(region, pack, user, store)
     return {
         "name": name,
         "exists": path.exists(),
@@ -359,11 +365,12 @@ def _check(name: str, text: str) -> None:
 
 
 @router.put("/regions/{region}/files/{name}")
-def save_file(region: str, name: str, body: FileBody, user: User = Depends(google_user), pack: Path = Depends(pack_dir)) -> dict:
+def save_file(region: str, name: str, body: FileBody, user: User = Depends(google_user), pack: Path = Depends(pack_dir),
+              store: RunStore = Depends(get_store)) -> dict:
     """Save an edit. Any sign-off on the file no longer counts: the approval is of the file as it was."""
     if name not in EDITABLE:
         raise HTTPException(404, f"Not an editable file: {name}")
-    editable, why_not = _editable(region, pack, user)
+    editable, why_not = _editable(region, pack, user, store)
     if not editable:
         raise HTTPException(403, why_not)
     path = pack / name
@@ -476,6 +483,9 @@ def start_run(body: StartBody, user: User = Depends(google_user), store: RunStor
         if existing is None or existing.region != body.region:
             raise HTTPException(404, f"Unknown build: {body.resume}")
         run_id, command_args = existing.id, ["--resume", existing.id]
+        resumed_from = (existing.status, existing.waiting_for)
+        # Queued at once: until the job's container comes up a second press would start a second copy.
+        store.update_run(run_id, status="queued", waiting_for=None, stop_requested=False, finished_at=None)
     else:
         try:
             consume(docs, user.uid, "region_builds")  # continuing a build is not a new one
@@ -487,13 +497,18 @@ def start_run(body: StartBody, user: User = Depends(google_user), store: RunStor
                                        started_by_name=user.name or user.email, stage_keys=[s.key for s in STAGES]))
     command_args += ["--force"] * body.force + ["--refresh-osm"] * body.refresh_osm
 
-    if job_name():
-        execution = _launch_cloud(body.region, command_args)
-        if execution:
-            store.update_run(run_id, execution=execution, where="Cloud Run Job")
-    else:
-        _launch_local(body.region, run_id, command_args, store)
-        execution = "this machine"
+    try:
+        if job_name():
+            execution = _launch_cloud(body.region, command_args)
+            if execution:
+                store.update_run(run_id, execution=execution, where="Cloud Run Job")
+        else:
+            _launch_local(body.region, run_id, command_args, store)
+            execution = "this machine"
+    except Exception:
+        if body.resume:  # nothing started: the build stays where it was
+            store.update_run(run_id, status=resumed_from[0], waiting_for=resumed_from[1])
+        raise
     if body.request_id:
         docs.update("region_requests", body.request_id, {"status": "building", "build_run_id": run_id, "region": body.region})
     return {"run_id": run_id, "where": "Cloud Run Job" if job_name() else "this machine", "execution": execution}

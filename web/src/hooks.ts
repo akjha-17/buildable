@@ -67,7 +67,14 @@ export function useSites(run: SitingRun | null) {
   const [sites, setSites] = useState<Site[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const key = run
-    ? [run.id, run.status, run.review_progress?.done ?? 0, run.review_progress?.failed ?? 0, run.stages.find((s) => s.key === "decision")?.result ?? ""].join("|")
+    ? [
+        run.id,
+        run.status,
+        run.review_progress?.queued ?? 0, // a site starting its review: "Being reviewed now…" in the workspace
+        run.review_progress?.done ?? 0,
+        run.review_progress?.failed ?? 0,
+        run.stages.find((s) => s.key === "decision")?.result ?? "",
+      ].join("|")
     : "";
 
   useEffect(() => {

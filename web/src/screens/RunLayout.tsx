@@ -71,7 +71,11 @@ export function RunLayout() {
           )}
         </nav>
         <div className="run-brief">
-          {run?.is_sample && <span className="badge badge-sample">Sample run · read-only</span>}
+          {run?.is_sample ? (
+            <span className="badge badge-sample">Sample run · read-only</span>
+          ) : (
+            run?.read_only && <span className="badge badge-readonly">Someone else's run · read-only</span>
+          )}
           <span className="runbar-line">{run ? briefLine(run.brief) : "Loading the run…"}</span>
         </div>
       </div>

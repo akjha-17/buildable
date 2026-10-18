@@ -832,15 +832,10 @@
 
 /* ---- The Pipeline's small hall ---- */
 
-.hall-loop {
-  display: block;
-}
+/* ---- The Pipeline's popup: the same scene, its sky inside the box instead of across the page ---- */
 
-.hall-loop svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 8px;
+.sky-box .page-sky {
+  position: absolute;
 }
 
 @media (prefers-reduced-motion: reduce) {

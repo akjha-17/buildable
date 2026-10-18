@@ -719,7 +719,7 @@ counts:
 
 ## K. Motion (17 Oct)
 
-### D48 · The Equilibrium scene on the landing page, and a small hall on Pipeline
+### D48 · The Equilibrium scene on the landing page, and in a popup on Pipeline
 
 - **What.** An interactive isometric scene: a data-centre hall in a garden and
   forest that greys out while the data centre runs under load and turns green again
@@ -727,7 +727,7 @@ counts:
   infrastructure and the nature around it, and between hyperscale companies and the
   communities they build for (and sometimes extract from). It runs in full on the
   landing page, and as a small looping hall on Pipeline while the agents work, never
-  tied to the run's results. Besides it, what moves is the camera flight, the 2050
+  tied to the run's results (replaced on 18 Oct by a popup of the full scene: see below). Besides it, what moves is the camera flight, the 2050
   columns, the funnel counts ticking down and the auditor's correction; the analysis
   screens otherwise stay calm. Decided by the team on 17 Oct.
 - **Changed 17 Oct (team's request, product design).** The scene is hand-built and sits
@@ -758,6 +758,10 @@ counts:
     sections. Siting ends with "Sample siting run" and "Site a new data centre"; region
     data packs with "Sample region data pack build" (Maharashtra's) and "Build a region
     data pack", both in the admin view behind Google sign-in.
+- **Changed 18 Oct (team's request).** On Pipeline the small hall becomes a "Try it out
+  while you wait" button: it opens the landing page's scene in full, with the same
+  behaviour (the slider stepping on its own, every control), in a centred popup closed
+  with X and fresh each time. Its sky and night stay inside the popup.
 - **Why.** The team wants "really cool animations … (perhaps maybe interactive)" so
   the app looks striking, and a scene that carries the product's purpose.
 - **Changes.** project.md §6: the motion budget (one signature moment plus the
@@ -766,6 +770,10 @@ counts:
   plan.
 
 ---
+
+**Changed 18 Oct (team's request): D43 and D44, packs built from the admin view.** Once
+checkpoint B is signed and stage 13 publishes it, such a pack is `published` like any other and
+siting uses it with no draft label; the brief picks the published pack that holds the place.
 
 ## Open questions (still to settle)
 

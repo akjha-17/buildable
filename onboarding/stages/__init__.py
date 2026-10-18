@@ -125,7 +125,7 @@ STAGES: list[Stage] = [
     Stage(
         "s13", "13", "Publish", "code",
         "Approved documents go to the search indexes, the pack is marked published and its version "
-        "goes up by one (a pack built from the admin view stays a draft, labelled with who approved it).",
+        "goes up by one, labelled with who approved it.",
         run=s13_publish.run,
         fingerprint=s13_publish.fingerprint,
     ),

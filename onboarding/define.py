@@ -97,7 +97,7 @@ def define(state: str, country: str, requested_by: str, root: Path, request_id: 
         "country_name": place.get("country_name") or country,
         "status": "draft",
         "version": 0,
-        "origin": "admin_view",  # started from the admin view (D34, D35); stays a draft (D43)
+        "origin": "admin_view",  # started from the admin view; published at stage 13 like any pack
         "requested_by": requested_by,
         "request_id": request_id,
         "defined_on": stamp,
@@ -108,7 +108,7 @@ def define(state: str, country: str, requested_by: str, root: Path, request_id: 
     }
     (folder / "region.yaml").write_text(
         f"# Region pack for {region['label']}: defined by code from \"{state}, {country}\" on {stamp[:10]}.\n"
-        "# Built from the admin view, it stays a labelled draft until the team reviews it.\n" + yaml.safe_dump(region, sort_keys=False, allow_unicode=True),
+        "# Built from the admin view; publishing (stage 13) makes it a published pack anyone can site in.\n" + yaml.safe_dump(region, sort_keys=False, allow_unicode=True),
         encoding="utf-8")
 
     recipe = {

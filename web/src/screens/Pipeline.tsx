@@ -1,6 +1,7 @@
 import { Count } from "../components/Count";
 import { AnimatePresence, motion } from "motion/react";
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { api, errorText, type SitingEvent, type SitingRun, type Site } from "../api";
 import { Check, Spinner, VerdictChip, WorkTag } from "../components/bits";
@@ -11,7 +12,8 @@ import { useAsync, useNow, useReducedMotion } from "../hooks";
 import { num } from "../words";
 import { useRun } from "./RunLayout";
 
-const HallLoop = lazy(() => import("../scene/Equilibrium").then((m) => ({ default: m.HallLoop })));
+// The landing page's scene, loaded only when someone opens it here.
+const EquilibriumScene = lazy(() => import("../scene/Equilibrium").then((m) => ({ default: m.EquilibriumScene })));
 
 // The agents, in plain words (story.md "Say it plainly").
 export const AGENT_WORDS: Record<string, string> = {
@@ -77,7 +79,7 @@ export function Pipeline() {
 
       <Funnel run={run} />
 
-      <TraceGrid events={events} sites={sites} runId={run.id} owner={!run.is_sample} selected={site} onSite={pickSite} />
+      <TraceGrid events={events} sites={sites} runId={run.id} owner={!(run.read_only ?? run.is_sample)} selected={site} onSite={pickSite} />
 
       <div className="pipe-columns">
         <section className="panel feed" aria-label="Activity" ref={log}>
@@ -157,21 +159,19 @@ export function Pipeline() {
         </section>
 
         <aside className="pipe-side">
-          {reviewing && (
-            <div className="panel hall-panel">
-              <Suspense fallback={null}>
-                <HallLoop />
-              </Suspense>
-              <p className="fineprint">Illustration, not data: the hall hums while the agents work.</p>
-            </div>
-          )}
-          <Totals run={run} now={now} />
-          <Progress run={run} />
-          {!reviewing && (
+          {/* The workspace opens as soon as code has screened the parcels; its list fills in as each site's review ends. */}
+          {run.status === "screening" ? (
+            <button type="button" className="button primary big block" disabled>
+              <Spinner /> The workspace opens once the parcels are screened
+            </button>
+          ) : (
             <Link className="button primary big block" to="../workspace">
               Open the workspace →
             </Link>
           )}
+          {reviewing && <WhileYouWait />}
+          <Totals run={run} now={now} />
+          <Progress run={run} />
         </aside>
       </div>
 
@@ -506,5 +506,56 @@ function TraceGrid(props: { events: SitingEvent[]; sites: Site[] | null; runId: 
         </tbody>
       </table>
     </section>
+  );
+}
+
+/** While the agents work: the landing page's scene, in a popup that opens fresh each time. Illustration, not data. */
+function WhileYouWait() {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  return (
+    <div className="panel wait-panel">
+      <p className="small">The AI specialists take a few minutes per site.</p>
+      <button type="button" className="button soft big block" onClick={() => setOpen(true)}>
+        Try it out while you wait
+      </button>
+      <p className="fineprint">A data centre in a garden: see how load, cooling and water tip the balance. Illustration, not data.</p>
+      {open && <ScenePopup onClose={close} />}
+    </div>
+  );
+}
+
+function ScenePopup({ onClose }: { onClose: () => void }) {
+  // The scene's sky, night and colours stay inside this box, so the run's page behind it never changes.
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    document.addEventListener("keydown", key);
+    closeButton.current?.focus();
+    const scroll = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.body.style.overflow = scroll;
+    };
+  }, [onClose]);
+
+  return createPortal(
+    <div className="viewer-backdrop scene-popup-backdrop" onClick={onClose}>
+      <div className="scene-popup sky-box" ref={setBox} role="dialog" aria-modal="true" aria-label="See what happens: an illustration" onClick={(e) => e.stopPropagation()}>
+        <button ref={closeButton} type="button" className="scene-popup-x" aria-label="Close" onClick={onClose}>
+          ×
+        </button>
+        <div className="scene-popup-body">
+          {box && (
+            <Suspense fallback={<div className="scene-wait" aria-hidden="true" />}>
+              <EquilibriumScene box={box} />
+            </Suspense>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }

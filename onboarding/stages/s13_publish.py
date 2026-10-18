@@ -2,10 +2,9 @@
 
 - The documents a person approved at checkpoint B are loaded into the region's
   Vertex AI Search index (onboarding/corpus.py); nothing unapproved goes in.
-- A pack in git (Maharashtra) becomes `published` and its version goes up by one:
-  the siting app runs briefs against published packs.
-- A judge-built pack (D43) stays `draft`, labelled "approved by <judge>, not
-  reviewed by the team"; a siting run may still use it, labelled draft (D44).
+- The pack becomes `published` and its version goes up by one, whether it lives in
+  git (Maharashtra) or was built from the admin view: the siting app runs briefs
+  against published packs, and the person who signed checkpoint B published it.
 """
 
 import hashlib
@@ -43,16 +42,12 @@ def run(ctx: StageContext) -> StageResult:
     text = path.read_text(encoding="utf-8")
     config = yaml.safe_load(text)
     version = int(config.get("version") or 0) + 1
-    judge_built = config.get("origin") == "admin_view"
     stamp = now().replace(microsecond=0).isoformat()
     text = re.sub(r"(?m)^version:.*$", f"version: {version}", text)
-    if judge_built:
-        text = re.sub(r"(?m)^approved_by:.*\n?", "", text).rstrip() + f"\napproved_by: {approval.by}\napproved_on: '{stamp}'\n"
-        standing = f"stays draft, approved by {approval.by}, not reviewed by the team"
-    else:
-        text = re.sub(r"(?m)^status:.*$", "status: published", text)
-        text = re.sub(r"(?m)^published_(on|by):.*\n?", "", text).rstrip() + f"\npublished_on: '{stamp}'\npublished_by: {approval.by}\n"
-        standing = f"published as version {version}"
+    text = re.sub(r"(?m)^status:.*$", "status: published", text)
+    text = re.sub(r"(?m)^(published_(on|by)|approved_(on|by)):.*\n?", "", text).rstrip()
+    text += f"\npublished_on: '{stamp}'\npublished_by: {approval.by}\n"
+    standing = f"published as version {version}"
     path.write_text(text, encoding="utf-8")
 
     # The report is written again in full: checkpoint B and the approved documents came after stage 12 wrote it.

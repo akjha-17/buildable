@@ -6,7 +6,7 @@ import { VerdictChip, WorkTag } from "../components/bits";
 import { Markdown } from "../components/Markdown";
 import { Radar, tradeoffSet } from "../components/Radar";
 import { Splitter } from "../components/Splitter";
-import { loadPicks, savePicks } from "../picks";
+import { loadDraft, loadPicks, saveDraft, savePicks } from "../picks";
 import { num, stressPercent, stressWords, VERDICT } from "../words";
 import { useRun } from "./RunLayout";
 
@@ -311,10 +311,9 @@ export function Decide() {
               <h2>Siting memos</h2>
               {memos.map((site) => (
                 <article key={site.id} id={`memo-${site.id}`} className="memo panel">
-                  <Markdown text={site.memo!.markdown} />
-                  <a className="button" download={`siting-memo-${site.id}.md`} href={`data:text/markdown;charset=utf-8,${encodeURIComponent(site.memo!.markdown)}`}>
-                    Download the memo
-                  </a>
+                  <div id={`memo-body-${site.id}`}>
+                    <Markdown text={site.memo!.markdown} />
+                  </div>
                 </article>
               ))}
             </section>
@@ -328,14 +327,15 @@ export function Decide() {
                 <WorkTag kind="person" /> Your decision
               </h2>
               <p className="small muted">Recorded beside the AI's verdict, never over it.</p>
-              {run.is_sample && (
+              {(run.read_only ?? run.is_sample) && (
                 <p className="small">
-                  The sample run is read-only. <Link to="/brief">Start your own run</Link> to decide.
+                  {run.is_sample ? "The sample run" : "This run is someone else's: it"} is read-only. <Link to="/brief">Start your own run</Link> to
+                  decide.
                 </p>
               )}
             </div>
             {chosen.length ? (
-              chosen.map((site, i) => <DecisionCell key={site.id} slot={i} runId={run.id} site={site} readOnly={run.is_sample} onSaved={replace} />)
+              chosen.map((site, i) => <DecisionCell key={site.id} slot={i} runId={run.id} site={site} readOnly={run.read_only ?? run.is_sample} onSaved={replace} />)
             ) : (
               <p className="dock-cell muted">Add a reviewed site to compare and decide.</p>
             )}
@@ -512,8 +512,14 @@ function fmt(value: unknown): string {
 
 /** One site's decision, in the docked row, under that site's column. */
 function DecisionCell({ slot, runId, site, readOnly, onSaved }: { slot: number; runId: string; site: Site; readOnly: boolean; onSaved: (site: Site) => void }) {
-  const [choice, setChoice] = useState<Verdict | null>(site.decision?.decision ?? null);
-  const [reason, setReason] = useState(site.decision?.reason ?? "");
+  // What is being written survives a visit to the workspace: a draft per site, until it is recorded.
+  const [choice, setChoice] = useState<Verdict | null>(() => loadDraft(runId, site.id)?.choice ?? site.decision?.decision ?? null);
+  const [reason, setReason] = useState(() => loadDraft(runId, site.id)?.reason ?? site.decision?.reason ?? "");
+  useEffect(() => {
+    if (readOnly) return;
+    const same = choice === (site.decision?.decision ?? null) && reason === (site.decision?.reason ?? "");
+    saveDraft(runId, site.id, same ? null : { choice, reason });
+  }, [runId, site.id, site.decision, choice, reason, readOnly]);
   const [busy, setBusy] = useState<"save" | "memo" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const differs = choice !== null && site.verdict !== null && choice !== site.verdict;
@@ -580,17 +586,67 @@ function DecisionCell({ slot, runId, site, readOnly, onSaved }: { slot: number; 
           {saved.differs_from_ai ? ` (AI said ${saved.ai_verdict ? VERDICT[saved.ai_verdict] : "–"})` : ""}.
         </p>
       )}
-      {saved && saved.decision !== "do_not_advance" && !readOnly && (
-        <button
-          type="button"
-          className="button small-btn"
-          onClick={() => (site.memo ? document.getElementById(`memo-${site.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }) : writeMemo())}
-          disabled={busy !== null}
-        >
-          {busy === "memo" ? "Writing the memo with Gemini Pro…" : site.memo ? "Read the memo ↑" : "Write the siting memo"}
-        </button>
+      {site.memo ? (
+        <div className="memo-actions">
+          <button
+            type="button"
+            className="button small-btn soft"
+            onClick={() => document.getElementById(`memo-${site.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          >
+            Read the memo ↑
+          </button>
+          <a
+            className="button small-btn soft"
+            download={`siting-memo-${site.id}.md`}
+            href={`data:text/markdown;charset=utf-8,${encodeURIComponent(site.memo.markdown)}`}
+          >
+            Download MD
+          </a>
+          <button type="button" className="button small-btn soft" onClick={() => printMemo(site)} title="Opens the print dialog: choose Save as PDF">
+            Download PDF
+          </button>
+        </div>
+      ) : (
+        saved &&
+        saved.decision !== "do_not_advance" &&
+        !readOnly && (
+          <button type="button" className="button small-btn soft" onClick={writeMemo} disabled={busy !== null}>
+            {busy === "memo" ? "Writing the memo with Gemini Pro…" : "Write the siting memo"}
+          </button>
+        )
       )}
       {error && <div className="callout callout-bad">{error}</div>}
     </div>
   );
+}
+
+// The memo alone on a page, for the browser's print dialog ("Save as PDF"): no PDF library needed.
+const PRINT_CSS = `
+  @page { margin: 18mm 16mm; }
+  body { font: 11pt/1.5 Georgia, "Times New Roman", serif; color: #1d1d1b; max-width: 720px; margin: 0 auto; }
+  h1, h2, h3, h4 { font-family: system-ui, "Segoe UI", sans-serif; line-height: 1.25; margin: 1.2em 0 0.4em; break-after: avoid; }
+  h1 { font-size: 18pt; } h2 { font-size: 14pt; } h3 { font-size: 12pt; }
+  table { border-collapse: collapse; width: 100%; margin: 0.6em 0; font-size: 10pt; }
+  th, td { border: 1px solid #c9c4b8; padding: 4px 6px; text-align: left; vertical-align: top; }
+  a { color: #0e5e52; }
+  li { margin: 0.15em 0; }
+  .foot { margin-top: 2em; font: 9pt system-ui, sans-serif; color: #6b675e; border-top: 1px solid #c9c4b8; padding-top: 6px; }
+`;
+
+function printMemo(site: Site) {
+  const body = document.getElementById(`memo-body-${site.id}`)?.innerHTML;
+  if (!body) return;
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><title>siting-memo-${site.id}</title><style>${PRINT_CSS}</style></head><body>${body}<p class="foot">Buildable · siting memo for ${site.id} · screening, not certification</p></body></html>`;
+  frame.onload = () => {
+    const win = frame.contentWindow;
+    if (!win) return frame.remove();
+    win.addEventListener("afterprint", () => frame.remove());
+    win.focus();
+    win.print();
+    window.setTimeout(() => frame.remove(), 120_000);
+  };
+  document.body.appendChild(frame);
 }

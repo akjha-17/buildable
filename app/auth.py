@@ -25,7 +25,8 @@ class User:
     anonymous: bool = False  # signed in without an account (the user flow, D47)
 
 
-LOCAL = User(uid="local", name="You (this machine)")
+# SITING_LOCAL_ADMIN_NAME names the developer, so builds and approvals started here record a person.
+LOCAL = User(uid="local", name=os.environ.get("SITING_LOCAL_ADMIN_NAME") or "You (this machine)")
 
 
 @lru_cache

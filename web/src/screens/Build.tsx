@@ -24,6 +24,9 @@ export function Build() {
   const [region, setRegion] = useState<string | null>(() => params.get("region"));
   const [picked, setPicked] = useState<string | null>(null); // a stage the person clicked: it filters the activity
   const [busy, setBusy] = useState(false);
+  // After Continue: the job takes a little while to come up. Until the build is seen to move, nothing can be pressed
+  // again (a second press would start a second copy).
+  const [continuing, setContinuing] = useState<string | null>(null); // the status the build had when Continue was pressed
   const [actionError, setActionError] = useState<string | null>(null);
 
   // No region asked for: the sample build's region, else Maharashtra, else the first one.
@@ -74,14 +77,25 @@ export function Build() {
   };
   const start = (resume?: string) =>
     act(async () => {
-      const { run_id } = await api.start(region!, resume);
-      setPicked(null);
-      navigate(`/build/packs/${run_id}`);
+      if (resume && run) setContinuing(run.status);
+      try {
+        const { run_id } = await api.start(region!, resume);
+        setPicked(null);
+        navigate(`/build/packs/${run_id}`);
+      } catch (failure) {
+        setContinuing(null);
+        throw failure;
+      }
     });
   const stop = () => {
     if (!run || !window.confirm(`Stop this build of ${pack?.label ?? run.region}? It can be continued later from the stage it stopped at.`)) return;
     act(() => api.stopRun(run.id));
   };
+
+  // The build moved on (queued, running, or ended): the buttons come back as they apply.
+  useEffect(() => {
+    if (continuing && run && run.status !== continuing) setContinuing(null);
+  }, [continuing, run?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!region) return <main className="page" />;
 
@@ -143,8 +157,8 @@ export function Build() {
               </button>
             )}
             {canContinue && (
-              <button type="button" className="button" disabled={busy || anotherRunning} onClick={() => start(run!.id)}>
-                Continue this build
+              <button type="button" className="button" disabled={busy || Boolean(continuing) || anotherRunning} onClick={() => start(run!.id)}>
+                {continuing ? "Starting the job…" : "Continue this build"}
               </button>
             )}
             {inRepo ? (
@@ -181,7 +195,7 @@ export function Build() {
             run={run}
             region={region}
             canAct={canAct}
-            busy={busy}
+            busy={busy || Boolean(continuing)}
             waitingAt={waitingAt}
             onShowStage={setPicked}
             onContinue={() => run && start(run.id)}
@@ -277,6 +291,14 @@ function Counter({ name, value, tone }: { name: string; value: string; tone?: "y
 
 /** One line saying where the build stands and what, if anything, it needs. */
 function Banner({ run, stages, onShow }: { run: Run; stages: Stage[]; onShow: (key: string) => void }) {
+  if (run.status === "queued") {
+    return (
+      <div className="callout">
+        <strong>Starting.</strong> Cloud Run is bringing the job up, which usually takes under a minute; the stages carry on from
+        where the build stopped.
+      </div>
+    );
+  }
   if (run.stop_requested && run.status === "running") {
     return (
       <div className="callout callout-warn">
