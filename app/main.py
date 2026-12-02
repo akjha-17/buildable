@@ -1,3 +1,6 @@
+import os
+import threading
+
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -7,6 +10,11 @@ from app.regions import DEFAULT_REGION, load_region
 from app.screening.ee_client import point_check
 
 app = FastAPI(title="Buildable API: siting under constraints")
+
+if os.environ.get("K_SERVICE"):  # on Cloud Run: a new instance's first call to Model Armor is slow, so make it off the request path
+    from app.security.model_armor import keep_warm
+
+    threading.Thread(target=keep_warm, daemon=True, name="model-armor-warm").start()
 
 # The front end is served from Firebase Hosting; allow it to call this API.
 app.add_middleware(

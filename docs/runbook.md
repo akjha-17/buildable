@@ -186,6 +186,40 @@ gcloud run jobs add-iam-policy-binding onboard --project $P --region $R --member
 - `SITING_REQUIRE_SIGNIN=1` puts the Build screen's reads behind Google sign-in (D36);
   the sample run stays public (D21).
 
+### 4c. Model Armor (22 Nov 2026, D49)
+
+Model Armor screens text before a model reads it and before a person sees a model's
+reply. Its templates (saved sets of filters) live in `asia-south1`, next to Cloud Run.
+```bash
+gcloud services enable modelarmor.googleapis.com --project $P
+python -m scripts.setup_model_armor          # creates or updates the templates; safe to run again
+for who in $API $JOB; do
+  gcloud projects add-iam-policy-binding $P --member=$who --role=roles/modelarmor.user --condition=None -q >/dev/null; done
+```
+- `MODEL_ARMOR=off` skips screening (the tests set it). A check that fails or takes over
+  `MODEL_ARMOR_WAIT_S` (4) seconds lets the text through, logged; `MODEL_ARMOR_FAIL_CLOSED=1`
+  blocks instead.
+- Model Armor's own screening log is **off** (`log_sanitize_operations=False`): its
+  entries keep the screened text (`sanitizationInput.text`), so a password someone pasted
+  would land in Cloud Logging. The API logs which filters matched, never the text:
+  `gcloud logging read 'textPayload:"withheld"' --project $P --limit 5`. Changes to a
+  template are logged (`log_template_operations`).
+- **Deployed 2 Dec 2026** as `siting-api-00021-fet`, built on the previous live image
+  (`siting-api@sha256:3c5325347a0b…`) plus `app/` and `google-cloud-modelarmor==0.7.5`, so no
+  other library changed. Tested first with no traffic (`--no-traffic --tag armor`). The
+  `onboard` job still runs the previous image.
+- **Traffic is pinned to that revision:** a later `gcloud run deploy` serves nobody until
+  `gcloud run services update-traffic` moves traffic to it.
+- **Fallbacks** (the API and page work in any old/new combination):
+  ```bash
+  # API: back to the 18 Oct version
+  gcloud run services update-traffic siting-api --region $R --project $P --to-revisions siting-api-00020-pzk=100
+  # API: forward again
+  gcloud run services update-traffic siting-api --region $R --project $P --to-revisions siting-api-00021-fet=100
+  # Page: back to the 18 Oct page (channel `backup` expires 1 Jan 2027)
+  firebase hosting:clone $P:backup $P:live --project $P
+  ```
+
 ---
 
 ## 5. Web page on Firebase Hosting

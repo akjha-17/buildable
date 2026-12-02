@@ -37,6 +37,7 @@ const QUICK: Record<string, string[]> = {
 interface Message {
   role: "user" | "assistant";
   text: string;
+  withheld?: boolean; // Model Armor flagged this turn: the model never read it, or its reply was withheld (D49)
 }
 
 export function BriefScreen() {
@@ -98,7 +99,12 @@ export function BriefScreen() {
       setTurn(answer);
       setBrief(answer.brief);
       setSources(answer.field_sources);
-      setMessages((have) => [...have, { role: "assistant", text: answer.assistant_message }]);
+      const withheld = answer.screening?.blocked ?? false;
+      setMessages((have) => [
+        // The person still sees their own words; the server keeps only a placeholder for a flagged message.
+        ...have.map((m, i) => (withheld && i === have.length - 1 ? { ...m, withheld } : m)),
+        { role: "assistant", text: answer.assistant_message, withheld },
+      ]);
       if (!runId) {
         setRunId(answer.run_id);
         navigate(`/brief/${answer.run_id}`, { replace: true });
@@ -175,12 +181,16 @@ export function BriefScreen() {
             {messages.map((message, i) => (
               <motion.div
                 key={i}
-                className={`bubble bubble-${message.role}`}
+                className={`bubble bubble-${message.role}${message.withheld ? " bubble-withheld" : ""}`}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
               >
-                {message.role === "assistant" && <span className="tag tag-ai">AI</span>}
+                {message.role === "assistant" && (
+                  <span className="bubble-tags">
+                    {message.withheld ? <span className="tag tag-guard">Model Armor</span> : <span className="tag tag-ai">AI</span>}
+                  </span>
+                )}
                 <p>{message.text}</p>
               </motion.div>
             ))}
@@ -194,6 +204,12 @@ export function BriefScreen() {
                 <i />
               </span>
             </div>
+          )}
+          {/* Said only of checks that ran: a check that can't answer is skipped, so it never holds up the chat (D49). */}
+          {turn?.screening && !sending && !turn.screening.prompt.skipped && !turn.screening.prompt.error && (
+            <p className="muted small">
+              Model Armor screened your message{turn.screening.response && !turn.screening.response.error ? " and the reply" : ""}.
+            </p>
           )}
           {brief && missing.length > 0 && !sending && (
             <div className="quick">

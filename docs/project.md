@@ -2,7 +2,10 @@
 
 > Working context file for humans and coding agents. Keep it current; it is the
 > single source of truth for what we are building and why.
-> **Last updated:** 2026-10-17 · **Status:** the back end is built. **Region builds:**
+> **Last updated:** 2026-12-02 · **Finals (D49):** Model Armor screens the brief chat, live
+> since 2 Dec. Security evals, OCR with Pydantic and VPC Service Controls are not being done
+> for the finals.
+> **Status:** the back end is built. **Region builds:**
 > every stage of the plan has code, both build-time agents included (the scout and
 > the document collector), checkpoints A and B, publish; a new region can be defined
 > from a state and a country (D35) and built in a Cloud Run Job. **Maharashtra's pack:**
@@ -18,8 +21,8 @@
 > the Equilibrium scene (D48), Brief, Pipeline, Workspace with the dossier, Decide, and the
 > admin view behind Google sign-in (D47). **Not done, after the front end (17 Oct):** consults (D25), the four
 > evaluations (D29), the MCP geo server, "Ask about this run" (D18). OCR of scanned PDFs: not
-> needed at this point (17 Oct). Architecture:
-> `architecture.md`; decisions D1–D48 in `decisions.md`; the pack's data
+> needed at this point (17 Oct; planned 22 Nov, dropped for the finals 2 Dec, D49). Architecture:
+> `architecture.md`; decisions D1–D49 in `decisions.md`; the pack's data
 > path in `pack-build.md`; every agent in `agents.md`
 >
 > **Hackathon scope (13 Oct, D34–D39).** Six decisions hold for the demo only and
@@ -1162,6 +1165,22 @@ executes onboarding.
   (`2026-10-16-f28a`), not Johor's. Viewing the sample run keeps "Sample run" lit in the top bar.
   Firestore keeps two siting runs: the sample (`20261018-149fd4`) and the team's completed Johor
   run (`20261018-5bdf8c`); the rest were deleted.
+- **2026-11-22 (reviewer's request, for the finals)** — A dedicated security layer for the AI
+  (D49 in `decisions.md` §L). For the finals (top 50, Singapore: a 10-minute presentation and
+  5 minutes of questions) the reviewer asked for LLM security, guardrails, evals, and OCR
+  standardisation using Pydantic with an accuracy metric; for security, VPC Service Controls
+  and Model Armor. The team decided: all of it is built before the presentation, one phase at
+  a time; VPC Service Controls in dry-run mode first, then enforced, with a command to undo it;
+  when Model Armor flags something, a live input (a brief chat message, a live-check item) is
+  blocked and logged, and a document found during a region build is kept as a draft, marked
+  flagged, for a person to decide at checkpoint B. Overturns the 17 Oct "OCR of scanned PDFs:
+  not needed" and architecture.md's "No VPC, no private networking".
+- **2026-12-02 (team, for the finals)** — Of D49's phases only S1 is done: Model Armor on the
+  brief chat, live on the public link. Security evals, OCR with Pydantic and VPC Service
+  Controls are not being done for the finals. Nothing in the live demo may break, so
+  everything deployed has a fallback: a Model Armor check that fails lets the message
+  through, and the previous API version and page can be restored (runbook §4c). Overturns
+  the 22 Nov "all of it is built before the presentation".
 
 ---
 

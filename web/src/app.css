@@ -1161,8 +1161,23 @@
   gap: 4px;
 }
 
-.bubble-assistant .tag {
+.bubble-assistant .tag,
+.bubble-assistant .bubble-tags {
   justify-self: start;
+}
+
+/* A turn Model Armor flagged: the person's own words struck through, the answer edged in amber (D49) */
+.bubble-user.bubble-withheld {
+  background: var(--panel);
+  color: var(--ink-2);
+  border: 1px dashed var(--amber);
+  text-decoration: line-through;
+  text-decoration-color: var(--amber);
+}
+
+.bubble-assistant.bubble-withheld {
+  border-color: var(--amber);
+  border-left: 3px solid var(--amber);
 }
 
 .typing .dots {

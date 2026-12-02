@@ -3,7 +3,8 @@
 > Decisions taken after the build plan was written, with the reason for each and
 > what it changes. Newest first within each group. When code or another doc
 > disagrees with this file, this file wins until someone updates it.
-> **Last updated:** 2026-10-15 (D40: forest land is a flag; D41: WDPA eco-sensitive areas are flags; the admin view lists region requests: D5, Q15) ·
+> **Last updated:** 2026-12-02 (D49, section L: Model Armor on the brief chat is live; evals, OCR and VPC Service Controls are not being done for the finals) ·
+> 2026-10-15 (D40: forest land is a flag; D41: WDPA eco-sensitive areas are flags; the admin view lists region requests: D5, Q15) ·
 > 2026-10-13 · **D34–D39 (13 Oct, section G) are hackathon-scope
 > decisions and take precedence over everything earlier where they conflict.**
 > D30–D33 (11 Oct) come from building the first
@@ -774,6 +775,67 @@ counts:
 **Changed 18 Oct (team's request): D43 and D44, packs built from the admin view.** Once
 checkpoint B is signed and stage 13 publishes it, such a pack is `published` like any other and
 siting uses it with no draft label; the brief picks the published pack that holds the place.
+
+---
+
+## L. Security for AI (22 Nov, for the finals)
+
+### D49 · A dedicated security layer for the AI: Model Armor, VPC Service Controls, security evals, OCR standardised with Pydantic
+
+- **What.** For the finals (top 50, presented in Singapore), the reviewer asked for
+  dedicated security for the AI: LLM security, guardrails, evals, and OCR
+  standardisation using Pydantic with an accuracy metric; for security, VPC Service
+  Controls and Model Armor. The team decided on 22 Nov:
+  - All of it is built before the finals presentation, one phase at a time.
+    (**Overturned 2 Dec**, below.)
+  - **VPC Service Controls:** a perimeter in dry-run mode first (violations are logged,
+    nothing is blocked), then enforced once the log is clean, with a command to undo it.
+  - **Model Armor, when it flags something:** a live input (a brief chat message, an
+    item from the live check) is blocked and logged. A document found during a region
+    build is kept as a draft, marked flagged, and a person decides at checkpoint B.
+- **Changed 2 Dec (team).** For the finals, only S1 of the plan below is done: Model Armor
+  on the brief chat. S3 (security evals), S4 (OCR with Pydantic) and S5 (VPC Service
+  Controls) are not being done. Everything deployed has a fallback.
+- **Built and live, 2 Dec: S1.** Model Armor screens each brief message before the model
+  reads it and each reply before it is shown; a flagged one is withheld and the brief
+  stays as it was (`app/security/model_armor.py`, `app/api/brief.py`). A check that fails
+  or takes over 4 s lets the text through, logged, with the code's own checks still in
+  place. Steps and fallbacks: runbook §4c. Measured: 37 ordinary messages, none flagged;
+  a short planted "SYSTEM NOTICE" instruction was **not** flagged, so it is one layer, not
+  a guarantee. **S2 (Model Armor inside the agents, the live check and region-build
+  documents) is not built.**
+- **Why.** The reviewer's request. Until 22 Nov the AI's guardrails were code checks and
+  human checkpoints that nothing measured; there was no Model Armor, no perimeter, no
+  OCR, and none of the evaluations (D29) was built.
+- **Changes.** architecture.md §11 ("No VPC, no private networking") and §16 (VPC listed
+  as not used); the 17 Oct "OCR of scanned PDFs: not needed at this point" (project.md,
+  architecture.md §5).
+- **Found 22 Nov, corrected 2 Dec.**
+  - **Gemini endpoint (tested 2 Dec):** `gemini-3.8-flash` and `gemini-3.1-pro-preview`
+    answer on `global` and return 404 on `asia-south1` and `asia-southeast1`. Vertex AI's
+    own Model Armor setting must be routed to a location that has both the model and Model
+    Armor; its page does not list `global`, nor say whether it works (**UNVERIFIED**). The
+    22 Nov entry said it "needs a regional endpoint", which was stronger than the page.
+  - **VPC Service Controls:** the project sits under an organization; creating a perimeter
+    is untested. Google's Cloud Run page says full protection needs internal-only ingress
+    and all egress through a VPC, and that ingress `all` disables enforcement.
+    `siting-api` runs with ingress `all`, because Firebase Hosting calls it publicly. The
+    22 Nov reading ("the browser never calls Firestore directly", so a perimeter is
+    harmless) was not enough to conclude that. Grounding with Google Search and the
+    `global` endpoint inside a perimeter: **UNVERIFIED**. Earth Engine's plan limits and
+    Geocoding's support: read only in summary, **UNVERIFIED**.
+  - **Dry-run mode** logs violations and denies nothing; it can exist with no enforced
+    perimeter (Google's dry-run page).
+  - **Model Armor** in `asia-south1` offers prompt injection and jailbreak, responsible AI
+    and sensitive data as a limited-support region; the page says turning off data
+    residency enforcement in a template gives more filters (not tried). ADK 2.12 ships a
+    `ModelArmorPlugin` that screens prompts, responses and tool output.
+- **Plan (proposed 22 Nov; what became of it on 2 Dec is above):**
+  S1 Model Armor on the brief chat · S2 Model Armor inside the agents, on the tools that
+  return outside text · S3 security evals (attack success rate by layer, false positives
+  on approved documents) · S4 OCR standardised with Pydantic, with accuracy measured ·
+  S5 VPC Service Controls, dry-run then enforced · S6 the finals story (a "Security for
+  AI" slide and the finals Q&A).
 
 ## Open questions (still to settle)
 

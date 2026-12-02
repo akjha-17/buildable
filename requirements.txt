@@ -18,3 +18,4 @@ osmium
 google-cloud-storage
 pypdf>=5  # the build-time agents read fetched PDFs
 google-cloud-run  # the API starts the onboarding job's executions
+google-cloud-modelarmor  # Model Armor screening (D49); ADK's ModelArmorPlugin uses it too

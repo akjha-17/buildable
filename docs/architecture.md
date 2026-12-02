@@ -299,7 +299,9 @@ Same inputs → same output, every time. This is unit-tested.
 > - **Built since:** `heat_days` and `region_gaps` records (17 Oct).
 > - **Not done, after the front end (decided 17 Oct):** consults (D25), the four
 >   evaluations (D29), the MCP geo server (§6.4), "Ask about this run" (D18). OCR of
->   scanned PDFs at collection time: not needed at this point.
+>   scanned PDFs at collection time: not needed at this point (17 Oct; **overturned 22 Nov
+>   by D49**: OCR standardised with Pydantic, with its accuracy measured, was
+>   planned, and on 2 Dec dropped for the finals).
 
 ### 5.1 The shape for one site
 
@@ -921,12 +923,14 @@ Today → 2050 animation), `GeoJsonLayer` for parcels and protected areas,
 | `siting-api` | Firestore | Admin SDK | Its service account |
 | `siting-api` | Geocoding API | HTTPS | Server API key from Secret Manager |
 | `siting-api` | `siting-geo` | MCP over streamable HTTP | Google-signed ID token; `siting-geo` is private (IAM invoker only) |
+| `siting-api` | Model Armor (`asia-south1`) | gRPC | Its service account (`modelarmor.user`); screens the brief chat (D49) |
 | `siting-api` | Earth Engine | HTTPS | Service account, only for the quick look (`/screen/point`) |
 | `onboard` | Geofabrik (OpenStreetMap extract), public web | HTTPS | None; one download per snapshot, fetches rate-limited and cached |
 | `onboard` | Earth Engine, Cloud Storage, Vertex AI, Firestore | HTTPS | Its service account |
 
-No VPC, no private networking: every Google API is reached over its public
-endpoint, and IAM decides who may call what. `siting-api` must allow
+Every Google API is reached over its public endpoint, and IAM decides who may call
+what. A VPC Service Controls perimeter was decided on 22 Nov and dropped for the finals on
+2 Dec (D49); none exists. `siting-api` must allow
 unauthenticated invocation because Firebase Hosting calls it publicly; the app
 checks the Firebase ID token itself.
 
@@ -1155,4 +1159,4 @@ adding it.
 | BigQuery | A region's parcels fit in memory | Country-scale parcels or analytics across runs |
 | A vector database | Vertex AI Search does chunking, hybrid search and re-ranking | We can show Vertex AI Search is the bottleneck |
 | WebSockets | Firestore `onSnapshot` already streams changes | Never, for this app |
-| VPC / private networking | All calls go to Google APIs with IAM | We handle private data |
+| VPC / private networking | All calls go to Google APIs with IAM | We handle private data. A VPC Service Controls perimeter was decided on 22 Nov and dropped for the finals on 2 Dec (D49) |

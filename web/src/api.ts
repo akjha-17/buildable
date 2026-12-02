@@ -213,7 +213,7 @@ export interface SitingRun {
   region_version: number | null;
   status: SitingStatus;
   brief: Brief;
-  brief_messages: { role: "user" | "assistant"; text: string }[];
+  brief_messages: { role: "user" | "assistant"; text: string; withheld?: boolean }[];
   field_sources: Record<string, FieldSource>;
   stages: Stage[];
   funnel: Funnel;
@@ -397,6 +397,18 @@ export interface BriefTurn {
   ready: boolean;
   pin: { lat: number; lon: number } | null;
   region: string | null;
+  screening?: { blocked: boolean; prompt: Screening; response: Screening | null }; // Model Armor (D49)
+}
+
+/** One Model Armor check (app/security/model_armor.py). */
+export interface Screening {
+  template: string;
+  direction: "prompt" | "response" | "document";
+  matched: boolean;
+  filters: string[];
+  error: string | null;
+  ms: number;
+  skipped: boolean;
 }
 
 export interface WhyRank {

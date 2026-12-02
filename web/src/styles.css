@@ -176,6 +176,12 @@ select:focus-visible {
   color: var(--teal);
 }
 
+/* Model Armor flagged this (D49) */
+.tag-guard {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
 /* ---- Page ---- */
 
 .page {
